@@ -1,0 +1,13 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`Failing manifest sync - RECORD_TABLE widget with unknown view universal identifier rejects a dashboard RECORD_TABLE widget whose target view does not exist 1`] = `
+{
+  "extensions": {
+    "code": "NOT_FOUND",
+    "subCode": "ENTITY_NOT_FOUND",
+    "userFriendlyMessage": "Entity not found.",
+  },
+  "message": "View not found for universal identifier: b0000000-0000-4000-8000-00000000000b",
+  "name": "NotFoundError",
+}
+`;

@@ -1,0 +1,30 @@
+---
+title: Docker Compose
+description: Build and run RJ Twenty Salesforce in Docker Compose.
+---
+
+Clone [the project repository](https://github.com/archivv-nptel/rj-twenty-salesforce)
+to build the server, worker, and favicon from source. Docker Compose also starts PostgreSQL 16
+and Redis 8. Windows users can run these commands in WSL 2 with Docker Desktop integration.
+
+From the repository root, generate local credentials and start the services.
+
+```bash
+(
+  umask 077
+  set -o noclobber
+  {
+    grep -Ev '^(PG_DATABASE_PASSWORD|ENCRYPTION_KEY)=' .env.example
+    printf 'PG_DATABASE_PASSWORD=%s\n' "$(openssl rand -hex 24)"
+    printf 'ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)"
+  } > .env
+)
+docker compose -f docker-compose.local.yml up --build -d --wait
+```
+
+Open `http://localhost:8080` after the server is healthy. For logo lookups the browser
+uses `FAVICON_BASE_URL`, which defaults to `http://localhost:3005`. The server uses
+`FAVICON_INTERNAL_URL` for its own requests. Both ports bind to loopback by default.
+
+Keep `.env` outside source control. Generate the database password in hex so it can be
+embedded in the PostgreSQL URL. Generate the encryption key from 32 bytes in Base64.

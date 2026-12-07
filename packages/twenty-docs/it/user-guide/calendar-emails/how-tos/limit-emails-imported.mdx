@@ -1,0 +1,67 @@
+---
+title: Email Limite Importate
+description: Controlla quali email vengono importate in Twenty.
+---
+
+import { PageBanner } from "/snippets/page-banner.mdx"
+
+## Panoramica
+
+Per impostazione predefinita, Twenty sincronizza tutte le email esterne dalla tua casella di posta collegata. Puoi limitare ciò che viene importato utilizzando la **selezione delle cartelle** e le **impostazioni di visibilità**.
+
+## Metodo 1: Selezione delle cartelle (consigliato)
+
+Controlla quali cartelle email sincronizzano con Twenty:
+
+1. Vai a **Impostazioni → Preferenze delle app** e apri la scheda **Account**
+2. Seleziona il tuo account email collegato
+3. Nella scheda **Email**, in **Importa**, scegli **Alcune cartelle**, quindi scegli quali cartelle sincronizzare:
+
+| Cartella                    | Descrizione                               |
+| --------------------------- | ----------------------------------------- |
+| **Posta in arrivo**         | Email in arrivo principali                |
+| **Posta inviata**           | Email in uscita che hai inviato           |
+| **Archivio**                | Messaggi archiviati                       |
+| **Cartelle personalizzate** | Qualsiasi cartella specifica che desideri |
+
+4. Escludi le cartelle che non vuoi sincronizzare (Spam, Cestino, cartelle personali)
+
+<Note>Questo ti offre un controllo preciso su quali email compaiono nel tuo CRM senza sincronizzare tutto.</Note>
+
+## Metodo 2: Impostazioni per la creazione automatica dei contatti
+
+Controlla quando i contatti vengono creati dalle email:
+
+1. Vai a **Impostazioni → Preferenze delle app** e apri la scheda **Account**
+2. Seleziona la tua casella di posta collegata
+3. In **Creazione automatica dei contatti**, scegli un'opzione:
+   * **Nessuno**: non viene creato alcun contatto, ma le email vengono comunque sincronizzate con i contatti esistenti
+   * **Inviati e ricevuti**: crea contatti da tutte le email esterne
+   * **Inviati**: crea contatti solo dalle email che invii
+
+## Email interne
+
+I messaggi tra colleghi (stesso dominio) possono essere sincronizzati in Twenty:
+
+1. Vai a **Impostazioni → Comunicazione**
+2. Attiva/disattiva **Sincronizza email interne**
+
+<Note>Per impostazione predefinita, questa opzione è disattivata.</Note>
+
+## Lista di blocco
+
+Le email provenienti da indirizzi o domini bloccati (ad esempio `@apple.com`) non vengono mai importate:
+
+* **La tua lista di blocco**: in **Impostazioni → Preferenze delle app**, apri la tua app email (ad esempio **Gmail and Calendar**) e aggiungi voci in **Lista di blocco**
+* **Lista di blocco dello spazio di lavoro**: in **Impostazioni → Comunicazione**, fai clic su **Gestisci lista di blocco** per escludere persone e domini dalla sincronizzazione di email e calendario di ogni membro dello spazio di lavoro
+
+## Cosa viene escluso per impostazione predefinita
+
+* **Email di gruppo**: le liste di distribuzione e i messaggi di gruppo (team@, support@, noreply@) vengono ignorati quando **Escludi email di gruppo** è attiva, come avviene per impostazione predefinita
+* **Spam/Cestino**: queste cartelle sono sempre escluse
+
+## Nota importante
+
+<Note>Al momento non forniamo ancora un indirizzo email di CC per la sincronizzazione selettiva. Usa la funzione di selezione delle cartelle sopra per ottenere lo stesso livello di controllo.</Note>
+
+<PageBanner illustration="page-cover-email" />

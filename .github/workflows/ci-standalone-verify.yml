@@ -1,0 +1,92 @@
+name: Standalone verification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_OPTIONS: --max-old-space-size=6144
+  NX_DAEMON: 'false'
+  NX_NO_CLOUD: 'true'
+
+jobs:
+  standalone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: vendor/favicon/.nvmrc
+      - name: Validate the source snapshot
+        run: |
+          git lfs fsck
+          if git grep -Il -e '^version https://git-lfs.github.com/spec/v1$'; then
+            echo 'Unresolved LFS pointers'
+            exit 1
+          fi
+          if git grep -Il -e 'https://twenty-icons.com' -- packages; then
+            echo 'Old favicon endpoint'
+            exit 1
+          fi
+      - name: Build and test favicon
+        working-directory: vendor/favicon
+        env:
+          YARN_RC_FILENAME: .yarnrc-favicon.yml
+        run: |
+          npm install --prefix "$RUNNER_TEMP/favicon-yarn" --no-save --ignore-scripts @yarnpkg/cli-dist@4.11.0
+          export PATH="$RUNNER_TEMP/favicon-yarn/node_modules/.bin:$PATH"
+          export npm_config_nodedir="$(dirname "$(dirname "$(command -v node)")")"
+          yarn install --immutable
+          yarn build
+          yarn test --runInBand
+      - name: Validate Compose
+        env:
+          PG_DATABASE_PASSWORD: compose-validation
+          ENCRYPTION_KEY: compose-validation
+        run: |
+          docker compose -f docker-compose.local.yml config --quiet
+          docker compose -f packages/twenty-docker/docker-compose.yml config --quiet
+
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [twenty-front, twenty-server]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache@v4
+        with:
+          path: ~/.yarn/berry/cache
+          key: standalone-yarn-${{ runner.os }}-${{ hashFiles('.nvmrc', 'yarn.lock', '.yarnrc.yml', '.yarn/patches/**') }}
+      - name: Install dependencies
+        run: node .yarn/releases/yarn-4.18.1.cjs install --immutable
+      - name: Compile translations
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          node .yarn/releases/yarn-4.18.1.cjs nx run "$PROJECT:lingui:extract"
+          node .yarn/releases/yarn-4.18.1.cjs nx run "$PROJECT:lingui:compile"
+          if [[ "$PROJECT" == twenty-server ]]; then
+            node .yarn/releases/yarn-4.18.1.cjs nx run twenty-emails:lingui:extract
+            node .yarn/releases/yarn-4.18.1.cjs nx run twenty-emails:lingui:compile
+          fi
+      - name: Build, lint, and typecheck
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: node .yarn/releases/yarn-4.18.1.cjs nx run-many -t build,lint,typecheck -p "$PROJECT" --parallel=1

@@ -1,0 +1,165 @@
+---
+title: Întrebări frecvente despre modelul de date
+description: Întrebări frecvente despre modelul de date al Twenty.
+---
+
+import { PageBanner } from "/snippets/page-banner.mdx"
+
+## Gestionarea obiectelor
+
+<AccordionGroup>
+<Accordion title="Pot să șterg un obiect personalizat?">
+Da, obiectele personalizate pot fi șterse. Le poți și dezactiva mai întâi, ceea ce ascunde obiectul și datele sale din interfață, păstrându-le.
+</Accordion>
+
+<Accordion title="Pot să șterg obiectele standard (Persoane, Companii, etc.)?">
+Nu, obiectele standard nu pot fi șterse. Le poți doar dezactiva, ceea ce le ascunde din interfață, dar păstrează datele.
+</Accordion>
+
+<Accordion title="Câte obiecte personalizate pot să creez?">
+Poți crea câte obiecte și câmpuri personalizate ai nevoie — prețul nu se schimbă.
+</Accordion>
+
+<Accordion title="Pot să redenumesc un obiect standard?">
+Poți redenumi eticheta obiectelor standard (Persoane, Companii, Oportunități), dar nu și numele lor API. Denumirile API sunt fixe pentru a asigura consistența în toate spațiile de lucru Twenty.
+</Accordion>
+
+<Accordion title="Pot să schimb pictograma unui obiect?">
+Da, poți schimba pictograma atât pentru obiectele standard, cât și pentru cele personalizate, în **Setări → Model de date**.
+</Accordion>
+
+<Accordion title="Pot să rearanjez obiectele în bara laterală?">
+Da. Cu permisiunea **Aspecte**, intrați în modul de personalizare a barei laterale pentru a glisa și fixa elemente în secțiunea **Spațiu de lucru**. Această ordine este partajată în întregul spațiu de lucru. Elementele din **Favorite** sunt personale pentru fiecare utilizator și pot fi rearanjate fără a intra în modul de personalizare. Consultați [ghidul barei laterale](/ro/user-guide/layout/capabilities/navigation).
+</Accordion>
+
+<Accordion title="Pot să ascund obiectele din bara laterală?">
+Puteți ascunde din bara laterală obiectele pe care nu le utilizați fără a le șterge. Le puteți afișa din nou din **Setări → Model de date**. Consultați [ghidul barei laterale](/ro/user-guide/layout/capabilities/navigation).
+</Accordion>
+</AccordionGroup>
+
+## Capabilitățile câmpurilor
+
+<AccordionGroup>
+<Accordion title="Pot să schimb tipul unui câmp după creare?">
+Nu, tipurile de câmp nu pot fi modificate după creare. Dacă ai nevoie de un alt tip, creează un câmp nou cu tipul corect, migrează-ți datele, apoi dezactivează câmpul vechi.
+</Accordion>
+
+<Accordion title="De ce am nevoie de nume diferite pentru singular și plural?">
+API-ul nostru GraphQL folosește ambele forme pentru diferite operațiuni:
+* `createPerson` (singular) pentru acțiuni cu un singur înregistrare
+* `createPeople` (plural) pentru operațiuni în bloc
+
+Aceasta creează limitări atunci când formele singular și plural sunt aceleași, dar îmbunătățește experiența dezvoltatorului.
+</Accordion>
+
+<Accordion title="De ce sunt unele nume de câmpuri protejate?">
+Anumite nume de câmpuri precum `type` sau `flow` sunt rezervate pentru utilizarea sistemului. Alege nume alternative precum `Category` sau `Classification`.
+</Accordion>
+
+<Accordion title="Ce se întâmplă când dezactivez un câmp?">
+* Câmpul este ascuns din interfață
+* Datele existente sunt păstrate
+* Poți accesa în continuare câmpul prin API
+* Relațiile existente rămân, dar nu poți crea altele noi
+* Poți reactiva câmpul ulterior
+</Accordion>
+
+<Accordion title="Pot să fac un câmp obligatoriu?">
+Nu există comutator obligatoriu pe câmpuri. În planul organizației, adăugați o [regulă de validare](/ro/user-guide/data-model/capabilities/validation-rules) cum ar fi `not isEmpty(fieldName)` pentru a bloca salvări atunci când un câmp este gol.
+</Accordion>
+
+<Accordion title="Care este diferența dintre unic și obligatoriu?">
+* **Unic**: Nu pot exista două înregistrări cu aceeași valoare în acest câmp
+* **Necesare**: Câmpul trebuie să aibă o valoare (setat cu o [regulă de validare](/ro/user-guide/data-model/capabilities/validation-rules))
+</Accordion>
+
+<Accordion title="Pot să creez câmpuri cu formule?">
+Da. Câmpurile de formulă sunt o funcționalitate cu Acces timpuriu: activează **Câmpuri de formulă** în **Setări → Comunitate → Funcționalități** (consultă [Setări comunitate](/ro/user-guide/settings/capabilities/community-settings)). Apoi, deschide setările unui câmp Text, Număr, Adevărat/Fals, Dată, Dată și oră, Selectare, Evaluare sau Monedă și scrie o expresie în secțiunea sa **Formulă**. Câmpul își calculează valoarea din alte câmpuri din înregistrare și din înregistrările asociate acesteia.
+
+Pentru logică pe care o formulă nu o poate exprima, poți în continuare să [folosești fluxuri de lucru](/ro/user-guide/workflows/how-tos/crm-automations/formula-fields) pentru a calcula și actualiza valorile câmpurilor.
+</Accordion>
+
+<Accordion title="Pot să am câmpuri imbricate în obiectele mele?">
+Pentru a afișa o valoare dintr-o înregistrare asociată, folosește **Coloane rezumat**, o funcționalitate cu Acces timpuriu pe care o poți activa în **Setări → Comunitate → Funcționalități** (consultă [Setări comunitate](/ro/user-guide/settings/capabilities/community-settings)). Coloanele rezumat adaugă coloane în tabel care afișează un câmp dintr-o înregistrare asociată sau numără, însumează ori listează înregistrările asociate. Un câmp de formulă poate citi și câmpurile înregistrărilor asociate.
+
+Pentru a stoca valoarea în înregistrarea însăși, creează un câmp personalizat și folosește un flux de lucru pentru a o sincroniza. De exemplu, pentru a păstra industria unei companii într-o înregistrare Persoană, creează un câmp personalizat în Persoane și copiază valoarea cu un flux de lucru.
+</Accordion>
+
+<Accordion title="Pot să rearanjez câmpurile din obiecte?">
+Da, mergi la Setări → Model de date → obiect la alegere → Layout şi apasă **Personalizează** pe cardul **Personalizează pagina înregistrării**. Dacă acest buton este dezactivat, trebuie să creați o înregistrare sau aveți nevoie de permisiunea **Layouts**.
+</Accordion>
+</AccordionGroup>
+
+## Relații
+
+<AccordionGroup>
+<Accordion title="Pot să am o relație care indică către același obiect?">
+Da! Relațiile auto-referențiale sunt acceptate și recomandate pentru cazuri precum ierarhiile de conturi. De exemplu, creează o relație de la Companii la Companii pentru a urmări conturile părinte/copil.
+</Accordion>
+
+<Accordion title="Pot să creez relații de tip mulți-la-mulți?">
+Da, cu un obiect de joncţionare: un obiect intermediar cu două relaţii. Douăzeci de persoane pot afișa apoi direct înregistrările conectate. Vezi [Cum să creezi multe relaţii](/ro/user-guide/data-model/how-tos/create-many-to-many-relations).
+
+De exemplu, pentru a lega Persoane și Proiecte (mulți-la-mulți), creează un obiect "Atribuiri de proiect" cu:
+* O relație către Persoane (multe atribuiri → o persoană)
+* O relație către Proiecte (multe atribuiri → un proiect)
+</Accordion>
+
+<Accordion title="Ce sunt relațiile către tipuri multiple de obiecte (relații Morph)?">
+Acestea permit unui obiect să se raporteze la mai multe tipuri diferite de obiecte printr-un singur câmp. De exemplu, Notele pot fi atașate simultan la Persoane ȘI Companii ȘI Oportunități.
+
+Fiecare Notă se leagă în același timp de o Persoană, o Companie și o Oportunitate.
+
+Află mai multe în [Câmpuri de relație](/ro/user-guide/data-model/capabilities/relation-fields).
+</Accordion>
+
+<Accordion title="Pot să am mai multe relații între aceleași obiecte?">
+Da, poți crea mai multe relații între aceleași două obiecte. De exemplu, o Companie ar putea avea atât o relație "Contact principal", cât și "Contact de facturare" către Persoane.
+</Accordion>
+
+<Accordion title="Ce se întâmplă cu relațiile când șterg o înregistrare?">
+Când ștergi o înregistrare, legătura de relație este eliminată din înregistrările asociate. Înregistrările asociate în sine nu sunt șterse.
+</Accordion>
+
+<Accordion title="Pot să creez relații circulare?">
+Deși sunt posibile tehnic, relațiile circulare (A → B → C → A) ar trebui evitate, deoarece pot cauza confuzie și potențiale probleme de performanță.
+</Accordion>
+</AccordionGroup>
+
+## Acces și permisiuni
+
+<AccordionGroup>
+<Accordion title="Unde pot vedea și edita modelul de date?">
+Accesează **Setări → Model de date** pentru a vizualiza și edita toate obiectele și câmpurile tale.
+</Accordion>
+
+<Accordion title="De ce nu pot să văd Modelul de Date sub Setări?">
+Necesită permisiunea **Modelului de date** pe rolul tău. Contactează-ți administratorul de spațiu de lucru.
+</Accordion>
+</AccordionGroup>
+
+## Gestionarea datelor
+
+<AccordionGroup>
+<Accordion title="Există o limită pentru câte înregistrări pot avea?">
+Nu există o limită strictă pentru numărul de înregistrări. Totuși, seturi de date foarte mari pot afecta performanța în unele vizualizări. Folosește filtre și vizualizări pentru a gestiona eficient seturile de date mari.
+</Accordion>
+
+<Accordion title="Pot să import date în obiectele personalizate?">
+Da, poți importa date CSV în orice obiect, inclusiv în obiectele personalizate. Procesul de import acceptă maparea câmpurilor pentru câmpurile personalizate. Vezi [Cum să îți pregătești fișierele CSV](/ro/user-guide/data-migration/how-tos/prepare-your-csv-files).
+</Accordion>
+
+<Accordion title="Pot să export configurația modelului de date?">
+În prezent, nu există un export integrat pentru configurația modelului de date. Contactează asistența dacă ai nevoie să migrezi modelul de date între spații de lucru.
+</Accordion>
+
+<Accordion title="Câte câmpuri poate avea un singur obiect?">
+Numărul maxim de câmpuri pe care un singur obiect poate să le aibă este de 1600 câmpuri per limite Postgres, incluzând câmpuri existente și șterse. Fiți conștient de faptul că 20 de domenii nu vă vor repara spațiul de lucru dacă limita de 1 600 de câmpuri este atinsă deoarece intră sub incidența politicii noastre de utilizare echitabilă.
+</Accordion>
+</AccordionGroup>
+
+## Ai nevoie de mai mult ajutor?
+
+Consultă [Serviciile noastre de implementare](/ro/user-guide/getting-started/capabilities/implementation-services) pentru ajutor cu proiectarea complexă a modelului de date.
+
+<PageBanner illustration="card-page-billing-faq" />

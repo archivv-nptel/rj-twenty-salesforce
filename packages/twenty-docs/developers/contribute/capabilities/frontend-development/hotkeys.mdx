@@ -1,0 +1,139 @@
+---
+title: Hotkeys
+---
+
+import { PageBanner } from "/snippets/page-banner.mdx"
+
+
+## Introduction
+
+When you need to listen to a hotkey, you would normally use the `onKeyDown` event listener.
+
+In `twenty-front` however, the same hotkey can be used by several components mounted at the same time.
+
+For example, a page that listens for Enter, a modal on top of it that listens for Enter, and a select inside that modal that also listens for Enter. Only the element the user is interacting with should react.
+
+Twenty solves this with a **focus stack** and two hooks built on [react-hotkeys-hook](https://react-hotkeys-hook.vercel.app/docs/intro):
+
+- `useHotkeysOnFocusedElement`: fires only when a given focus item is on top of the focus stack.
+- `useGlobalHotkeys`: fires regardless of focus, unless the focused element disables global hotkeys.
+
+## The focus stack
+
+The focus stack is a Jotai atom (`focusStackState`) holding an ordered list of focus items. The last item is the element that currently has focus.
+
+Each item has:
+
+- a `focusId`, the identifier hotkeys are bound to
+- a `component` with a `type` (a `FocusComponentType`, such as `MODAL`, `DROPDOWN` or `SIDE_PANEL`) and an `instanceId`
+- a `globalHotkeysConfig` that decides which global hotkeys stay active while this item has focus
+
+Never write to the atom directly. Use the hooks in `@/ui/utilities/focus/hooks`:
+
+| Hook | Use it to |
+|------|-----------|
+| `usePushFocusItemToFocusStack` | Give focus to an element. Pushing an existing `focusId` moves it to the top. |
+| `useRemoveFocusItemFromFocusStackById` | Release focus when the element closes. |
+| `useRemoveFocusItemFromFocusStackOnUnmount` | Release focus automatically when the component unmounts. |
+| `useRemoveLastFocusItemFromFocusStackByComponentType` | Release the last item of a given component type. |
+| `useResetFocusStackToFocusItem` | Replace the whole stack with a single item, for example when navigating to a page. |
+
+Pages use the ids from the `PageFocusId` enum (`RecordIndex`, `RecordShowPage`, `Settings`, ...) as their focus id.
+
+## Listening to hotkeys on a focused element
+
+Push a focus item when the element opens, release it when it closes, and bind hotkeys to its `focusId`:
+
+```tsx
+const MY_MODAL_FOCUS_ID = 'my-modal';
+
+const ExamplePageWithModal = () => {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const { pushFocusItemToFocusStack } = usePushFocusItemToFocusStack();
+  const { removeFocusItemFromFocusStackById } =
+    useRemoveFocusItemFromFocusStackById();
+
+  const handleOpenModalClick = () => {
+    setIsModalOpen(true);
+    pushFocusItemToFocusStack({
+      focusId: MY_MODAL_FOCUS_ID,
+      component: {
+        type: FocusComponentType.MODAL,
+        instanceId: MY_MODAL_FOCUS_ID,
+      },
+    });
+  };
+
+  const handleModalClose = () => {
+    setIsModalOpen(false);
+    removeFocusItemFromFocusStackById({ focusId: MY_MODAL_FOCUS_ID });
+  };
+
+  return (
+    <>
+      <button onClick={handleOpenModalClick}>Open modal</button>
+      {isModalOpen && <MyModal onClose={handleModalClose} />}
+    </>
+  );
+};
+```
+
+Then in the modal:
+
+```tsx
+const MyModal = ({ onClose }: { onClose: () => void }) => {
+  useHotkeysOnFocusedElement({
+    keys: [Key.Escape],
+    callback: onClose,
+    focusId: MY_MODAL_FOCUS_ID,
+    dependencies: [onClose],
+  });
+
+  return <div>My modal</div>;
+};
+```
+
+If a dropdown opens inside the modal, it pushes its own focus item on top. The modal's Escape handler stops firing until the dropdown releases focus.
+
+Dropdowns (`useOpenDropdown`) and dialogs (`useDialog`) already manage their focus items. You only need to push and remove focus items yourself when building a new focusable element.
+
+## Global hotkeys
+
+Use `useGlobalHotkeys` for shortcuts that should work anywhere, such as opening the command menu:
+
+```tsx
+useGlobalHotkeys({
+  keys: ['ctrl+k', 'meta+k'],
+  callback: openCommandMenu,
+  containsModifier: true,
+  dependencies: [openCommandMenu],
+});
+```
+
+Set `containsModifier` to `true` when the keys include a modifier like Ctrl or Cmd. Pass `enableOnSettingsPage: true` to keep a hotkey active on settings pages.
+
+The focused item's `globalHotkeysConfig` controls which global hotkeys still fire:
+
+- `enableGlobalHotkeysWithModifiers`: keep hotkeys like `Cmd+K` active. Defaults to `true`.
+- `enableGlobalHotkeysConflictingWithKeyboard`: keep hotkeys without modifiers active. Set it to `false` for text inputs so typing a letter doesn't trigger a shortcut. Defaults to `true`.
+- `enableGlobalEscapeHotkeysConflictingWithKeyboard`: still allow a global Escape when the previous option is `false`.
+
+```tsx
+pushFocusItemToFocusStack({
+  focusId: inputId,
+  component: {
+    type: FocusComponentType.TEXT_INPUT,
+    instanceId: inputId,
+  },
+  globalHotkeysConfig: {
+    enableGlobalHotkeysConflictingWithKeyboard: false,
+  },
+});
+```
+
+## Debugging
+
+Set `DEBUG_FOCUS_STACK` to `true` in `@/ui/utilities/focus/constants/DebugFocusStack.ts` to log every focus stack change and why each hotkey fired or was ignored.
+
+<PageBanner illustration="card-page-command-menu" />

@@ -1,0 +1,73 @@
+---
+title: Message Queue
+description: Run background tasks through message queues.
+---
+
+import { PageBanner } from "/snippets/page-banner.mdx"
+
+## Overview
+
+Queues run work asynchronously in the worker process, for example sending emails, syncing calendars or running workflows.
+
+Queues are backed by [BullMQ](https://bullmq.io/) on Redis. The code lives in `packages/twenty-server/src/engine/core-modules/message-queue`.
+
+## Adding a job
+
+Most features reuse an existing queue. Every queue is listed in the `MessageQueue` enum in `message-queue.constants.ts` (`emailQueue`, `workflowQueue`, `calendarQueue`, ...).
+
+1. Write a processor class. `@Processor` names the queue and `@Process` names the job:
+
+```ts
+@Processor(MessageQueue.emailQueue)
+export class SendReminderJob {
+  constructor(private readonly reminderService: ReminderService) {}
+
+  @Process(SendReminderJob.name)
+  async handle(data: SendReminderJobData): Promise<void> {
+    await this.reminderService.send(data);
+  }
+}
+```
+
+2. Register the processor as a provider in `JobsModule` (`message-queue/jobs.module.ts`), or in a module that `JobsModule` imports.
+
+3. Inject the queue where you enqueue jobs, and add a job by name:
+
+```ts
+@Injectable()
+export class ReminderScheduler {
+  constructor(
+    @InjectMessageQueue(MessageQueue.emailQueue)
+    private readonly messageQueueService: MessageQueueService,
+  ) {}
+
+  async schedule(data: SendReminderJobData) {
+    await this.messageQueueService.add<SendReminderJobData>(
+      SendReminderJob.name,
+      data,
+      { workspaceId: data.workspaceId, isWorkspaceJob: true },
+    );
+  }
+}
+```
+
+Every job must declare its scope in the options: `{ workspaceId, isWorkspaceJob: true }` for work that belongs to a workspace, or `{ isSystemJob: true }` for instance-wide work. Options also accept `id` (to avoid duplicate pending jobs), `delay`, `priority`, `retryLimit` and `backoff`.
+
+For recurring jobs, write a cron command that calls `messageQueueService.addCron()` and add it to `CronRegisterAllCommand` (`database/commands/cron-register-all.command.ts`), so `cron:register:all` picks it up.
+
+## Adding a queue
+
+Only add a queue when a job needs its own concurrency or limits.
+
+1. Add the queue name to the `MessageQueue` enum.
+2. Add its worker settings (`concurrency`, `lockDuration`, `maxStalledCount`, ...) to `MESSAGE_QUEUE_WORKER_CONFIG` in `message-queue-worker-config.constant.ts`. The build fails if a queue is missing from it.
+
+## Running the worker
+
+Jobs only run when a worker is up:
+
+```bash
+npx nx run twenty-server:worker
+```
+
+<PageBanner illustration="card-page-background-jobs" />
