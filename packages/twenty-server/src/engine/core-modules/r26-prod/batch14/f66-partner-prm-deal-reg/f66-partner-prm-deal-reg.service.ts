@@ -1,0 +1,554 @@
+import { createHash } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
+
+import {
+  type R26StateRow,
+  type R26StateStatus,
+} from 'src/engine/core-modules/r26-prod/batch1/entities/r26-batch1.entities';
+import {
+  buildCloudEvent,
+  buildSes2FallbackEnvelope,
+  computeHmacSha256,
+  formatSseStream,
+  R26TenantResilienceGuard,
+  type R26Ses2FallbackEnvelope,
+} from 'src/engine/core-modules/r26-prod/batch1/shared/r26-prod-crypto-resilience';
+import {
+  F66_EVENT_TYPE,
+  F66_FEATURE_CODE,
+  type CreatePartnerDealRegInput,
+  type ExistingClaimInput,
+  type PartnerTier,
+  type UpdatePartnerDealRegInput,
+} from 'src/engine/core-modules/r26-prod/batch14/f66-partner-prm-deal-reg/f66-partner-prm-deal-reg.schema';
+import { TypeOrmR26Batch14StateRepository } from 'src/engine/core-modules/r26-prod/batch14/repositories/r26-batch14-state.repository';
+import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/security/r26-prod-cloudevent-bus.service';
+import { R26ProdEnvService } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
+
+export type PartnerDealRegistrationResult = {
+  partnerId: string;
+  partnerOrgName: string;
+  partnerTier: PartnerTier;
+  r22PartnerRoleScope: string;
+  partnerRowIsolationKey: string;
+  prospectCompanyName: string;
+  normalizedProspectDomain: string;
+  domainFingerprintSha256: string;
+  duplicateClaimCount: number;
+  persistedClaimsChecked: number;
+  channelConflictDetected: boolean;
+  estimatedArrUsd: number;
+  currency: string;
+  commissionRatePct: number;
+  estimatedCommissionUsd: number;
+  protectionWindowDays: number;
+  protectionExpiresAtIso: string;
+  r20PayoutReady: boolean;
+  registrationDigestSha256: string;
+  attestationHmac: string;
+};
+
+const TIER_COMMISSION_PCT: Record<PartnerTier, number> = {
+  REGISTERED: 10,
+  SILVER: 15,
+  GOLD: 20,
+  PLATINUM: 25,
+};
+
+function firstNonEmptyString(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim().length > 0) {
+      return value.trim();
+    }
+  }
+  return null;
+}
+
+function extractPersistedDomainClaims(
+  records: readonly R26StateRow[],
+  excludeIdempotencyKey: string,
+  excludePartnerId: string,
+  referenceTimeMs: number,
+): {
+  persistedClaims: ExistingClaimInput[];
+  persistedClaimsChecked: number;
+} {
+  const persistedClaims: ExistingClaimInput[] = [];
+  let persistedClaimsChecked = 0;
+
+  for (const record of records) {
+    if (record.idempotencyKey === excludeIdempotencyKey) {
+      continue;
+    }
+    const statusUpper = String(record.status).toUpperCase();
+    if (statusUpper === 'FAILED' || statusUpper === 'ARCHIVED') {
+      continue;
+    }
+    const payload = record.payloadJson as Record<string, unknown>;
+    const payloadInput = payload.input as Record<string, unknown> | undefined;
+    const payloadRegistration = payload.registration as
+      | Record<string, unknown>
+      | undefined;
+
+    const rawDomain = firstNonEmptyString(
+      payload.customerDomain,
+      payloadRegistration?.normalizedProspectDomain,
+      payloadInput?.prospectDomain,
+    );
+    const partnerId = firstNonEmptyString(
+      payload.partnerId,
+      payloadRegistration?.partnerId,
+      payloadInput?.partnerId,
+    );
+    const expiresAtIso = firstNonEmptyString(
+      payload.expiresAtIso,
+      payloadRegistration?.protectionExpiresAtIso,
+    );
+
+    if (!rawDomain || !partnerId || !expiresAtIso) {
+      continue;
+    }
+
+    const expiryMs = Date.parse(expiresAtIso);
+    if (!Number.isFinite(expiryMs) || expiryMs <= referenceTimeMs) {
+      continue;
+    }
+
+    persistedClaimsChecked += 1;
+
+    if (partnerId === excludePartnerId) {
+      continue;
+    }
+
+    persistedClaims.push({
+      claimId: record.id,
+      partnerId,
+      prospectDomain: rawDomain,
+      protectionExpiresAtIso: expiresAtIso,
+      status: 'APPROVED',
+    });
+  }
+
+  return { persistedClaims, persistedClaimsChecked };
+}
+
+export function normalizeProspectDomain(rawDomain: string): string {
+  const cleaned = rawDomain
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .split('/')[0]
+    .split('?')[0]
+    .trim();
+  if (!cleaned || !cleaned.includes('.')) {
+    throw new BadRequestException(
+      `Invalid prospect domain '${rawDomain}' for PRM deal registration`,
+    );
+  }
+  return cleaned;
+}
+
+export function computePartnerDealRegistration(
+  tenantId: string,
+  input: CreatePartnerDealRegInput,
+  signingSecret: string,
+  persistedClaimsChecked = 0,
+): PartnerDealRegistrationResult {
+  const normalizedDomain = normalizeProspectDomain(input.prospectDomain);
+  const registeredMs = Date.parse(input.registeredAtIso);
+  if (!Number.isFinite(registeredMs)) {
+    throw new BadRequestException('Invalid registeredAtIso timestamp');
+  }
+
+  const conflictingClaims = input.existingActiveClaims.filter((claim) => {
+    if (claim.status === 'EXPIRED' || claim.status === 'REJECTED') {
+      return false;
+    }
+    const claimDomain = normalizeProspectDomain(claim.prospectDomain);
+    const claimExpiryMs = Date.parse(claim.protectionExpiresAtIso);
+    const stillProtected =
+      Number.isFinite(claimExpiryMs) && claimExpiryMs > registeredMs;
+    return claimDomain === normalizedDomain && stillProtected;
+  });
+
+  if (conflictingClaims.length > 0) {
+    throw new ConflictException({
+      code: 'PARTNER_DEAL_DOMAIN_CONFLICT',
+      message: `Duplicate deal claim blocked for domain '${normalizedDomain}' (${conflictingClaims.length} active protected claim(s))`,
+      conflictingClaimIds: conflictingClaims.map((c) => c.claimId),
+      persistedClaimsChecked,
+    });
+  }
+
+  const commissionRatePct = TIER_COMMISSION_PCT[input.partnerTier];
+  const estimatedCommissionUsd = Number(
+    ((input.estimatedArrUsd * commissionRatePct) / 100).toFixed(2),
+  );
+  const protectionExpiresAtIso = new Date(
+    registeredMs + input.protectionWindowDays * 24 * 60 * 60 * 1000,
+  ).toISOString();
+
+  const domainFingerprintSha256 = createHash('sha256')
+    .update(`${tenantId}:${normalizedDomain}`)
+    .digest('hex');
+
+  const partnerRowIsolationKey = createHash('sha256')
+    .update(`${tenantId}:${input.partnerId}:${input.r22PartnerRoleScope}`)
+    .digest('hex')
+    .slice(0, 32);
+
+  const registrationDigestSha256 = createHash('sha256')
+    .update(
+      JSON.stringify({
+        tenantId,
+        partnerId: input.partnerId,
+        normalizedDomain,
+        estimatedArrUsd: input.estimatedArrUsd,
+        commissionRatePct,
+        protectionExpiresAtIso,
+      }),
+    )
+    .digest('hex');
+
+  const attestationHmac = computeHmacSha256(
+    `${tenantId}:${F66_FEATURE_CODE}:${registrationDigestSha256}`,
+    signingSecret,
+  );
+
+  return {
+    partnerId: input.partnerId,
+    partnerOrgName: input.partnerOrgName,
+    partnerTier: input.partnerTier,
+    r22PartnerRoleScope: input.r22PartnerRoleScope,
+    partnerRowIsolationKey,
+    prospectCompanyName: input.prospectCompanyName,
+    normalizedProspectDomain: normalizedDomain,
+    domainFingerprintSha256,
+    duplicateClaimCount: 0,
+    persistedClaimsChecked,
+    channelConflictDetected: false,
+    estimatedArrUsd: input.estimatedArrUsd,
+    currency: input.currency.toUpperCase(),
+    commissionRatePct,
+    estimatedCommissionUsd,
+    protectionWindowDays: input.protectionWindowDays,
+    protectionExpiresAtIso,
+    r20PayoutReady: Boolean(input.r20PayoutAccountId),
+    registrationDigestSha256,
+    attestationHmac,
+  };
+}
+
+@Injectable()
+export class R26F66PartnerPrmDealRegService {
+  private readonly resilience = new R26TenantResilienceGuard(
+    5,
+    30_000,
+    120,
+    20,
+  );
+
+  constructor(
+    @Inject(TypeOrmR26Batch14StateRepository)
+    private readonly repository: TypeOrmR26Batch14StateRepository,
+    @Inject(R26ProdEnvService)
+    private readonly envService: R26ProdEnvService,
+    @Optional()
+    private readonly cloudEventBus?: R26CloudEventBusService,
+  ) {}
+
+  public setDegradedMode(tenantId: string, degraded: boolean) {
+    this.resilience.setTenantDegraded(tenantId, degraded);
+    return {
+      feature: F66_FEATURE_CODE,
+      tenantId,
+      degradedMode: this.resilience.isTenantDegraded(tenantId),
+    };
+  }
+
+  public async createDealRegistration(
+    tenantId: string,
+    actorId: string,
+    idempotencyKey: string,
+    input: CreatePartnerDealRegInput,
+  ): Promise<
+    | {
+        record: R26StateRow;
+        replayed: boolean;
+        checkpointId: string | null;
+        registration: PartnerDealRegistrationResult;
+        persistedClaimsChecked: number;
+        cloudEvent: ReturnType<typeof buildCloudEvent>;
+        latencyMs: number;
+      }
+    | R26Ses2FallbackEnvelope
+  > {
+    const start = performance.now();
+    this.resilience.assertRateLimit(tenantId);
+
+    if (this.resilience.isTenantDegraded(tenantId)) {
+      return buildSes2FallbackEnvelope(
+        F66_FEATURE_CODE,
+        30,
+        'Partner PRM deal registration portal is in tenant-scoped degraded mode; new claims queued for conflict verification.',
+      );
+    }
+
+    try {
+      const { signingSecret } = this.envService.getValidatedConfig();
+      const persistedRecords =
+        typeof this.repository.listByTenant === 'function'
+          ? await this.repository.listByTenant(F66_FEATURE_CODE, tenantId)
+          : [];
+      const isSameKeyReplay = persistedRecords.some(
+        (record) => record.idempotencyKey === idempotencyKey,
+      );
+      const registeredMs = Date.parse(input.registeredAtIso);
+      const { persistedClaims, persistedClaimsChecked } = isSameKeyReplay
+        ? {
+            persistedClaims: [] as ExistingClaimInput[],
+            persistedClaimsChecked: 0,
+          }
+        : extractPersistedDomainClaims(
+            persistedRecords,
+            idempotencyKey,
+            input.partnerId,
+            Number.isFinite(registeredMs) ? registeredMs : Date.now(),
+          );
+      const effectiveInput: CreatePartnerDealRegInput =
+        persistedClaims.length > 0
+          ? {
+              ...input,
+              existingActiveClaims: [
+                ...input.existingActiveClaims,
+                ...persistedClaims,
+              ],
+            }
+          : input;
+
+      const registration = computePartnerDealRegistration(
+        tenantId,
+        effectiveInput,
+        signingSecret,
+        persistedClaimsChecked,
+      );
+
+      const upsert = await this.repository.createIdempotent(F66_FEATURE_CODE, {
+        tenantId,
+        actorId,
+        idempotencyKey,
+        status: 'ACTIVE',
+        stage: 'DEAL_REGISTERED',
+        unitsConsumed: 1,
+        payloadJson: {
+          input,
+          registration,
+        },
+      });
+
+      this.resilience.recordSuccess(tenantId);
+      const latencyMs = Number((performance.now() - start).toFixed(3));
+      const cloudEvent = buildCloudEvent({
+        eventType: F66_EVENT_TYPE,
+        source: `urn:meridian:r26:${F66_FEATURE_CODE.toLowerCase()}`,
+        subject: upsert.record.id,
+        data: {
+          tenantId,
+          id: upsert.record.id,
+          partnerId: registration.partnerId,
+          normalizedProspectDomain: registration.normalizedProspectDomain,
+          persistedClaimsChecked: registration.persistedClaimsChecked,
+          estimatedArrUsd: registration.estimatedArrUsd,
+          estimatedCommissionUsd: registration.estimatedCommissionUsd,
+          registrationDigestSha256: registration.registrationDigestSha256,
+        },
+      });
+      this.cloudEventBus?.publish(F66_FEATURE_CODE, cloudEvent);
+
+      return {
+        ...upsert,
+        registration,
+        persistedClaimsChecked: registration.persistedClaimsChecked,
+        cloudEvent,
+        latencyMs,
+      };
+    } catch (error) {
+      if (!(error instanceof HttpException) || error.getStatus() >= 500) {
+        this.resilience.recordFailure(tenantId);
+      }
+      throw error;
+    }
+  }
+
+  public async listDealRegistrations(tenantId: string) {
+    this.resilience.assertRateLimit(tenantId);
+    const items = await this.repository.listByTenant(
+      F66_FEATURE_CODE,
+      tenantId,
+    );
+    return {
+      feature: F66_FEATURE_CODE,
+      tenantId,
+      degradedMode: this.resilience.isTenantDegraded(tenantId),
+      total: items.length,
+      items,
+    };
+  }
+
+  public async getDealRegistration(tenantId: string, id: string) {
+    this.resilience.assertRateLimit(tenantId);
+    const record = await this.repository.findById(
+      F66_FEATURE_CODE,
+      tenantId,
+      id,
+    );
+    if (!record) {
+      throw new NotFoundException(
+        `${F66_FEATURE_CODE} deal registration ${id} not found`,
+      );
+    }
+    const checkpoints = await this.repository.listCheckpoints(
+      F66_FEATURE_CODE,
+      tenantId,
+      id,
+    );
+    return {
+      feature: F66_FEATURE_CODE,
+      record,
+      checkpoints,
+      degradedMode: this.resilience.isTenantDegraded(tenantId),
+    };
+  }
+
+  public async updateDealRegistration(
+    tenantId: string,
+    actorId: string,
+    id: string,
+    input: UpdatePartnerDealRegInput,
+  ) {
+    const start = performance.now();
+    this.resilience.assertRateLimit(tenantId);
+
+    const existing = await this.repository.findById(
+      F66_FEATURE_CODE,
+      tenantId,
+      id,
+    );
+    if (!existing) {
+      throw new NotFoundException(
+        `${F66_FEATURE_CODE} deal registration ${id} not found`,
+      );
+    }
+
+    const existingInput = (existing.payloadJson.input ??
+      {}) as CreatePartnerDealRegInput;
+    const mergedInput: CreatePartnerDealRegInput = {
+      ...existingInput,
+      partnerTier: input.partnerTier ?? existingInput.partnerTier,
+      estimatedArrUsd: input.estimatedArrUsd ?? existingInput.estimatedArrUsd,
+      protectionWindowDays:
+        input.protectionWindowDays ?? existingInput.protectionWindowDays,
+      r20PayoutAccountId:
+        input.r20PayoutAccountId ?? existingInput.r20PayoutAccountId,
+    };
+
+    const { signingSecret } = this.envService.getValidatedConfig();
+    const registration = computePartnerDealRegistration(
+      tenantId,
+      mergedInput,
+      signingSecret,
+    );
+
+    const nextStatus: R26StateStatus = input.status ?? existing.status;
+    const updated = await this.repository.updateOptimistic(F66_FEATURE_CODE, {
+      id,
+      tenantId,
+      actorId,
+      expectedVersion: input.expectedVersion,
+      status: nextStatus,
+      stage: 'DEAL_REG_UPDATED',
+      unitsConsumed: 1,
+      payloadJson: {
+        input: mergedInput,
+        registration,
+        approvalNote: input.approvalNote ?? null,
+      },
+    });
+
+    const latencyMs = Number((performance.now() - start).toFixed(3));
+    return {
+      feature: F66_FEATURE_CODE,
+      record: updated,
+      registration,
+      latencyMs,
+    };
+  }
+
+  public async deleteDealRegistration(
+    tenantId: string,
+    actorId: string,
+    id: string,
+  ) {
+    this.resilience.assertRateLimit(tenantId);
+    return this.repository.deleteCascading(
+      F66_FEATURE_CODE,
+      tenantId,
+      id,
+      actorId,
+    );
+  }
+
+  public async streamDealRegistration(tenantId: string, id: string) {
+    this.resilience.assertRateLimit(tenantId);
+    const record = await this.repository.findById(
+      F66_FEATURE_CODE,
+      tenantId,
+      id,
+    );
+    if (!record) {
+      throw new NotFoundException(
+        `${F66_FEATURE_CODE} deal registration ${id} not found`,
+      );
+    }
+    const checkpoints = await this.repository.listCheckpoints(
+      F66_FEATURE_CODE,
+      tenantId,
+      id,
+    );
+    return formatSseStream(
+      checkpoints.map((cp) => ({
+        id: cp.id,
+        event: 'partner_deal_reg_checkpoint',
+        data: {
+          sequenceNo: cp.sequenceNo,
+          stage: cp.stage,
+          digestSha256: cp.digestSha256,
+          createdAt: cp.createdAt,
+        },
+      })),
+    );
+  }
+
+  public async getUsageSummary(tenantId: string) {
+    this.resilience.assertRateLimit(tenantId);
+    const summary = await this.repository.getUsageSummary(
+      F66_FEATURE_CODE,
+      tenantId,
+    );
+    return {
+      feature: F66_FEATURE_CODE,
+      tenantId,
+      ...summary,
+    };
+  }
+}
