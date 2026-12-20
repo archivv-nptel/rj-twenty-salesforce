@@ -1,0 +1,123 @@
+name: RJ Twenty Salesforce Verification Gate
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rj-twenty-salesforce-verification-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  policy:
+    name: RJ Twenty Salesforce Policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@f4a75cfd619ee5ce8d5b864b0d183aff3c69b55a # v2.13.1
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Validate PR Evidence & Diff Policy (Non-Draft PRs)
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf '%s' "$PR_BODY" > /tmp/pr-body.md
+          git diff "${BASE_SHA}...${HEAD_SHA}" > /tmp/pr.diff
+          node scripts/ci/verify-pr-evidence.mjs \
+            --pr-body /tmp/pr-body.md \
+            --diff /tmp/pr.diff
+
+      - name: Validate Push Diff Policy (Main)
+        if: github.event_name != 'pull_request'
+        run: |
+          if git rev-parse HEAD~1 >/dev/null 2>&1; then
+            git diff HEAD~1...HEAD > /tmp/push.diff
+            node scripts/ci/verify-pr-evidence.mjs --diff /tmp/push.diff
+          fi
+
+  verification-gate:
+    name: RJ Twenty Salesforce Verification Gate
+    needs: [policy]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Require Policy Job Success
+        if: needs.policy.result != 'success'
+        run: |
+          echo "Policy job did not succeed (result: ${{ needs.policy.result }})"
+          exit 1
+
+      - name: Harden Runner
+        uses: step-security/harden-runner@f4a75cfd619ee5ce8d5b864b0d183aff3c69b55a # v2.13.1
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Enable Corepack & Install Frozen Dependencies
+        run: |
+          corepack enable
+          yarn install --immutable
+
+      - name: Format Check (oxfmt)
+        run: |
+          ./node_modules/.bin/oxfmt --check \
+            scripts/ci \
+            packages/twenty-server/src/engine/core-modules/r26-prod
+
+      - name: Lint Check (oxlint, 0 warnings / 0 errors)
+        run: |
+          ./node_modules/.bin/oxlint --disable-nested-config \
+            scripts/ci \
+            packages/twenty-server/src/engine/core-modules/r26-prod
+
+      - name: Strict Typecheck (tsc --noEmit)
+        run: |
+          ./node_modules/.bin/tsc --noEmit -p packages/twenty-server/tsconfig.r26-prod.json
+
+      - name: Run Policy, Auth Guard & Production Feature Tests (JSON Report)
+        run: |
+          (cd packages/twenty-server && ../../node_modules/.bin/jest \
+            src/engine/core-modules/r26-prod \
+            --runInBand --no-cache --json --outputFile=/tmp/r26-prod-jest-report.json)
+
+      - name: Verify Test Report Evidence
+        run: |
+          node scripts/ci/verify-pr-evidence.mjs \
+            --test-report /tmp/r26-prod-jest-report.json

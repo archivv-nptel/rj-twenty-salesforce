@@ -60,3 +60,12 @@ npx nx run twenty-front:graphql:generate      # after GraphQL schema changes (--
 - **Entity file changes need a generated instance command**: `npx nx run twenty-server:database:migrate:generate --name <name> --type <fast|slow>` (slow = adds a data-backfill step).
 - A read-only Postgres MCP server is configured in `.mcp.json` for inspecting workspace data, metadata, and migration results. Writes go through the CLI commands above.
 - E2E login: click "Continue with Email" and use the prefilled credentials.
+
+
+## Standing 4-Layer 100% Production & Verification Rules
+
+- All feature branches must follow `docs/engineering/verification.md` and `docs/engineering/controls.md`.
+- Zero volatile in-memory `Map`/array runtime stores in production API routes; wire directly to TypeORM PostgreSQL repositories + SQL migrations.
+- Zero spoofable raw identity/role headers (`x-tenant-id`, `x-actor-id`, `x-actor-roles`, `x-actor-permissions`) and zero hardcoded signing secrets; route all endpoints through `R26ProdAuthGuard` and `R26ProdEnvService`.
+- Every feature requires a dedicated Zod-validated REST route plus exact roadmap slug alias, mounted interactive React CRUD UI in `packages/twenty-front`, and 100% passing positive/negative tests validated by `scripts/ci/verify-pr-evidence.mjs`.
+- Always use `Part of #1` or `Part of #2` — never `Closes`/`Fixes`/`Resolves` on master tracker issues.

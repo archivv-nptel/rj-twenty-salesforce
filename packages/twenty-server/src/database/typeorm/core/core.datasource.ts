@@ -47,10 +47,12 @@ export const typeORMCoreModuleOptions: TypeOrmModuleOptions = {
     process.env.IS_BILLING_ENABLED === 'true'
       ? [
           `${isJest ? 'src/' : 'dist/'}engine/core-modules/**/*.entity{.ts,.js}`,
+          `${isJest ? 'src/' : 'dist/'}engine/core-modules/r26-prod/**/*.entities{.ts,.js}`,
           `${isJest ? 'src/' : 'dist/'}engine/metadata-modules/**/*.entity{.ts,.js}`,
         ]
       : [
           `${isJest ? 'src/' : 'dist/'}engine/core-modules/**/!(billing-*).entity.{ts,js}`,
+          `${isJest ? 'src/' : 'dist/'}engine/core-modules/r26-prod/**/*.entities{.ts,.js}`,
           `${isJest ? 'src/' : 'dist/'}engine/metadata-modules/**/*.entity{.ts,.js}`,
         ],
   synchronize: false,
@@ -72,9 +74,11 @@ export const typeORMCoreModuleOptions: TypeOrmModuleOptions = {
       ? [
           `${isJest ? 'src/' : 'dist/'}database/typeorm/core/legacy-typeorm-migrations-do-not-add/common/*{.ts,.js}`,
           `${isJest ? 'src/' : 'dist/'}database/typeorm/core/legacy-typeorm-migrations-do-not-add/billing/*{.ts,.js}`,
+          `${isJest ? 'src/' : 'dist/'}engine/core-modules/r26-prod/batch*/migrations/*{.ts,.js}`,
         ]
       : [
           `${isJest ? 'src/' : 'dist/'}database/typeorm/core/legacy-typeorm-migrations-do-not-add/common/*{.ts,.js}`,
+          `${isJest ? 'src/' : 'dist/'}engine/core-modules/r26-prod/batch*/migrations/*{.ts,.js}`,
         ],
   ssl:
     process.env.PG_SSL_ALLOW_SELF_SIGNED === 'true'
