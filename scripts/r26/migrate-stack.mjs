@@ -104,7 +104,7 @@ if (args.includes('--register')) {
       ts.isArrayLiteralExpression(node.initializer)
     ) {
       const key = node.name.getText();
-      if (key === 'PROVIDERS' || key === 'controllers')
+      if (key === 'PROVIDERS' || key === 'R26_CONTROLLERS')
         points.push({
           at: node.initializer.elements.pos,
           list: key === 'PROVIDERS' ? names.service : names.controller,

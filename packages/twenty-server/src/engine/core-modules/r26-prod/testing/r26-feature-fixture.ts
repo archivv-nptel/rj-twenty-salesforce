@@ -31,31 +31,32 @@ beforeAll(async () => {
     !url ||
     !/^\/r26_test_[a-f0-9]{16}$/.test(new URL(url).pathname) ||
     !['localhost', '127.0.0.1'].includes(new URL(url).hostname)
-  )
+  ) {
     throw new Error(
       'Run feature tests through verify-r26-postgres.ts with --jest',
     );
+  }
   database = await new DataSource({
     url,
     type: 'postgres',
     schema: 'core',
     entities: [
-      ...Object.values(b1).filter((v) => typeof v === 'function'),
-      ...Object.values(b2).filter((v) => typeof v === 'function'),
-      ...Object.values(b3).filter((v) => typeof v === 'function'),
-      ...Object.values(b4).filter((v) => typeof v === 'function'),
-      ...Object.values(b5).filter((v) => typeof v === 'function'),
+      ...b1.R26_BATCH1_ENTITIES,
+      ...b2.R26_BATCH2_ENTITIES,
+      ...b3.R26_BATCH3_ENTITIES,
+      ...b4.R26_BATCH4_ENTITIES,
+      ...b5.R26_BATCH5_ENTITIES,
       ...Object.values(b6).filter((v) => typeof v === 'function'),
       ...Object.values(b7).filter((v) => typeof v === 'function'),
       ...Object.values(b8).filter((v) => typeof v === 'function'),
       ...Object.values(b9).filter((v) => typeof v === 'function'),
       ...Object.values(b10).filter((v) => typeof v === 'function'),
       ...Object.values(b11).filter((v) => typeof v === 'function'),
-      ...Object.values(b12).filter((v) => typeof v === 'function'),
-      ...Object.values(b13).filter((v) => typeof v === 'function'),
-      ...Object.values(b14).filter((v) => typeof v === 'function'),
-      ...Object.values(b15).filter((v) => typeof v === 'function'),
-      ...Object.values(b16).filter((v) => typeof v === 'function'),
+      ...b12.R26_BATCH12_ENTITIES,
+      ...b13.R26_BATCH13_ENTITIES,
+      ...b14.R26_BATCH14_ENTITIES,
+      ...b15.R26_BATCH15_ENTITIES,
+      ...b16.R26_BATCH16_ENTITIES,
     ],
     installExtensions: false,
   }).initialize();
@@ -71,17 +72,25 @@ beforeEach(async () => {
   });
 });
 afterEach(async () => {
-  if (runner?.isTransactionActive) await runner.rollbackTransaction();
-  if (runner && !runner.isReleased) await runner.release();
+  if (runner?.isTransactionActive) {
+    await runner.rollbackTransaction();
+  }
+  if (runner && !runner.isReleased) {
+    await runner.release();
+  }
 });
 afterAll(async () => {
-  if (database?.isInitialized) await database.destroy();
+  if (database?.isInitialized) {
+    await database.destroy();
+  }
 });
 export function featureStoreArgs() {
   return [sessions, new R26CloudEventBusService(new EventEmitter2())] as const;
 }
 export function featureGuard(burst = 120) {
-  if (burst === 120) return new R26TenantResilienceGuard(sessions);
+  if (burst === 120) {
+    return new R26TenantResilienceGuard(sessions);
+  }
   return new (class extends R26TenantResilienceGuard {
     override async assertRateLimit(tenantId: string, cost = 1) {
       await sessions.runInTenantContext(tenantId, async (manager) => {
@@ -113,6 +122,8 @@ export function featureRepository(
   const metadata = database.entityMetadatas.find((m) =>
     m.tableName.endsWith(suffix),
   );
-  if (!metadata) throw new Error('Unknown R26 fixture table ' + suffix);
+  if (!metadata) {
+    throw new Error('Unknown R26 fixture table ' + suffix);
+  }
   return runner.manager.getRepository(metadata.target);
 }

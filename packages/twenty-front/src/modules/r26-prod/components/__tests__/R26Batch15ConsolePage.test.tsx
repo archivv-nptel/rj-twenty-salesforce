@@ -112,8 +112,9 @@ describe('R26Batch15ConsolePage & r26Batch15Client (Layer 4 UI & Authenticated F
     expect(html).toContain('r26-toggle-json-mode');
     expect(html).toContain('Advanced JSON');
     expect(html).toContain('Source CRM');
-    expect(html).toContain('Migration Wave');
-    expect(html).toContain('Batch Size');
+    expect(html).toContain('Migration Mode');
+    expect(html).toContain('Bulk Batch Size');
+    expect(html).not.toContain('Migration Wave');
     expect(html).toContain('r26-record-search');
     expect(html).toContain('r26-status-filter');
     expect(html).toContain('COMPLETED');

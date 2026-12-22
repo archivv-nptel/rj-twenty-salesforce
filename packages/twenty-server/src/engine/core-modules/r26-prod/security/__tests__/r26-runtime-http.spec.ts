@@ -34,7 +34,9 @@ describe('R26 route registration', () => {
           PATH_METADATA,
           controller,
         );
-        if (typeof declared !== 'string') expect(declared).toHaveLength(2);
+        if (typeof declared !== 'string') {
+          expect(declared).toHaveLength(2);
+        }
         for (const route of [declared].flat()) {
           const path = '/' + route.replace(/^\//, '');
           expect(paths.has(path)).toBe(false);

@@ -315,8 +315,9 @@ export class R26ProdAuthGuard {
       request.method &&
       !['GET', 'HEAD', 'OPTIONS'].includes(request.method.toUpperCase()) &&
       readHeader(request.headers, 'x-r26-request') !== '1'
-    )
+    ) {
       throw new ForbiddenException('Missing CSRF header');
+    }
 
     if (!principal) {
       throw new UnauthorizedException(

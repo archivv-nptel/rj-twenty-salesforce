@@ -102,7 +102,9 @@ describe('R26 Production Hardening Foundation (TwentyConfigService, EventEmitter
         connect: jest.fn(async () => undefined),
         query: jest.fn(async (sql: string, params?: unknown[]) => {
           executedQueries.push({ sql, params });
-          if (sql.includes('pg_roles')) return [{ safe: true }];
+          if (sql.includes('pg_roles')) {
+            return [{ safe: true }];
+          }
           if (sql.includes('SELECT id, version')) {
             return [{ id: 'deal-1', version: 3 }];
           }
@@ -167,7 +169,9 @@ describe('R26 Production Hardening Foundation (TwentyConfigService, EventEmitter
         connect: jest.fn(async () => undefined),
         query: jest.fn(async (sql: string) => {
           executedSql.push(sql);
-          if (sql.includes('pg_roles')) return [{ safe: true }];
+          if (sql.includes('pg_roles')) {
+            return [{ safe: true }];
+          }
           if (sql.includes('missing_table')) {
             throw new Error('syntax error');
           }

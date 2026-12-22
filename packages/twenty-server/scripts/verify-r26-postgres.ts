@@ -1,9 +1,11 @@
 import 'reflect-metadata';
+import { MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { strict as assert } from 'node:assert';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import { globSync, readFileSync } from 'node:fs';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
 import { DataSource, type EntityManager } from 'typeorm';
@@ -22,8 +24,9 @@ import { type R26StateRepository } from 'src/engine/core-modules/r26-prod/storag
 
 const run = async () => {
   const url = process.env.R26_TEST_DATABASE_URL;
-  if (!url || !['localhost', '127.0.0.1'].includes(new URL(url).hostname))
+  if (!url || !['localhost', '127.0.0.1'].includes(new URL(url).hostname)) {
     throw new Error('Use a disposable local PostgreSQL 16 test server');
+  }
   const admin = new DataSource({ type: 'postgres', url });
   await admin.initialize();
   const name = 'r26_test_' + randomBytes(8).toString('hex');
@@ -99,10 +102,17 @@ const run = async () => {
     );
     assert.equal(owner.migrations.length, 18);
     assert.equal((await owner.runMigrations()).length, 18);
-    for (let pending = owner.migrations.length; pending > 0; pending--)
+    for (let pending = owner.migrations.length; pending > 0; pending--) {
       await owner.undoLastMigration({ transaction: 'all' });
+    }
     assert.equal((await owner.runMigrations()).length, 18);
     assert.equal((await owner.runMigrations()).length, 0);
+    const pending = await owner.driver.createSchemaBuilder().log();
+    assert.deepEqual(
+      pending.upQueries.map((step) => step.query),
+      [],
+    );
+    console.log('PASS zero pending TypeORM changes after R26 upgrade');
     assert.equal(owner.entityMetadatas.length, 112);
     const [rls] = await owner.query(
       "SELECT count(*) FROM pg_class WHERE relnamespace='core'::regnamespace AND relkind='r' AND relrowsecurity AND relforcerowsecurity",
@@ -307,8 +317,9 @@ const run = async () => {
     assert.equal(read.rowCount, 0);
     const first = new R26TenantResilienceGuard(sessions);
     const second = new R26TenantResilienceGuard(sessions);
-    for (let failure = 1; failure <= 5; failure++)
+    for (let failure = 1; failure <= 5; failure++) {
       assert.equal(await first.recordFailure(tenantId), failure === 5);
+    }
     assert.equal(await second.isTenantDegraded(tenantId), true);
     assert.equal(await second.isTenantDegraded(other), false);
     await owner.query(
@@ -409,6 +420,214 @@ const run = async () => {
         (await request({ ...headers, 'x-tenant-id': tenantId })).status,
         403,
       );
+      // Each migrated feature has two list paths. Exercise the real client catalog when its controller is installed.
+      const registered: Function[] = Reflect.getMetadata(
+        MODULE_METADATA.CONTROLLERS,
+        R26FoundationModule,
+      );
+      const routes = new Set(
+        registered.flatMap((controller) => {
+          const route: string | string[] = Reflect.getMetadata(
+            PATH_METADATA,
+            controller,
+          );
+          return [route].flat().map((value) => '/' + value.replace(/^\//, ''));
+        }),
+      );
+      routes.delete('/api/v2/r26/runtime');
+      const clientPath = join(
+        process.cwd(),
+        '../twenty-front/src/modules/r26-prod/api/r26Endpoints.json',
+      );
+      const R26_ENDPOINTS = JSON.parse(
+        readFileSync(clientPath, 'utf8'),
+      ) as Record<string, { primary: string; alias: string }>;
+      const catalog = Object.values(R26_ENDPOINTS);
+      assert.equal(catalog.length, 80);
+      const allPaths = catalog.flatMap(({ primary, alias }) => [
+        primary,
+        alias,
+      ]);
+      assert.equal(new Set(allPaths).size, 160);
+      for (const path of routes) {
+        assert.ok(allPaths.includes(path), 'No client for ' + path);
+      }
+      const requiredInputs: Record<string, string[]> = {
+        'R26-F12': [
+          'capabilityToken.expiresAtEpochSec',
+          'capabilityToken.signatureHex',
+          'capabilityToken.subject',
+          'capabilityToken.tenantId',
+          'capabilityToken.tokenId',
+        ],
+        'R26-F18': ['plaintextSecret'],
+        'R26-F40': ['zedToken'],
+        'R26-F71': ['transientOAuthToken'],
+      };
+      let validated = 0;
+      for (const [code, { primary }] of Object.entries(R26_ENDPOINTS)) {
+        const feature = code.slice(-3).toLowerCase();
+        const batch = 'batch' + Math.ceil(Number(feature.slice(1)) / 5);
+        const templates = JSON.parse(
+          readFileSync(
+            join(
+              process.cwd(),
+              '../twenty-front/src/modules/r26-prod/templates',
+              batch + '.json',
+            ),
+            'utf8',
+          ),
+        );
+        const example = templates[code];
+        assert.ok(
+          example && Object.keys(example).length,
+          'Missing form template for ' + code,
+        );
+        for (const field of requiredInputs[code] ?? []) {
+          assert.equal(
+            field.split('.').reduce((value, key) => value[key], example),
+            field.endsWith('expiresAtEpochSec') ? 0 : '',
+            'Unexpected credential in ' + code,
+          );
+        }
+        if (!routes.has(primary)) {
+          continue;
+        }
+        const paths = globSync(batch + '/' + feature + '-*/*.schema.ts', {
+          cwd: base,
+        });
+        assert.equal(paths.length, 1, 'Expected one schema module for ' + code);
+        const schemas = await import(join(base, paths[0]));
+        const names = Object.keys(schemas).filter(
+          (name) =>
+            (/create/i.test(name) ||
+              name === 'ExecuteReadReplicaQuerySchema') &&
+            typeof schemas[name]?.safeParse === 'function',
+        );
+        assert.equal(
+          names.length,
+          1,
+          'Expected one creation schema for ' + code,
+        );
+        const parsed = schemas[names[0]].safeParse(example);
+        const invalid: string[] = parsed.success
+          ? []
+          : parsed.error.issues.map((issue: { path: PropertyKey[] }) =>
+              issue.path.join('.'),
+            );
+        assert.deepEqual(
+          invalid.sort(),
+          requiredInputs[code] ?? [],
+          'Form no longer matches ' + code,
+        );
+        validated++;
+      }
+      assert.equal(validated * 2, routes.size);
+      console.log(
+        'PASS 80 client templates and ' +
+          validated +
+          ' installed request schemas',
+      );
+      const first = R26_ENDPOINTS['R26-F01'];
+      const baseUrl = await app.getUrl();
+      let checked = 0;
+      for (const { primary, alias } of catalog) {
+        if (!routes.has(primary) && !routes.has(alias)) {
+          continue;
+        }
+        for (const path of [primary, alias]) {
+          assert.ok(routes.has(path), 'Unregistered route ' + path);
+          // Separate quota assertions above cover exhaustion. Keep this catalog walk independent.
+          if (checked % 60 === 0) {
+            await owner.query(
+              'UPDATE core.r26_resilience SET tokens=120 WHERE tenant_id=$1',
+              [other],
+            );
+          }
+          const result = await fetch(baseUrl + path + '?limit=1', { headers });
+          await result.arrayBuffer();
+          assert.equal(result.status, 200, path);
+          checked++;
+        }
+      }
+      assert.equal(checked, routes.size);
+      console.log(
+        'PASS 160 unique client paths and ' +
+          checked +
+          ' authenticated list endpoints on registered features',
+      );
+      if (routes.has(first.primary)) {
+        const call = async (
+          path: string,
+          method: string,
+          status: number,
+          body?: unknown,
+        ) => {
+          const res = await fetch(baseUrl + path, {
+            method,
+            headers: {
+              ...headers,
+              'Content-Type': 'application/json',
+              'Idempotency-Key': 'r26-territory-smoke',
+            },
+            body: body ? JSON.stringify(body) : undefined,
+          });
+          const raw = await res.text();
+          assert.equal(res.status, status, method + ' ' + path);
+          return raw;
+        };
+        const input = {
+          policyName: 'Access policy',
+          objectName: 'Opportunity',
+          nodes: [
+            {
+              id: 'global',
+              region: 'GLOBAL',
+              allowedFields: ['amount', 'stage'],
+              deniedFields: ['margin'],
+            },
+          ],
+          edges: [],
+        };
+        await call(first.primary, 'POST', 403, input);
+        await owner.query(
+          "UPDATE core.r26_api_key_grant SET permission='operator' WHERE workspace_id=$1",
+          [other],
+        );
+        await call(first.primary, 'POST', 400, {});
+        const created = JSON.parse(
+          await call(first.primary, 'POST', 201, input),
+        );
+        const id = created.record.id;
+        const again = JSON.parse(await call(first.alias, 'POST', 200, input));
+        assert.equal(again.record.id, id);
+        assert.equal(again.replayed, true);
+        await call(first.alias, 'POST', 409, {
+          ...input,
+          policyName: 'Different request',
+        });
+        const path = first.primary + '/' + id,
+          alias = first.alias + '/' + id;
+        await call(alias, 'GET', 200);
+        assert.match(await call(path + '/stream', 'GET', 200), /event:/);
+        await call(path, 'PATCH', 200, {
+          expectedVersion: 1,
+          policyName: 'Approved',
+        });
+        await call(alias, 'PATCH', 409, {
+          expectedVersion: 1,
+          policyName: 'Stale',
+        });
+        await call(alias, 'DELETE', 200);
+        await call(path, 'GET', 404);
+        await owner.query(
+          "UPDATE core.r26_api_key_grant SET permission='viewer' WHERE workspace_id=$1",
+          [other],
+        );
+        console.log(
+          'PASS F01 authenticated CRUD, 201 creation, 200 alias replay, 409 mismatch and stale version, stream, delete and 404',
+        );
+      }
       await owner.query('UPDATE core."apiKey" SET "revokedAt"=now()');
       assert.equal((await request(headers)).status, 401);
       assert.equal((await request({ cookie: 'fixture=member' })).status, 200);
@@ -438,8 +657,12 @@ const run = async () => {
       );
     }
   } finally {
-    if (runtime.isInitialized) await runtime.destroy();
-    if (owner.isInitialized) await owner.destroy();
+    if (runtime.isInitialized) {
+      await runtime.destroy();
+    }
+    if (owner.isInitialized) {
+      await owner.destroy();
+    }
     await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
     await admin.query(`DROP ROLE IF EXISTS ${name}`);
     await admin.destroy();

@@ -120,7 +120,9 @@ import { StoredFormulaFieldModule } from 'src/engine/core-modules/stored-formula
           inject: [AccessTokenService],
           useFactory:
             (access: AccessTokenService) => async (request: Request) => {
-              if (!request.headers.cookie) return null;
+              if (!request.headers.cookie) {
+                return null;
+              }
               try {
                 const session = await access.validateTokenByRequest(request);
                 if (
@@ -132,15 +134,17 @@ import { StoredFormulaFieldModule } from 'src/engine/core-modules/stored-formula
                   session.apiKey ||
                   session.application ||
                   session.agentId
-                )
+                ) {
                   return null;
+                }
                 return {
                   userId: session.user.id,
                   workspaceId: session.workspace.id,
                 };
               } catch (error) {
-                if (error instanceof AuthException)
+                if (error instanceof AuthException) {
                   throw new UnauthorizedException();
+                }
                 throw error;
               }
             },

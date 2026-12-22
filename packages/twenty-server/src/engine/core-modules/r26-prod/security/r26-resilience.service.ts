@@ -13,10 +13,11 @@ export const consumeR26Tokens = (
   { tokens, elapsed }: R26Bucket,
   cost: number,
 ) => {
-  if (!Number.isFinite(cost) || cost <= 0 || cost > 120)
+  if (!Number.isFinite(cost) || cost <= 0 || cost > 120) {
     throw new BadRequestException('Invalid rate cost');
+  }
   const available = Math.min(120, tokens + Math.max(0, elapsed) * 20);
-  if (available < cost)
+  if (available < cost) {
     throw new HttpException(
       {
         code: 'RATE_LIMITED',
@@ -24,6 +25,7 @@ export const consumeR26Tokens = (
       },
       HttpStatus.TOO_MANY_REQUESTS,
     );
+  }
   return available - cost;
 };
 

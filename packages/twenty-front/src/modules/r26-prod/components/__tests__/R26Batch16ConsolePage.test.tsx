@@ -109,9 +109,10 @@ describe('R26Batch16ConsolePage & r26Batch16Client (Layer 4 UI & Authenticated F
     );
     expect(html).toContain('r26-toggle-json-mode');
     expect(html).toContain('Advanced JSON');
-    expect(html).toContain('Device Profile');
-    expect(html).toContain('Sync Mode');
-    expect(html).toContain('Max Offline Queue Size');
+    expect(html).toContain('Device ID');
+    expect(html).toContain('Platform');
+    expect(html).toContain('Offline Queue Depth');
+    expect(html).not.toContain('Device Profile');
     expect(html).toContain('r26-record-search');
     expect(html).toContain('r26-status-filter');
     expect(html).toContain('COMPLETED');

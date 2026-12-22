@@ -1,10 +1,6 @@
-import {
-  useRef,
-  useCallback,
-  useEffect,
-  useState,
-  type CSSProperties,
-} from 'react';
+import { t } from '@lingui/core/macro';
+import { doNotTranslate } from 'twenty-shared/i18n';
+import { useEffect, useState, type CSSProperties } from 'react';
 
 import {
   R26ApiError,
@@ -71,24 +67,25 @@ const makeDefaultIdempotencyKey = (featureKey: R26FeatureKey): string =>
 
 const styles: Record<string, CSSProperties> = {
   page: {
-    fontFamily:
+    fontFamily: doNotTranslate(
       'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    color: '#0f172a',
-    backgroundColor: '#f8fafc',
+    ),
+    color: 'var(--t-font-color-primary, CanvasText)',
+    backgroundColor: 'var(--t-background-secondary, Canvas)',
     minHeight: '100vh',
     padding: '24px',
     boxSizing: 'border-box',
   },
   container: {
     maxWidth: '1160px',
-    margin: '0 auto',
+    margin: doNotTranslate('0 auto'),
     display: 'flex',
     flexDirection: 'column',
     gap: '16px',
   },
   header: {
-    backgroundColor: '#ffffff',
-    border: '1px solid #e2e8f0',
+    backgroundColor: 'var(--t-background-primary, Canvas)',
+    border: '1px solid var(--t-border-color-medium, ButtonBorder)',
     borderRadius: '10px',
     padding: '18px 20px',
     display: 'flex',
@@ -101,16 +98,16 @@ const styles: Record<string, CSSProperties> = {
     margin: 0,
     fontSize: '20px',
     fontWeight: 700,
-    color: '#0f172a',
+    color: 'var(--t-font-color-primary, CanvasText)',
   },
   subtitle: {
     margin: '4px 0 0',
     fontSize: '13px',
-    color: '#475569',
+    color: 'var(--t-font-color-secondary, CanvasText)',
   },
   usageBar: {
-    backgroundColor: '#ffffff',
-    border: '1px solid #e2e8f0',
+    backgroundColor: 'var(--t-background-primary, Canvas)',
+    border: '1px solid var(--t-border-color-medium, ButtonBorder)',
     borderRadius: '8px',
     padding: '10px 16px',
     display: 'flex',
@@ -118,7 +115,7 @@ const styles: Record<string, CSSProperties> = {
     gap: '16px',
     alignItems: 'center',
     fontSize: '12px',
-    color: '#334155',
+    color: 'var(--t-font-color-primary, CanvasText)',
   },
   usageChip: {
     display: 'inline-flex',
@@ -126,8 +123,8 @@ const styles: Record<string, CSSProperties> = {
     gap: '6px',
     padding: '3px 10px',
     borderRadius: '999px',
-    backgroundColor: '#f1f5f9',
-    color: '#0f172a',
+    backgroundColor: 'var(--t-background-tertiary, Canvas)',
+    color: 'var(--t-font-color-primary, CanvasText)',
     fontWeight: 600,
   },
   tabBar: {
@@ -138,9 +135,9 @@ const styles: Record<string, CSSProperties> = {
   tab: {
     padding: '8px 14px',
     borderRadius: '8px',
-    border: '1px solid #cbd5e1',
-    backgroundColor: '#ffffff',
-    color: '#334155',
+    border: '1px solid var(--t-border-color-strong, ButtonBorder)',
+    backgroundColor: 'var(--t-background-primary, Canvas)',
+    color: 'var(--t-font-color-primary, CanvasText)',
     cursor: 'pointer',
     fontSize: '13px',
     fontWeight: 600,
@@ -148,9 +145,9 @@ const styles: Record<string, CSSProperties> = {
   tabActive: {
     padding: '8px 14px',
     borderRadius: '8px',
-    border: '1px solid #2563eb',
-    backgroundColor: '#2563eb',
-    color: '#ffffff',
+    border: '1px solid var(--t-color-blue, ButtonBorder)',
+    backgroundColor: 'var(--t-color-blue, Highlight)',
+    color: 'var(--t-font-color-on-accent, HighlightText)',
     cursor: 'pointer',
     fontSize: '13px',
     fontWeight: 600,
@@ -164,9 +161,9 @@ const styles: Record<string, CSSProperties> = {
   buttonSecondary: {
     padding: '8px 14px',
     borderRadius: '6px',
-    border: '1px solid #cbd5e1',
-    backgroundColor: '#ffffff',
-    color: '#0f172a',
+    border: '1px solid var(--t-border-color-strong, ButtonBorder)',
+    backgroundColor: 'var(--t-background-primary, Canvas)',
+    color: 'var(--t-font-color-primary, CanvasText)',
     cursor: 'pointer',
     fontSize: '13px',
     fontWeight: 600,
@@ -174,50 +171,50 @@ const styles: Record<string, CSSProperties> = {
   buttonWarning: {
     padding: '8px 14px',
     borderRadius: '6px',
-    border: '1px solid #f59e0b',
-    backgroundColor: '#fffbeb',
-    color: '#92400e',
+    border: '1px solid var(--t-color-orange, ButtonBorder)',
+    backgroundColor: 'var(--t-background-transparent-orange, Canvas)',
+    color: 'var(--t-font-color-primary, CanvasText)',
     cursor: 'pointer',
     fontSize: '13px',
     fontWeight: 600,
   },
   bannerDegraded: {
-    backgroundColor: '#fffbeb',
-    border: '1px solid #f59e0b',
-    color: '#92400e',
+    backgroundColor: 'var(--t-background-transparent-orange, Canvas)',
+    border: '1px solid var(--t-color-orange, ButtonBorder)',
+    color: 'var(--t-font-color-primary, CanvasText)',
     borderRadius: '8px',
     padding: '12px 16px',
     fontSize: '13px',
     fontWeight: 600,
   },
   bannerError: {
-    backgroundColor: '#fef2f2',
-    border: '1px solid #ef4444',
-    color: '#991b1b',
+    backgroundColor: 'var(--t-background-danger, Canvas)',
+    border: '1px solid var(--t-color-red, ButtonBorder)',
+    color: 'var(--t-font-color-danger, CanvasText)',
     borderRadius: '8px',
     padding: '12px 16px',
     fontSize: '13px',
   },
   bannerSuccess: {
-    backgroundColor: '#f0fdf4',
-    border: '1px solid #22c55e',
-    color: '#166534',
+    backgroundColor: 'var(--t-background-transparent-success, Canvas)',
+    border: '1px solid var(--t-color-green, ButtonBorder)',
+    color: 'var(--t-color-green, CanvasText)',
     borderRadius: '8px',
     padding: '12px 16px',
     fontSize: '13px',
   },
   loadingBar: {
-    backgroundColor: '#eff6ff',
-    border: '1px solid #93c5fd',
-    color: '#1d4ed8',
+    backgroundColor: 'var(--t-background-transparent-blue, Canvas)',
+    border: '1px solid var(--t-border-color-blue, ButtonBorder)',
+    color: 'var(--t-color-blue, CanvasText)',
     borderRadius: '8px',
     padding: '10px 14px',
     fontSize: '13px',
     fontWeight: 500,
   },
   card: {
-    backgroundColor: '#ffffff',
-    border: '1px solid #e2e8f0',
+    backgroundColor: 'var(--t-background-primary, Canvas)',
+    border: '1px solid var(--t-border-color-medium, ButtonBorder)',
     borderRadius: '10px',
     padding: '16px',
     display: 'flex',
@@ -228,13 +225,13 @@ const styles: Record<string, CSSProperties> = {
     margin: 0,
     fontSize: '15px',
     fontWeight: 700,
-    color: '#0f172a',
+    color: 'var(--t-font-color-primary, CanvasText)',
   },
   codeBlock: {
     margin: 0,
     padding: '10px',
-    backgroundColor: '#0f172a',
-    color: '#e2e8f0',
+    backgroundColor: 'var(--t-background-inverted-primary, Highlight)',
+    color: 'var(--t-font-color-inverted, HighlightText)',
     borderRadius: '6px',
     fontSize: '12px',
     fontFamily: 'monospace',
@@ -250,28 +247,33 @@ const toErrorBanner = (err: unknown): ErrorBannerState => {
   if (err instanceof Error) {
     return { message: err.message };
   }
-  return { message: 'An unexpected error occurred.' };
+  return { message: t`An unexpected error occurred.` };
 };
 
 export const R26ConsolePage = ({
-  baseUrl,
-  authToken,
-  apiKey,
   catalog,
   batch,
-  initialFeature = catalog.find(
-    (feature) =>
-      feature.key ===
-      new URLSearchParams(globalThis.location?.search).get('feature'),
-  )?.key ?? catalog[0].key,
-  useAlias = false,
-  initialRecords = [],
-  initialLoading = false,
-  initialDegradedMode = false,
-  initialError = null,
-  initialSuccess = null,
-  initialUsageCount = 0,
-}: R26ConsolePageProps) => {
+  options,
+}: Pick<R26ConsolePageProps, 'catalog' | 'batch'> & {
+  options: Omit<R26ConsolePageProps, 'catalog' | 'batch'>;
+}) => {
+  const {
+    baseUrl,
+    authToken,
+    apiKey,
+    initialFeature = catalog.find(
+      (feature) =>
+        feature.key ===
+        new URLSearchParams(globalThis.location?.search).get('feature'),
+    )?.key ?? catalog[0].key,
+    useAlias = false,
+    initialRecords = [],
+    initialLoading = false,
+    initialDegradedMode = false,
+    initialError = null,
+    initialSuccess = null,
+    initialUsageCount = 0,
+  } = options;
   const [activeFeature, setActiveFeature] =
     useState<R26FeatureKey>(initialFeature);
   const [aliasRouteEnabled, setAliasRouteEnabled] = useState<boolean>(useAlias);
@@ -298,44 +300,54 @@ export const R26ConsolePage = ({
   );
   const [sseSnapshot, setSseSnapshot] = useState<R26SseSnapshot | null>(null);
 
-  const revision = useRef(0);
-  const loadRecords = useCallback(
-    async (featureKey: R26FeatureKey) => {
-      const current = ++revision.current;
+  const [refreshCount, setRefreshCount] = useState(0);
+  const refresh = () => setRefreshCount((count) => count + 1);
+  useEffect(() => {
+    const request = new AbortController();
+    const loadRecords = async () => {
       setLoading(true);
       setErrorBanner(null);
       try {
-        const result = await listR26Records(featureKey, {
+        const result = await listR26Records(activeFeature, {
+          signal: request.signal,
           baseUrl,
           authToken,
           apiKey,
           useAlias: aliasRouteEnabled,
         });
-        if (current !== revision.current) return;
+        if (request.signal.aborted) {
+          return;
+        }
         setRecords(result.items);
         setDegradedMode(result.degradedMode);
         setUsageCounters((prev) => ({ ...prev, requests: prev.requests + 1 }));
       } catch (err: unknown) {
-        if (current === revision.current) setErrorBanner(toErrorBanner(err));
+        if (!request.signal.aborted) {
+          setErrorBanner(toErrorBanner(err));
+        }
       } finally {
-        if (current === revision.current) setLoading(false);
+        if (!request.signal.aborted) {
+          setLoading(false);
+        }
       }
-    },
-    [aliasRouteEnabled, apiKey, authToken, baseUrl],
-  );
-
-  useEffect(() => {
-    void loadRecords(activeFeature);
-    return () => {
-      revision.current += 1;
     };
-  }, [activeFeature, loadRecords]);
+    void loadRecords();
+    return () => request.abort();
+  }, [
+    activeFeature,
+    aliasRouteEnabled,
+    apiKey,
+    authToken,
+    baseUrl,
+    refreshCount,
+  ]);
 
   const handleSelectFeature = (featureKey: R26FeatureKey) => {
-    if (activeFeature === featureKey || mutating) return;
+    if (activeFeature === featureKey || mutating) {
+      return;
+    }
     setRecords([]);
     setDegradedMode(false);
-    revision.current += 1;
     setActiveFeature(featureKey);
     setIdempotencyKey(makeDefaultIdempotencyKey(featureKey));
     setSseSnapshot(null);
@@ -367,7 +379,7 @@ export const R26ConsolePage = ({
         creates: prev.creates + 1,
       }));
       setSuccessBanner({
-        message: `Created record ${created.id}`,
+        message: t`Created record ${created.id}`,
         record: created,
       });
       setIdempotencyKey(makeDefaultIdempotencyKey(activeFeature));
@@ -403,7 +415,7 @@ export const R26ConsolePage = ({
         updates: prev.updates + 1,
       }));
       setSuccessBanner({
-        message: `Updated record ${updated.id} to version ${updated.version}`,
+        message: t`Updated record ${updated.id} to version ${updated.version}`,
         record: updated,
       });
     } catch (err: unknown) {
@@ -431,7 +443,7 @@ export const R26ConsolePage = ({
         deletes: prev.deletes + 1,
       }));
       setSuccessBanner({
-        message: `Deleted record ${recordId}`,
+        message: t`Deleted record ${recordId}`,
       });
     } catch (err: unknown) {
       setErrorBanner(toErrorBanner(err));
@@ -455,7 +467,9 @@ export const R26ConsolePage = ({
       setDegradedMode(result.degradedMode);
       setUsageCounters((prev) => ({ ...prev, requests: prev.requests + 1 }));
       setSuccessBanner({
-        message: `Degraded mode ${result.degradedMode ? 'enabled' : 'disabled'} for ${activeFeature}`,
+        message: result.degradedMode
+          ? t`Degraded mode enabled for ${activeFeature}`
+          : t`Degraded mode disabled for ${activeFeature}`,
       });
     } catch (err: unknown) {
       setErrorBanner(toErrorBanner(err));
@@ -466,7 +480,7 @@ export const R26ConsolePage = ({
 
   const handleInspectSse = async () => {
     if (!records.length) {
-      setErrorBanner({ message: 'Select a saved record first.' });
+      setErrorBanner({ message: t`Select a saved record first.` });
       return;
     }
     setErrorBanner(null);
@@ -507,14 +521,18 @@ export const R26ConsolePage = ({
   };
 
   const activeMeta = catalog.find((entry) => entry.key === activeFeature);
-  if (!activeMeta) throw new Error('Feature does not belong to this batch');
+  if (!activeMeta) {
+    throw new Error(t`Feature does not belong to this batch`);
+  }
   const fields =
     activeMeta.fields ??
     Object.entries(activeMeta.defaultTemplate).flatMap<R26FormFieldDefinition>(
       ([name, value]) => {
         const label = name
           .replace(/([A-Z])/g, ' $1')
-          .replace(/^./, (first) => first.toUpperCase());
+          .replace(/^./, (first) => first.toUpperCase())
+          .replace(/\bCrm\b/g, doNotTranslate('CRM'))
+          .replace(/\bId\b/g, doNotTranslate('ID'));
         if (
           typeof value === 'string' ||
           typeof value === 'number' ||
@@ -530,6 +548,13 @@ export const R26ConsolePage = ({
                   : typeof value === 'number'
                     ? 'number'
                     : 'boolean',
+              required: value === '',
+              sensitive: [
+                'plaintextSecret',
+                'transientOAuthToken',
+                'zedToken',
+                'stripeWebhookSignature',
+              ].includes(name),
               defaultValue: value,
             },
           ];
@@ -550,10 +575,10 @@ export const R26ConsolePage = ({
           <div>
             <h1
               style={styles.title}
-            >{`R26 Batch ${batch} Production CRUD Console`}</h1>
+            >{t`R26 Batch ${batch} Production CRUD Console`}</h1>
             <p style={styles.subtitle}>
               {activeMeta.key}: {activeMeta.label} —{' '}
-              <code>{activeEndpoint}</code> (alias:{' '}
+              <code>{activeEndpoint}</code> {t`(alias:`}{' '}
               <code>{endpointConfig.alias}</code>)
             </p>
           </div>
@@ -565,15 +590,15 @@ export const R26ConsolePage = ({
               onClick={() => setAliasRouteEnabled((prev) => !prev)}
               disabled={loading || mutating}
             >
-              {aliasRouteEnabled ? 'Use Primary Route' : 'Use Alias Route'}
+              {aliasRouteEnabled ? t`Use Primary Route` : t`Use Alias Route`}
             </button>
             <button
               type="button"
               style={styles.buttonSecondary}
-              onClick={() => void loadRecords(activeFeature)}
+              onClick={refresh}
               disabled={loading || mutating}
             >
-              Refresh List
+              {t`Refresh List`}{' '}
             </button>
             <button
               type="button"
@@ -581,7 +606,9 @@ export const R26ConsolePage = ({
               onClick={() => void handleToggleDegradedMode()}
               disabled={mutating}
             >
-              {degradedMode ? 'Disable Degraded Mode' : 'Enable Degraded Mode'}
+              {degradedMode
+                ? t`Disable Degraded Mode`
+                : t`Enable Degraded Mode`}
             </button>
             <button
               type="button"
@@ -589,39 +616,39 @@ export const R26ConsolePage = ({
               onClick={() => void handleInspectSse()}
               disabled={mutating}
             >
-              Inspect SSE Snapshot
+              {t`Inspect SSE Snapshot`}{' '}
             </button>
           </div>
         </header>
 
         <section
-          aria-label="Usage Counters"
+          aria-label={t`Usage Counters`}
           data-testid={`r26-batch${batch}-usage-counters`}
           style={styles.usageBar}
         >
-          <strong>Usage Counters:</strong>
+          <strong>{t`Usage Counters:`}</strong>
           <span style={styles.usageChip}>
-            Requests: <code>{usageCounters.requests}</code>
+            {t`Requests:`} <code>{usageCounters.requests}</code>
           </span>
           <span style={styles.usageChip}>
-            Creates: <code>{usageCounters.creates}</code>
+            {t`Creates:`} <code>{usageCounters.creates}</code>
           </span>
           <span style={styles.usageChip}>
-            Updates: <code>{usageCounters.updates}</code>
+            {t`Updates:`} <code>{usageCounters.updates}</code>
           </span>
           <span style={styles.usageChip}>
-            Deletes: <code>{usageCounters.deletes}</code>
+            {t`Deletes:`} <code>{usageCounters.deletes}</code>
           </span>
           <span style={styles.usageChip}>
-            Records: <code>{records.length}</code>
+            {t`Records:`} <code>{records.length}</code>
           </span>
           <span style={styles.usageChip}>
-            Route: <code>{aliasRouteEnabled ? 'ALIAS' : 'PRIMARY'}</code>
+            {t`Route:`} <code>{aliasRouteEnabled ? t`ALIAS` : t`PRIMARY`}</code>
           </span>
         </section>
 
         <nav
-          aria-label={`R26 Batch ${batch} Features`}
+          aria-label={t`R26 Batch ${batch} Features`}
           role="tablist"
           style={styles.tabBar}
         >
@@ -649,8 +676,7 @@ export const R26ConsolePage = ({
             data-testid={`r26-batch${batch}-degraded-banner`}
             style={styles.bannerDegraded}
           >
-            [SES-2] Degraded Mode Active for {activeFeature}: fallback execution
-            path is engaged. Non-critical writes and async syncs may be queued.
+            {t`[SES-2] Degraded Mode Active for ${activeFeature}: fallback execution path is engaged. Non-critical writes and async syncs may be queued.`}{' '}
           </div>
         )}
 
@@ -662,8 +688,8 @@ export const R26ConsolePage = ({
             style={styles.loadingBar}
           >
             {loading
-              ? `Loading ${activeFeature} records...`
-              : `Applying operation on ${activeFeature}...`}
+              ? t`Loading ${activeFeature} records...`
+              : t`Applying operation on ${activeFeature}...`}
           </div>
         )}
 
@@ -675,8 +701,8 @@ export const R26ConsolePage = ({
           >
             <strong>
               {errorBanner.status !== undefined
-                ? `HTTP ${errorBanner.status}: `
-                : 'Error: '}
+                ? t`HTTP ${errorBanner.status}: `
+                : t`Error: `}
             </strong>
             {errorBanner.message}
           </div>
@@ -689,13 +715,17 @@ export const R26ConsolePage = ({
             style={styles.bannerSuccess}
           >
             <div>
-              <strong>Success:</strong> {successBanner.message}
+              <strong>{t`Success:`}</strong> {successBanner.message}
             </div>
             {successBanner.record && (
               <div style={{ marginTop: '6px', fontSize: '12px' }}>
-                ID: <code>{successBanner.record.id}</code> | Status:{' '}
-                <code>{successBanner.record.status}</code> | Version:{' '}
-                <code>v{successBanner.record.version}</code> | SHA-256:{' '}
+                {t`ID:`} <code>{successBanner.record.id}</code> {t`| Status:`}{' '}
+                <code>{successBanner.record.status}</code> {t`| Version:`}{' '}
+                <code>
+                  {doNotTranslate('v')}
+                  {successBanner.record.version}
+                </code>{' '}
+                {t`| SHA-256:`}{' '}
                 <code>{successBanner.record.auditChecksum}</code>
               </div>
             )}
@@ -720,7 +750,7 @@ export const R26ConsolePage = ({
           onCreate={handleCreate}
           onUpdate={handleUpdate}
           onDelete={handleDelete}
-          onReload={() => loadRecords(activeFeature)}
+          onReload={refresh}
           onStreamCheckpoints={handleStreamCheckpoints}
           recordTestIdPrefix={`r26-batch${batch}-record`}
           emptyStateTestId={`r26-batch${batch}-empty-state`}
@@ -730,17 +760,20 @@ export const R26ConsolePage = ({
           <section
             style={styles.card}
             data-testid={`r26-batch${batch}-sse-snapshot`}
-            aria-label="SSE Stream Snapshot"
+            aria-label={t`SSE Stream Snapshot`}
           >
             <h2 style={styles.sectionTitle}>
-              SSE Stream Snapshot ({activeFeature}) — HTTP {sseSnapshot.status}
+              {t`SSE Stream Snapshot (`}
+              {activeFeature}
+              {t`) — HTTP`} {sseSnapshot.status}
             </h2>
             <p style={styles.subtitle}>
-              Captured at {sseSnapshot.fetchedAt} ({sseSnapshot.events.length}{' '}
-              event frame{sseSnapshot.events.length === 1 ? '' : 's'})
+              {sseSnapshot.events.length === 1
+                ? t`Captured at ${sseSnapshot.fetchedAt} (1 event frame)`
+                : t`Captured at ${sseSnapshot.fetchedAt} (${sseSnapshot.events.length} event frames)`}
             </p>
             <pre style={styles.codeBlock}>
-              {sseSnapshot.raw || '(empty stream snapshot)'}
+              {sseSnapshot.raw || t`(empty stream snapshot)`}
             </pre>
           </section>
         )}

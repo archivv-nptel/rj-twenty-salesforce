@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+import { doNotTranslate } from 'twenty-shared/i18n';
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 
 export type R26FormFieldType = 'text' | 'number' | 'boolean' | 'select';
@@ -12,6 +14,7 @@ export interface R26FormFieldDefinition {
   readonly label: string;
   readonly type: R26FormFieldType;
   readonly required?: boolean;
+  readonly sensitive?: boolean;
   readonly placeholder?: string;
   readonly options?: readonly R26FormFieldOption[];
   readonly defaultValue?: string | number | boolean;
@@ -86,7 +89,7 @@ type FormValue = string | number | boolean;
 type FormState = Record<string, FormValue>;
 
 const STATUS_FILTER_OPTIONS: readonly R26StatusFilterValue[] = [
-  'ALL',
+  doNotTranslate('ALL'),
   'ACTIVE',
   'COMPLETED',
   'DEGRADED',
@@ -193,11 +196,11 @@ const validateFormState = (
     if (field.required) {
       if (field.type === 'text' || field.type === 'select') {
         if (typeof value !== 'string' || value.trim().length === 0) {
-          return `${field.label} is required.`;
+          return t`${field.label} is required.`;
         }
       } else if (field.type === 'number') {
         if (value === '' || !Number.isFinite(Number(value))) {
-          return `${field.label} must be a valid number.`;
+          return t`${field.label} must be a valid number.`;
         }
       }
     }
@@ -205,13 +208,13 @@ const validateFormState = (
     if (field.type === 'number' && value !== '' && value !== undefined) {
       const numeric = Number(value);
       if (!Number.isFinite(numeric)) {
-        return `${field.label} must be a valid number.`;
+        return t`${field.label} must be a valid number.`;
       }
       if (field.min !== undefined && numeric < field.min) {
-        return `${field.label} must be at least ${field.min}.`;
+        return t`${field.label} must be at least ${field.min}.`;
       }
       if (field.max !== undefined && numeric > field.max) {
-        return `${field.label} must be at most ${field.max}.`;
+        return t`${field.label} must be at most ${field.max}.`;
       }
     }
   }
@@ -266,9 +269,9 @@ const panelStyles: Record<string, CSSProperties> = {
     gap: '16px',
   },
   bannerDegraded: {
-    backgroundColor: '#fffbeb',
-    border: '1px solid #f59e0b',
-    color: '#92400e',
+    backgroundColor: 'var(--t-background-transparent-orange, Canvas)',
+    border: '1px solid var(--t-color-orange, ButtonBorder)',
+    color: 'var(--t-font-color-primary, CanvasText)',
     borderRadius: '8px',
     padding: '12px 16px',
     fontSize: '13px',
@@ -279,9 +282,9 @@ const panelStyles: Record<string, CSSProperties> = {
     gap: '12px',
   },
   bannerConflict: {
-    backgroundColor: '#fef3c7',
-    border: '1px solid #d97706',
-    color: '#78350f',
+    backgroundColor: 'var(--t-background-transparent-orange, Canvas)',
+    border: '1px solid var(--t-color-orange, ButtonBorder)',
+    color: 'var(--t-font-color-primary, CanvasText)',
     borderRadius: '8px',
     padding: '12px 16px',
     fontSize: '13px',
@@ -292,17 +295,17 @@ const panelStyles: Record<string, CSSProperties> = {
     gap: '12px',
   },
   bannerError: {
-    backgroundColor: '#fef2f2',
-    border: '1px solid #ef4444',
-    color: '#991b1b',
+    backgroundColor: 'var(--t-background-danger, Canvas)',
+    border: '1px solid var(--t-color-red, ButtonBorder)',
+    color: 'var(--t-font-color-danger, CanvasText)',
     borderRadius: '8px',
     padding: '10px 14px',
     fontSize: '13px',
   },
   bannerSuccess: {
-    backgroundColor: '#f0fdf4',
-    border: '1px solid #22c55e',
-    color: '#166534',
+    backgroundColor: 'var(--t-background-transparent-success, Canvas)',
+    border: '1px solid var(--t-color-green, ButtonBorder)',
+    color: 'var(--t-color-green, CanvasText)',
     borderRadius: '8px',
     padding: '10px 14px',
     fontSize: '13px',
@@ -314,8 +317,8 @@ const panelStyles: Record<string, CSSProperties> = {
     alignItems: 'start',
   },
   card: {
-    backgroundColor: '#ffffff',
-    border: '1px solid #e2e8f0',
+    backgroundColor: 'var(--t-background-primary, Canvas)',
+    border: '1px solid var(--t-border-color-medium, ButtonBorder)',
     borderRadius: '10px',
     padding: '16px',
     display: 'flex',
@@ -333,12 +336,12 @@ const panelStyles: Record<string, CSSProperties> = {
     margin: 0,
     fontSize: '15px',
     fontWeight: 700,
-    color: '#0f172a',
+    color: 'var(--t-font-color-primary, CanvasText)',
   },
   subtitle: {
     margin: 0,
     fontSize: '12px',
-    color: '#475569',
+    color: 'var(--t-font-color-secondary, CanvasText)',
   },
   fieldGroup: {
     display: 'flex',
@@ -352,42 +355,42 @@ const panelStyles: Record<string, CSSProperties> = {
     gap: '8px',
     marginBottom: '10px',
     fontSize: '13px',
-    color: '#0f172a',
+    color: 'var(--t-font-color-primary, CanvasText)',
     fontWeight: 500,
   },
   label: {
     display: 'block',
     fontSize: '12px',
     fontWeight: 600,
-    color: '#334155',
+    color: 'var(--t-font-color-primary, CanvasText)',
   },
   input: {
     width: '100%',
     padding: '8px 10px',
     borderRadius: '6px',
-    border: '1px solid #cbd5e1',
+    border: '1px solid var(--t-border-color-strong, ButtonBorder)',
     fontSize: '13px',
     boxSizing: 'border-box',
-    backgroundColor: '#ffffff',
-    color: '#0f172a',
+    backgroundColor: 'var(--t-background-primary, Canvas)',
+    color: 'var(--t-font-color-primary, CanvasText)',
   },
   monoInput: {
     width: '100%',
     padding: '8px 10px',
     borderRadius: '6px',
-    border: '1px solid #cbd5e1',
+    border: '1px solid var(--t-border-color-strong, ButtonBorder)',
     fontSize: '13px',
     boxSizing: 'border-box',
     fontFamily: 'monospace',
-    backgroundColor: '#ffffff',
-    color: '#0f172a',
+    backgroundColor: 'var(--t-background-primary, Canvas)',
+    color: 'var(--t-font-color-primary, CanvasText)',
   },
   textarea: {
     width: '100%',
     minHeight: '160px',
     padding: '10px',
     borderRadius: '6px',
-    border: '1px solid #cbd5e1',
+    border: '1px solid var(--t-border-color-strong, ButtonBorder)',
     fontSize: '12px',
     fontFamily: 'monospace',
     boxSizing: 'border-box',
@@ -409,8 +412,8 @@ const panelStyles: Record<string, CSSProperties> = {
     padding: '8px 14px',
     borderRadius: '6px',
     border: 'none',
-    backgroundColor: '#2563eb',
-    color: '#ffffff',
+    backgroundColor: 'var(--t-color-blue, Highlight)',
+    color: 'var(--t-font-color-on-accent, HighlightText)',
     cursor: 'pointer',
     fontSize: '13px',
     fontWeight: 600,
@@ -418,9 +421,9 @@ const panelStyles: Record<string, CSSProperties> = {
   buttonSecondary: {
     padding: '7px 12px',
     borderRadius: '6px',
-    border: '1px solid #cbd5e1',
-    backgroundColor: '#ffffff',
-    color: '#0f172a',
+    border: '1px solid var(--t-border-color-strong, ButtonBorder)',
+    backgroundColor: 'var(--t-background-primary, Canvas)',
+    color: 'var(--t-font-color-primary, CanvasText)',
     cursor: 'pointer',
     fontSize: '12px',
     fontWeight: 600,
@@ -428,18 +431,18 @@ const panelStyles: Record<string, CSSProperties> = {
   buttonDanger: {
     padding: '6px 10px',
     borderRadius: '6px',
-    border: '1px solid #fca5a5',
-    backgroundColor: '#fef2f2',
-    color: '#b91c1c',
+    border: '1px solid var(--t-border-color-danger, ButtonBorder)',
+    backgroundColor: 'var(--t-background-danger, Canvas)',
+    color: 'var(--t-font-color-danger, CanvasText)',
     cursor: 'pointer',
     fontSize: '12px',
     fontWeight: 600,
   },
   recordItem: {
-    border: '1px solid #e2e8f0',
+    border: '1px solid var(--t-border-color-medium, ButtonBorder)',
     borderRadius: '8px',
     padding: '12px',
-    backgroundColor: '#f8fafc',
+    backgroundColor: 'var(--t-background-secondary, Canvas)',
     display: 'flex',
     flexDirection: 'column',
     gap: '8px',
@@ -449,15 +452,15 @@ const panelStyles: Record<string, CSSProperties> = {
     flexWrap: 'wrap',
     gap: '8px',
     fontSize: '12px',
-    color: '#334155',
+    color: 'var(--t-font-color-primary, CanvasText)',
     alignItems: 'center',
   },
   badgeStatus: {
     display: 'inline-block',
     padding: '2px 8px',
     borderRadius: '999px',
-    backgroundColor: '#e0e7ff',
-    color: '#3730a3',
+    backgroundColor: 'var(--t-background-transparent-blue, Canvas)',
+    color: 'var(--t-color-blue, CanvasText)',
     fontWeight: 600,
     fontSize: '11px',
   },
@@ -465,9 +468,9 @@ const panelStyles: Record<string, CSSProperties> = {
     display: 'inline-block',
     padding: '2px 8px',
     borderRadius: '999px',
-    backgroundColor: '#f1f5f9',
-    border: '1px solid #cbd5e1',
-    color: '#0f172a',
+    backgroundColor: 'var(--t-background-tertiary, Canvas)',
+    border: '1px solid var(--t-border-color-strong, ButtonBorder)',
+    color: 'var(--t-font-color-primary, CanvasText)',
     fontWeight: 700,
     fontSize: '11px',
     fontFamily: 'monospace',
@@ -475,8 +478,8 @@ const panelStyles: Record<string, CSSProperties> = {
   codeBlock: {
     margin: 0,
     padding: '10px',
-    backgroundColor: '#0f172a',
-    color: '#e2e8f0',
+    backgroundColor: 'var(--t-background-inverted-primary, Highlight)',
+    color: 'var(--t-font-color-inverted, HighlightText)',
     borderRadius: '6px',
     fontSize: '12px',
     fontFamily: 'monospace',
@@ -486,8 +489,8 @@ const panelStyles: Record<string, CSSProperties> = {
   emptyState: {
     padding: '24px 16px',
     textAlign: 'center',
-    color: '#64748b',
-    border: '1px dashed #cbd5e1',
+    color: 'var(--t-font-color-secondary, CanvasText)',
+    border: '1px dashed var(--t-border-color-strong, ButtonBorder)',
     borderRadius: '8px',
     fontSize: '13px',
   },
@@ -519,7 +522,8 @@ export const R26FeatureControlPanel = ({
   recordTestIdPrefix = 'r26-record',
   emptyStateTestId = 'r26-empty-state',
 }: R26FeatureControlPanelProps) => {
-  const [jsonMode, setJsonMode] = useState<boolean>(false);
+  const [jsonMode, setJsonMode] = useState<boolean>(featureKey === 'R26-F12');
+  const [createBase, setCreateBase] = useState(defaultTemplate);
   const [formState, setFormState] = useState<FormState>(() =>
     buildFormState(fields, defaultTemplate),
   );
@@ -540,7 +544,9 @@ export const R26FeatureControlPanel = ({
   );
 
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<R26StatusFilterValue>('ALL');
+  const [statusFilter, setStatusFilter] = useState<R26StatusFilterValue>(
+    doNotTranslate('ALL'),
+  );
 
   const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
   const [editFormState, setEditFormState] = useState<FormState>({});
@@ -602,8 +608,17 @@ export const R26FeatureControlPanel = ({
     setLocalError(null);
 
     if (!jsonMode) {
-      const merged = buildPayloadFromForm(fields, formState, defaultTemplate);
+      const merged = buildPayloadFromForm(fields, formState, createBase);
       setJsonDraft(JSON.stringify(merged, null, 2));
+      if (editingRecordId) {
+        setEditJsonDraft(
+          JSON.stringify(
+            buildPayloadFromForm(fields, editFormState, editBasePayload),
+            null,
+            2,
+          ),
+        );
+      }
       setJsonMode(true);
       return;
     }
@@ -612,21 +627,38 @@ export const R26FeatureControlPanel = ({
     try {
       parsed = JSON.parse(jsonDraft) as unknown;
     } catch {
-      setLocalError('Advanced JSON must be valid JSON before switching back.');
+      setLocalError(t`Advanced JSON must be valid JSON before switching back.`);
       return;
     }
 
     if (!isPlainObject(parsed)) {
-      setLocalError('Advanced JSON must be a JSON object.');
+      setLocalError(t`Advanced JSON must be a JSON object.`);
       return;
     }
 
+    if (editingRecordId) {
+      let editPayload: unknown;
+      try {
+        editPayload = JSON.parse(editJsonDraft);
+      } catch {
+        setLocalError(t`Edit payload must be valid JSON.`);
+        return;
+      }
+      if (!isPlainObject(editPayload)) {
+        setLocalError(t`Edit payload must be a JSON object.`);
+        return;
+      }
+      setEditBasePayload(editPayload);
+      setEditFormState(buildFormState(fields, editPayload));
+    }
+    setCreateBase(parsed);
     setFormState(buildFormState(fields, parsed));
     setJsonMode(false);
   };
 
   const handleResetTemplate = () => {
     const resetState = buildFormState(fields, defaultTemplate);
+    setCreateBase(defaultTemplate);
     setFormState(resetState);
     setJsonDraft(
       JSON.stringify(
@@ -643,7 +675,7 @@ export const R26FeatureControlPanel = ({
     setLocalError(null);
 
     if (!effectiveIdempotencyKey.trim()) {
-      setLocalError('Idempotency-Key is required.');
+      setLocalError(t`Idempotency-Key is required.`);
       return;
     }
 
@@ -653,11 +685,11 @@ export const R26FeatureControlPanel = ({
       try {
         parsed = JSON.parse(jsonDraft) as unknown;
       } catch {
-        setLocalError('Create payload must be valid JSON.');
+        setLocalError(t`Create payload must be valid JSON.`);
         return;
       }
       if (!isPlainObject(parsed)) {
-        setLocalError('Create payload must be a JSON object.');
+        setLocalError(t`Create payload must be a JSON object.`);
         return;
       }
       payload = parsed;
@@ -667,9 +699,18 @@ export const R26FeatureControlPanel = ({
         setLocalError(validationError);
         return;
       }
-      payload = buildPayloadFromForm(fields, formState, defaultTemplate);
+      payload = buildPayloadFromForm(fields, formState, createBase);
     }
 
+    if (
+      featureKey === 'R26-F12' &&
+      (!isPlainObject(payload.capabilityToken) ||
+        typeof payload.capabilityToken.signatureHex !== 'string' ||
+        !payload.capabilityToken.signatureHex.trim())
+    ) {
+      setLocalError(t`Supply a signed capability token in Advanced JSON.`);
+      return;
+    }
     if (onCreate) {
       await onCreate(payload, effectiveIdempotencyKey.trim());
     }
@@ -695,7 +736,7 @@ export const R26FeatureControlPanel = ({
     setLocalError(null);
     const parsedVersion = Number(editExpectedVersion);
     if (!Number.isInteger(parsedVersion) || parsedVersion < 0) {
-      setLocalError('expectedVersion must be a non-negative integer.');
+      setLocalError(t`expectedVersion must be a non-negative integer.`);
       return;
     }
 
@@ -705,11 +746,11 @@ export const R26FeatureControlPanel = ({
       try {
         parsed = JSON.parse(editJsonDraft) as unknown;
       } catch {
-        setLocalError('Update payload must be valid JSON.');
+        setLocalError(t`Update payload must be valid JSON.`);
         return;
       }
       if (!isPlainObject(parsed)) {
-        setLocalError('Update payload must be a JSON object.');
+        setLocalError(t`Update payload must be a JSON object.`);
         return;
       }
       payload = parsed;
@@ -737,7 +778,7 @@ export const R26FeatureControlPanel = ({
       filteredRecords[0]?.id ??
       records[0]?.id;
     if (!resolvedId || !records.some((record) => record.id === resolvedId)) {
-      setStreamError('Select a saved record to stream checkpoints.');
+      setStreamError(t`Select a saved record to stream checkpoints.`);
       return;
     }
 
@@ -755,7 +796,7 @@ export const R26FeatureControlPanel = ({
       }
 
       if (!streamEndpointBase) {
-        setStreamError('No checkpoint stream endpoint is configured.');
+        setStreamError(t`No checkpoint stream endpoint is configured.`);
         return;
       }
 
@@ -786,7 +827,7 @@ export const R26FeatureControlPanel = ({
 
       if (!response.ok) {
         setStreamError(
-          `Checkpoint stream failed with HTTP ${response.status}${rawText ? `: ${rawText}` : ''}`,
+          t`Checkpoint stream failed with HTTP ${response.status}${rawText ? `: ${rawText}` : ''}`,
         );
         return;
       }
@@ -794,7 +835,7 @@ export const R26FeatureControlPanel = ({
       setCheckpointEvents(parseSsePayload(rawText));
     } catch (err: unknown) {
       setStreamError(
-        err instanceof Error ? err.message : 'Checkpoint stream failed.',
+        err instanceof Error ? err.message : t`Checkpoint stream failed.`,
       );
     } finally {
       setStreaming(false);
@@ -884,7 +925,8 @@ export const R26FeatureControlPanel = ({
         </label>
         <input
           id={inputId}
-          type="text"
+          type={field.sensitive ? 'password' : 'text'}
+          autoComplete={field.sensitive ? 'new-password' : undefined}
           value={typeof value === 'string' ? value : ''}
           placeholder={field.placeholder}
           required={field.required}
@@ -904,8 +946,7 @@ export const R26FeatureControlPanel = ({
           style={panelStyles.bannerDegraded}
         >
           <span>
-            Degraded mode is active for {featureKey}. Fallback execution path is
-            engaged and non-critical writes may be queued.
+            {t`Degraded mode is active for ${featureKey}. Fallback execution path is engaged and non-critical writes may be queued.`}{' '}
           </span>
         </div>
       )}
@@ -917,8 +958,8 @@ export const R26FeatureControlPanel = ({
           style={panelStyles.bannerConflict}
         >
           <span>
-            <strong>409 Conflict:</strong> {conflictMessage} Please reload the
-            latest version before retrying your update.
+            <strong>{t`409 Conflict:`}</strong> {conflictMessage}{' '}
+            {t`Please reload the latest version before retrying your update.`}{' '}
           </span>
           {onReload && (
             <button
@@ -927,7 +968,7 @@ export const R26FeatureControlPanel = ({
               onClick={() => void onReload()}
               disabled={loading || mutating}
             >
-              Reload Latest
+              {t`Reload Latest`}{' '}
             </button>
           )}
         </div>
@@ -948,12 +989,12 @@ export const R26FeatureControlPanel = ({
       <div style={panelStyles.grid}>
         <section
           style={panelStyles.card}
-          aria-label={`Create ${featureKey} Record`}
+          aria-label={t`Create ${featureKey} Record`}
         >
           <div style={panelStyles.cardHeader}>
             <div>
               <h2 style={panelStyles.sectionTitle}>
-                Create {featureKey} Record
+                {t`Create ${featureKey} Record`}{' '}
               </h2>
               {featureLabel && (
                 <p style={panelStyles.subtitle}>{featureLabel}</p>
@@ -965,10 +1006,16 @@ export const R26FeatureControlPanel = ({
               style={panelStyles.buttonSecondary}
               onClick={handleToggleJsonMode}
             >
-              {jsonMode ? 'Structured Form' : 'Advanced JSON'}
+              {jsonMode ? t`Structured Form` : t`Advanced JSON`}
             </button>
           </div>
 
+          <p
+            style={panelStyles.subtitle}
+          >{t`Review the example values before submitting. Use Advanced JSON to edit nested fields.`}</p>
+          {featureKey === 'R26-F12' && (
+            <p>{t`Supply your signed capability token in Advanced JSON.`}</p>
+          )}
           {featureDescription && (
             <p style={panelStyles.subtitle}>{featureDescription}</p>
           )}
@@ -979,7 +1026,7 @@ export const R26FeatureControlPanel = ({
                 htmlFor={`r26-idempotency-key-${featureKey}`}
                 style={panelStyles.label}
               >
-                Idempotency-Key
+                {t`Idempotency-Key`}{' '}
               </label>
               <input
                 id={`r26-idempotency-key-${featureKey}`}
@@ -999,7 +1046,7 @@ export const R26FeatureControlPanel = ({
                   htmlFor={`r26-json-editor-${featureKey}`}
                   style={panelStyles.label}
                 >
-                  JSON Payload
+                  {t`JSON Payload`}{' '}
                 </label>
                 <textarea
                   id={`r26-json-editor-${featureKey}`}
@@ -1029,7 +1076,7 @@ export const R26FeatureControlPanel = ({
                 style={panelStyles.buttonPrimary}
                 disabled={mutating}
               >
-                Create Record
+                {t`Create Record`}{' '}
               </button>
               <button
                 type="button"
@@ -1037,16 +1084,17 @@ export const R26FeatureControlPanel = ({
                 onClick={handleResetTemplate}
                 disabled={mutating}
               >
-                Reset Template
+                {t`Reset Template`}{' '}
               </button>
             </div>
           </form>
         </section>
 
-        <section style={panelStyles.card} aria-label="Live Records">
+        <section style={panelStyles.card} aria-label={t`Live Records`}>
           <div style={panelStyles.cardHeader}>
             <h2 style={panelStyles.sectionTitle}>
-              Live Records ({filteredRecords.length}
+              {t`Live Records (`}
+              {filteredRecords.length}
               {filteredRecords.length !== records.length
                 ? ` / ${records.length}`
                 : ''}
@@ -1059,22 +1107,22 @@ export const R26FeatureControlPanel = ({
               onClick={() => void handleStreamCheckpoints()}
               disabled={streaming}
             >
-              {streaming ? 'Streaming...' : 'Stream Checkpoints'}
+              {streaming ? t`Streaming...` : t`Stream Checkpoints`}
             </button>
           </div>
 
           <div style={panelStyles.filterBar}>
             <input
               type="search"
-              aria-label="Search records"
+              aria-label={t`Search records`}
               data-testid="r26-record-search"
-              placeholder="Search by ID, name, or payload..."
+              placeholder={t`Search by ID, name, or payload...`}
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               style={panelStyles.input}
             />
             <select
-              aria-label="Filter by status"
+              aria-label={t`Filter by status`}
               data-testid="r26-status-filter"
               value={statusFilter}
               onChange={(event) =>
@@ -1093,8 +1141,8 @@ export const R26FeatureControlPanel = ({
           {!loading && filteredRecords.length === 0 ? (
             <div data-testid={emptyStateTestId} style={panelStyles.emptyState}>
               {records.length === 0
-                ? `No records found for ${featureKey}. Use the Create form to insert a new record.`
-                : 'No records match the current search or status filter.'}
+                ? t`No records found for ${featureKey}. Use the Create form to insert a new record.`
+                : t`No records match the current search or status filter.`}
             </div>
           ) : (
             <div
@@ -1110,11 +1158,11 @@ export const R26FeatureControlPanel = ({
                   >
                     <div style={panelStyles.recordMeta}>
                       <span>
-                        <strong>ID:</strong> <code>{record.id}</code>
+                        <strong>{t`ID:`}</strong> <code>{record.id}</code>
                       </span>
                       {record.name && (
                         <span>
-                          <strong>Name:</strong> {record.name}
+                          <strong>{t`Name:`}</strong> {record.name}
                         </span>
                       )}
                       <span style={panelStyles.badgeStatus}>
@@ -1124,11 +1172,12 @@ export const R26FeatureControlPanel = ({
                         data-testid={`r26-version-badge-${record.id}`}
                         style={panelStyles.badgeVersion}
                       >
-                        v{record.version}
+                        {doNotTranslate('v')}
+                        {record.version}
                       </span>
                       {record.auditChecksum && (
                         <span>
-                          <strong>SHA-256:</strong>{' '}
+                          <strong>{t`SHA-256:`}</strong>{' '}
                           <code>{record.auditChecksum}</code>
                         </span>
                       )}
@@ -1147,7 +1196,7 @@ export const R26FeatureControlPanel = ({
                             htmlFor={`r26-expected-version-${record.id}`}
                             style={panelStyles.label}
                           >
-                            Expected Version (Optimistic Lock)
+                            {t`Expected Version (Optimistic Lock)`}{' '}
                           </label>
                           <input
                             id={`r26-expected-version-${record.id}`}
@@ -1163,7 +1212,7 @@ export const R26FeatureControlPanel = ({
 
                         {jsonMode ? (
                           <textarea
-                            aria-label={`Edit payload JSON for ${record.id}`}
+                            aria-label={t`Edit payload JSON for ${record.id}`}
                             value={editJsonDraft}
                             onChange={(event) =>
                               setEditJsonDraft(event.target.value)
@@ -1194,7 +1243,7 @@ export const R26FeatureControlPanel = ({
                             onClick={() => void handleSaveEdit(record.id)}
                             disabled={mutating}
                           >
-                            Save Update
+                            {t`Save Update`}{' '}
                           </button>
                           <button
                             type="button"
@@ -1202,7 +1251,7 @@ export const R26FeatureControlPanel = ({
                             onClick={handleCancelEdit}
                             disabled={mutating}
                           >
-                            Cancel
+                            {t`Cancel`}{' '}
                           </button>
                         </div>
                       </div>
@@ -1218,7 +1267,7 @@ export const R26FeatureControlPanel = ({
                             onClick={() => handleStartEdit(record)}
                             disabled={mutating}
                           >
-                            Edit
+                            {t`Edit`}{' '}
                           </button>
                           <button
                             type="button"
@@ -1229,7 +1278,7 @@ export const R26FeatureControlPanel = ({
                             }
                             disabled={streaming}
                           >
-                            Stream Checkpoints
+                            {t`Stream Checkpoints`}{' '}
                           </button>
                           {onDelete && (
                             <button
@@ -1238,7 +1287,7 @@ export const R26FeatureControlPanel = ({
                               onClick={() => void onDelete(record.id)}
                               disabled={mutating}
                             >
-                              Delete
+                              {t`Delete`}{' '}
                             </button>
                           )}
                         </div>
@@ -1255,16 +1304,17 @@ export const R26FeatureControlPanel = ({
       <section
         style={panelStyles.card}
         data-testid="r26-sse-log"
-        aria-label="Live SSE Checkpoint Log"
+        aria-label={t`Live SSE Checkpoint Log`}
       >
         <div style={panelStyles.cardHeader}>
           <h3 style={panelStyles.sectionTitle}>
-            SSE Checkpoint Log
+            {t`SSE Checkpoint Log`}{' '}
             {activeStreamRecordId ? ` (${activeStreamRecordId})` : ''}
           </h3>
           <span style={panelStyles.subtitle}>
-            {checkpointEvents.length} event
-            {checkpointEvents.length === 1 ? '' : 's'}
+            {checkpointEvents.length === 1
+              ? t`1 event`
+              : t`${checkpointEvents.length} events`}
           </span>
         </div>
 
@@ -1276,7 +1326,7 @@ export const R26FeatureControlPanel = ({
 
         {checkpointEvents.length === 0 ? (
           <p style={panelStyles.subtitle}>
-            Click &ldquo;Stream Checkpoints&rdquo; to inspect live SSE events.
+            {t`Click “Stream Checkpoints” to inspect live SSE events.`}{' '}
           </p>
         ) : (
           <pre style={panelStyles.codeBlock}>

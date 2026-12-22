@@ -1,0 +1,149 @@
+{
+  "R26-F76": {
+    "deviceId": "iphone-16-pro-field-rep-01",
+    "platform": "IOS_REACT_NATIVE",
+    "opportunityId": "opp-acme-q4-expansion",
+    "biometricAttested": true,
+    "localSqliteEncryptionEnabled": true,
+    "voiceTranscript": "Met CFO onsite at Acme; confirmed $240k Q4 expansion and next Tuesday legal review.",
+    "voiceCaptureLatencyMs": 1240,
+    "extractedCrmFields": [
+      {
+        "fieldName": "nextStep",
+        "localValue": "Legal review Tuesday 10am",
+        "localTimestampMs": 1766000005000,
+        "serverValue": "Send draft order form",
+        "serverTimestampMs": 1766000001000,
+        "clientDeviceClockId": "ios-device-01"
+      },
+      {
+        "fieldName": "stage",
+        "localValue": "PROPOSAL",
+        "localTimestampMs": 1766000002000,
+        "serverValue": "NEGOTIATION",
+        "serverTimestampMs": 1766000009000,
+        "clientDeviceClockId": "ios-device-01"
+      }
+    ],
+    "offlineQueueDepth": 3,
+    "r38VoiceRuleVersion": "r38-voice-v2"
+  },
+  "R26-F77": {
+    "tableName": "crm_activity_events",
+    "partitionStrategy": "COMPOSITE_TENANT_TIME",
+    "partitionKeyColumn": "occurred_at",
+    "estimatedRowCount": 12000000,
+    "partitionCount": 16,
+    "targetP95Ms": 100,
+    "measuredP95Ms": 42.5,
+    "indexStrategy": "COMPOSITE_PLUS_GIN",
+    "indexBloatPct": 12,
+    "reindexConcurrently": true,
+    "r24SearchSyncEnabled": true
+  },
+  "R26-F78": {
+    "cronSchedule": "0 7 * * 1-5",
+    "pipelineSegment": "Enterprise-NA",
+    "targetHygieneScorePct": 95,
+    "totalDealsAudited": 100,
+    "staleDealsDetected": 8,
+    "proposedUpdates": [
+      {
+        "dealId": "deal-001",
+        "fieldName": "closeDate",
+        "currentValue": "2026-11-01",
+        "proposedValue": "2027-01-15",
+        "confidencePct": 94,
+        "impactLevel": "HIGH",
+        "rationale": "No email activity in 21 days; legal review pending."
+      },
+      {
+        "dealId": "deal-002",
+        "fieldName": "stage",
+        "currentValue": "Discovery",
+        "proposedValue": "Qualification",
+        "confidencePct": 88,
+        "impactLevel": "MEDIUM",
+        "rationale": "Champion call completed and mutual action plan shared."
+      },
+      {
+        "dealId": "deal-003",
+        "fieldName": "nextStep",
+        "currentValue": "",
+        "proposedValue": "Send revised security questionnaire",
+        "confidencePct": 97,
+        "impactLevel": "LOW",
+        "rationale": "Extracted from latest call transcript."
+      },
+      {
+        "dealId": "deal-004",
+        "fieldName": "nextStep",
+        "currentValue": "",
+        "proposedValue": "Confirm procurement owner",
+        "confidencePct": 92,
+        "impactLevel": "LOW",
+        "rationale": "Follow-up scheduled in calendar."
+      }
+    ],
+    "applyMode": "DIGEST_PROPOSAL_ONLY",
+    "r38RulePackVersion": "r38-hygiene-v2"
+  },
+  "R26-F79": {
+    "workloadType": "DEAL_RISK_SCORING",
+    "modelId": "LightGBM",
+    "licenseId": "MIT",
+    "hardwareTier": "BUDGET_A40",
+    "seatCount": 1000,
+    "proprietarySeatCostUsd": 35,
+    "dutyCyclePct": 100,
+    "brierScore": 0.15,
+    "rocAuc": 0.86,
+    "weeklyCalibrationGateEnabled": true
+  },
+  "R26-F80": {
+    "naturalLanguagePrompt": "Add RenewalRiskScore field to Opportunity, clean up 40 stale Q4 deals, and forecast weighted pipeline.",
+    "executionMode": "DIFF_PREVIEW_ONLY",
+    "diffPreviewAcknowledged": false,
+    "rollbackSnapshotEnabled": true,
+    "guardrails": {
+      "schemaMigrationDryRun": true,
+      "noBulkDeleteWithoutHitl": true,
+      "auditActorRequired": true
+    },
+    "steps": [
+      {
+        "stepId": "step-schema",
+        "toolName": "mutate_custom_object_schema",
+        "targetObject": "opportunity",
+        "estimatedAffectedRecords": 0,
+        "mutatesSchema": true,
+        "sendsCustomerEmail": false,
+        "isBulkDelete": false,
+        "dependsOn": [],
+        "parametersSummary": "Add decimal column renewal_risk_score"
+      },
+      {
+        "stepId": "step-hygiene",
+        "toolName": "run_pipeline_hygiene",
+        "targetObject": "opportunity",
+        "estimatedAffectedRecords": 40,
+        "mutatesSchema": false,
+        "sendsCustomerEmail": false,
+        "isBulkDelete": false,
+        "dependsOn": ["step-schema"],
+        "parametersSummary": "Flag 40 stale Q4 opportunities"
+      },
+      {
+        "stepId": "step-forecast",
+        "toolName": "forecast_weighted_pipeline",
+        "targetObject": "opportunity",
+        "estimatedAffectedRecords": 40,
+        "mutatesSchema": false,
+        "sendsCustomerEmail": false,
+        "isBulkDelete": false,
+        "dependsOn": ["step-hygiene"],
+        "parametersSummary": "Compute Q4 weighted rollup"
+      }
+    ]
+  }
+}

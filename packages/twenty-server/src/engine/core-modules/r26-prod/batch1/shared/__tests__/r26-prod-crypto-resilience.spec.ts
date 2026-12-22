@@ -65,10 +65,11 @@ describe('R26 Layer 2 Crypto, DAG & Per-Tenant Resilience Primitives', () => {
     expect(consumeR26Tokens({ tokens: 2, elapsed: -1 }, 1)).toBe(1);
     expect(consumeR26Tokens({ tokens: 0, elapsed: 0.5 }, 1)).toBe(9);
     expect(consumeR26Tokens({ tokens: 120, elapsed: 30 }, 120)).toBe(0);
-    for (const cost of [-1, 0, NaN, 121])
+    for (const cost of [-1, 0, NaN, 121]) {
       expect(() => consumeR26Tokens({ tokens: 2, elapsed: 0 }, cost)).toThrow(
         BadRequestException,
       );
+    }
     expect(() => consumeR26Tokens({ tokens: 0, elapsed: 0 }, 1)).toThrow(
       HttpException,
     );

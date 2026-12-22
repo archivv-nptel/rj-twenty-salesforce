@@ -1,0 +1,166 @@
+{
+  "R26-F56": {
+    "quoteId": "Q-2026-1001",
+    "opportunityId": "OPP-9001",
+    "listPriceCents": 10000000,
+    "requestedDiscountPct": 28,
+    "grossMarginFloorPct": 65,
+    "estimatedCogsPct": 18,
+    "pendingHours": 26,
+    "stages": [
+      {
+        "stageOrder": 1,
+        "approverRole": "SALES_MANAGER",
+        "approverId": "mgr-01",
+        "decision": "APPROVED"
+      },
+      {
+        "stageOrder": 2,
+        "approverRole": "DEAL_DESK",
+        "approverId": "dd-01",
+        "decision": "PENDING"
+      }
+    ]
+  },
+  "R26-F57": {
+    "quoteId": "qt-acme-2027-01",
+    "accountId": "acct-acme-01",
+    "currency": "USD",
+    "lineItems": [
+      {
+        "sku": "SKU-PLATFORM-ENT",
+        "description": "Meridian Enterprise Platform Annual License",
+        "quantity": 2,
+        "unitPriceCents": 250000
+      },
+      {
+        "sku": "SKU-ONBOARD-PRO",
+        "description": "Guided Implementation & SSO Setup",
+        "quantity": 1,
+        "unitPriceCents": 100000
+      }
+    ],
+    "r33EnvelopeId": "env-r33-9901",
+    "signerEmail": "cfo@acme.example",
+    "signedAtIso": "2026-12-19T06:30:00Z",
+    "r20CustomerId": "cust-r20-acme",
+    "simulateOutboxFailure": false,
+    "slaBudgetMs": 10000
+  },
+  "R26-F58": {
+    "dealId": "deal-meridian-2027",
+    "r07MeterId": "meter-api-calls-01",
+    "currency": "USD",
+    "seatCount": 25,
+    "seatUnitAnnualCents": 120000,
+    "committedMonthlyUnits": 1000,
+    "projectedMonthlyUnits": 1400,
+    "tiers": [
+      {
+        "upToUnits": 500,
+        "unitPriceCents": 10
+      },
+      {
+        "upToUnits": 1000,
+        "unitPriceCents": 8
+      },
+      {
+        "upToUnits": null,
+        "unitPriceCents": 5
+      }
+    ],
+    "overageMultiplier": 1.25
+  },
+  "R26-F59": {
+    "sequenceName": "Q1 Outbound Enterprise Sequence",
+    "senderDomain": "mail.meridian.example.com",
+    "dkimVerified": true,
+    "dailyDomainCap": 5,
+    "sentTodayCount": 3,
+    "recentBounceRatePct": 0.4,
+    "steps": [
+      {
+        "stepNumber": 1,
+        "delayDays": 0,
+        "channel": "EMAIL",
+        "subjectTemplate": "Quick intro on R25 edge"
+      },
+      {
+        "stepNumber": 2,
+        "delayDays": 3,
+        "channel": "TASK",
+        "subjectTemplate": "Review prospect reply intent"
+      },
+      {
+        "stepNumber": 3,
+        "delayDays": 7,
+        "channel": "CALL",
+        "subjectTemplate": "Executive discovery call"
+      }
+    ],
+    "recipients": [
+      {
+        "contactId": "c-001",
+        "email": "alice@acme.example.com",
+        "unsubscribed": false,
+        "replied": false,
+        "bounced": false
+      },
+      {
+        "contactId": "c-002",
+        "email": "bob@acme.example.com",
+        "unsubscribed": false,
+        "replied": false,
+        "bounced": false
+      },
+      {
+        "contactId": "c-003",
+        "email": "carol@acme.example.com",
+        "unsubscribed": false,
+        "replied": false,
+        "bounced": false
+      },
+      {
+        "contactId": "c-004",
+        "email": "dave@acme.example.com",
+        "unsubscribed": true,
+        "replied": false,
+        "bounced": false
+      },
+      {
+        "contactId": "c-005",
+        "email": "eve@acme.example.com",
+        "unsubscribed": false,
+        "replied": true,
+        "bounced": false
+      }
+    ]
+  },
+  "R26-F60": {
+    "leadId": "LEAD-4041",
+    "leadEmail": "vp.ops@acme-cloud.example.com",
+    "companyDomain": "acme-cloud.example.com",
+    "region": "US-WEST",
+    "icpFitScore": 91,
+    "cacheFresh": true,
+    "repPool": [
+      {
+        "repId": "rep-west-1",
+        "region": "US-WEST",
+        "weight": 2,
+        "activeLeadCount": 6,
+        "maxDailyCap": 50,
+        "available": true
+      },
+      {
+        "repId": "rep-west-2",
+        "region": "US-WEST",
+        "weight": 1,
+        "activeLeadCount": 1,
+        "maxDailyCap": 50,
+        "available": true
+      }
+    ],
+    "slaBudgetMs": 120
+  }
+}

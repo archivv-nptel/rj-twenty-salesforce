@@ -49,10 +49,11 @@ export class R26TenantRlsSessionService {
         "SELECT set_config('app.tenant_id',$1,true),NOT (rolsuper OR rolbypassrls) AS safe FROM pg_roles WHERE rolname=current_user",
         [tenantId],
       );
-      if (!role?.safe)
+      if (!role?.safe) {
         throw new ServiceUnavailableException(
           'R26 requires a restricted database role',
         );
+      }
       return work(manager);
     });
   }
@@ -73,8 +74,9 @@ export class R26TenantRlsSessionService {
     );
 
     this.validateTenant(params.tenantId);
-    if (!Number.isFinite(clampedTimeoutMs))
+    if (!Number.isFinite(clampedTimeoutMs)) {
       throw new BadRequestException('Invalid timeout');
+    }
     // Only bounded projections on RLS-protected state tables are supported on this connection.
     const projection =
       /^SELECT\s+(?:id|status|version|created_at|updated_at)(?:\s*,\s*(?:id|status|version|created_at|updated_at))*\s+FROM\s+core\.rj_twenty_salesforce_[a-z0-9_]+_f[0-9]{2}(?:\s+WHERE\s+id\s*=\s*\$1)?(?:\s+LIMIT\s+[1-9][0-9]{0,2})?$/i;
@@ -95,18 +97,20 @@ export class R26TenantRlsSessionService {
       const [role] = (await queryRunner.query(
         'SELECT NOT (rolsuper OR rolbypassrls) AS safe FROM pg_roles WHERE rolname=current_user',
       )) as { safe: boolean }[];
-      if (!role?.safe)
+      if (!role?.safe) {
         throw new ServiceUnavailableException(
           'R26 requires a restricted database role',
         );
+      }
       const rawRows = (await queryRunner.query(
         'SELECT * FROM (' + params.sql.trim() + ') AS scoped_rows LIMIT 1000',
         params.parameters ?? [],
       )) as unknown;
       await queryRunner.query('COMMIT');
 
-      if (!Array.isArray(rawRows))
+      if (!Array.isArray(rawRows)) {
         throw new ServiceUnavailableException('Unexpected replica response');
+      }
       const rows = rawRows as Record<string, unknown>[];
 
       return {

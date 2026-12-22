@@ -1,6 +1,6 @@
 # R26 repository audit and handoff index
 
-22 December 2026 · [Foundation PR #3](https://github.com/archivv-nptel/rj-twenty-salesforce/pull/3) · [Launch tracker #85](https://github.com/archivv-nptel/rj-twenty-salesforce/issues/85) · [Deployment and checks](r26-rollout.md)
+23 December 2026 · [Foundation PR #3](https://github.com/archivv-nptel/rj-twenty-salesforce/pull/3) · [Launch tracker #85](https://github.com/archivv-nptel/rj-twenty-salesforce/issues/85) · [Deployment and checks](r26-rollout.md)
 
 ## What is safe to merge
 
@@ -42,6 +42,15 @@ No pre-audit feature or coordination issue lacked corresponding work. This table
 ### Rehearsing the new provider contracts
 
 The optional `scripts/r26/migrate-stack.mjs` checks the service, controller and spec against the audited source digests. In a disposable combined checkout it migrated 80 services and 80 specs and registered all 80 controllers in one Nest module. Reapplying it to an edited pair was rejected. Both the combined strict check and server project typecheck succeeded. Formatting and scoped lint passed. A live Nest test checked the runtime and both aliases per controller. All 161 anonymous GETs returned 401. The tool does not push any branch. The [runbook](r26-rollout.md) describes the deployment boundary, recovery procedure and test commands.
+
+
+### Follow-up verification
+
+On the prior revision, the [R26 gate](https://github.com/archivv-nptel/rj-twenty-salesforce/actions/runs/51086209848) passed. The wider Server, Front and Knip checks failed. A local PG16 schema comparison reproduced 174 pending statements. Declaring migration-owned indexes and matching the JSONB defaults reduced that count to zero. The PG check now fails on future drift. The runtime endpoint uses a Nest guard and the guard policy tests exercise it. Scoped package lint and the translation check were rerun with the locked dependencies.
+
+The HTTP rehearsal registered all 80 pairs. The 160 authenticated list paths returned 200. F01 returned 201 for a new resource, 200 for replay on the other alias, 409 for conflicting input and stale versions, and 404 after deletion. Its stream emitted an event. The 80 creation schemas were checked against the new form templates. F12, F18, F40 and F71 require user input before the example is valid. Their authorization and secret fields are intentionally empty. This check does not execute external providers.
+
+A combined run under concurrent build load missed the F13 enqueue target of 50 ms. Preserve that test and measure repeated latency on representative infrastructure. The R26 gate alone cannot establish readiness for the whole product. The latest [PR handoff](https://github.com/archivv-nptel/rj-twenty-salesforce/pull/3) records the verification status. There is no corresponding change on the 80 child heads.
 
 ## Duplicate quality comparison
 

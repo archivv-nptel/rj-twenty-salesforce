@@ -51,8 +51,9 @@ export class R26StateRepository<
     } catch {
       throw new BadRequestException('State must be JSON serializable');
     }
-    if (!value || typeof value !== 'object' || Array.isArray(value))
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
       throw new BadRequestException('Expected a JSON object');
+    }
     return value as Record<string, unknown>;
   }
 
@@ -151,8 +152,9 @@ export class R26StateRepository<
   ): Promise<UpsertStateResult> {
     const { tenantId, idempotencyKey, status, actorId } = input;
     const payloadJson = this.persistedPayload(input.payloadJson);
-    if (!idempotencyKey?.trim() || idempotencyKey.length > 256)
+    if (!idempotencyKey?.trim() || idempotencyKey.length > 256) {
       throw new BadRequestException('Invalid idempotency key');
+    }
     const requestHash = computeSha256AuditChecksum({
       tenantId,
       featureCode,
@@ -182,20 +184,22 @@ export class R26StateRepository<
             'SELECT resource_id,request_hash FROM core.r26_idempotency WHERE tenant_id=$1 AND feature_code=$2 AND idempotency_key=$3',
             [tenantId, featureCode, idempotencyKey],
           );
-          if (receipt?.request_hash !== requestHash)
+          if (receipt?.request_hash !== requestHash) {
             throw new ConflictException({
               code: 'IDEMPOTENCY_PAYLOAD_CONFLICT',
               message: 'Request does not match the original use of this key',
             });
+          }
           const record = await states.findOneBy({
             id: receipt.resource_id,
             tenantId,
           });
-          if (!record)
+          if (!record) {
             throw new ConflictException({
               code: 'RESOURCE_DELETED',
               message: 'This key belongs to a deleted record',
             });
+          }
           return { record, replayed: true, checkpointId: null };
         }
         const auditChecksum = computeSha256AuditChecksum({
@@ -237,7 +241,9 @@ export class R26StateRepository<
         return { record, replayed: false, checkpointId };
       },
     );
-    if (!result.replayed) this.publish(featureCode, result.record, 'CREATE');
+    if (!result.replayed) {
+      this.publish(featureCode, result.record, 'CREATE');
+    }
     return result;
   }
 
@@ -248,8 +254,9 @@ export class R26StateRepository<
   }
 
   listByTenant(featureCode: TFeature, tenantId: string, limit = 50) {
-    if (!Number.isSafeInteger(limit))
+    if (!Number.isSafeInteger(limit)) {
       throw new BadRequestException('Invalid result limit');
+    }
     return this.sessions.runInTenantContext(tenantId, (manager) =>
       this.states(manager, featureCode).find({
         where: { tenantId },
@@ -270,17 +277,19 @@ export class R26StateRepository<
           where: { id, tenantId },
           lock: { mode: 'pessimistic_write' },
         });
-        if (!existing)
+        if (!existing) {
           throw new NotFoundException({
             code: 'RESOURCE_NOT_FOUND',
             message: 'Record not found',
           });
-        if (existing.version !== expectedVersion)
+        }
+        if (existing.version !== expectedVersion) {
           throw new ConflictException({
             code: 'VERSION_CONFLICT',
             currentVersion: existing.version,
             message: 'Record has changed',
           });
+        }
         const previousChecksum = existing.auditChecksum;
         const status = input.status ?? existing.status;
         const version = expectedVersion + 1;
@@ -330,11 +339,12 @@ export class R26StateRepository<
           where: { id, tenantId },
           lock: { mode: 'pessimistic_write' },
         });
-        if (!existing)
+        if (!existing) {
           throw new NotFoundException({
             code: 'RESOURCE_NOT_FOUND',
             message: 'Record not found',
           });
+        }
         const removed = await manager
           .getRepository<ObjectLiteral>(this.entities.checkpoints)
           .delete(this.parent(tenantId, featureCode, id));
@@ -366,8 +376,9 @@ export class R26StateRepository<
         .addSelect('COUNT(*)', 'events')
         .where({ tenantId, featureCode })
         .getRawOne<{ units: string; events: string }>();
-      if (!totals || !Number.isSafeInteger(Number(totals.units)))
+      if (!totals || !Number.isSafeInteger(Number(totals.units))) {
         throw new RangeError('Invalid usage aggregate');
+      }
       return {
         totalUnits: Number(totals.units),
         totalEvents: Number(totals.events),

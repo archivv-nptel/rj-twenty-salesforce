@@ -1,11 +1,14 @@
 import { strict as assert } from 'node:assert';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const front = new URL('../../twenty-front/', import.meta.url);
-const { build } = createRequire(new URL('package.json', front))('esbuild');
+const frontRequire = createRequire(new URL('package.json', front));
+const { build } = frontRequire('esbuild');
+const { transform } = frontRequire('@swc/core');
 const components = fileURLToPath(
   new URL('src/modules/r26-prod/components/', front),
 );
@@ -16,6 +19,7 @@ const pages = Array.from(
 const { outputFiles } = await build({
   stdin: {
     contents: `
+    import '../testing/activateEnglish';
     import {createRoot} from 'react-dom/client';
     import {R26ProdHubPage} from './R26ProdHubPage';
     ${pages.map((page) => `import {${page}} from './${page}';`).join('\n')}
@@ -28,6 +32,32 @@ const { outputFiles } = await build({
   },
   define: { 'process.env.NODE_ENV': '"production"' },
   jsx: 'automatic',
+  plugins: [
+    {
+      name: 'r26-lingui',
+      setup(builder) {
+        builder.onLoad(
+          { filter: /[/\\]r26-prod[/\\].*\.tsx?$/ },
+          async ({ path }) => {
+            const result = await transform(await readFile(path, 'utf8'), {
+              filename: path,
+              swcrc: false,
+              configFile: false,
+              jsc: {
+                target: 'es2022',
+                parser: { syntax: 'typescript', tsx: path.endsWith('.tsx') },
+                transform: { react: { runtime: 'automatic' } },
+                experimental: {
+                  plugins: [[frontRequire.resolve('@lingui/swc-plugin'), {}]],
+                },
+              },
+            });
+            return { contents: result.code, loader: 'js' };
+          },
+        );
+      },
+    },
+  ],
   bundle: true,
   minify: true,
   write: false,
@@ -74,6 +104,22 @@ try {
   await page.getByTestId('r26-hub-search').fill('R26-F04');
   await page.getByTestId('r26-hub-feature-R26-F04').getByRole('link').click();
   await page.getByRole('tab', { selected: true, name: /R26-F04/ }).waitFor();
+  assert.equal(
+    (await page.getByRole('heading', { level: 1 }).innerText()).trim(),
+    'R26 Batch 1 Production CRUD Console',
+  );
+  const editorToggle = page.getByTestId('r26-toggle-json-mode');
+  await editorToggle.click();
+  const editor = page.getByTestId('r26-json-editor');
+  const draft = JSON.parse(await editor.inputValue());
+  draft.recipients = ['sales@example.com'];
+  await editor.fill(JSON.stringify(draft));
+  await editorToggle.click();
+  await editorToggle.click();
+  assert.deepEqual(
+    JSON.parse(await editor.inputValue()).recipients,
+    draft.recipients,
+  );
   // Unmerged feature routes are absent. A failed request must not look like an empty database.
   await page.getByTestId('r26-batch1-error-banner').waitFor();
   for (let batch = 1; batch <= 16; batch++) {

@@ -33,7 +33,7 @@ abstract class BaseR26Batch3StateEntity implements R26StateRow {
   @Column({ name: 'status', type: 'varchar', length: 32, default: 'ACTIVE' })
   status!: R26StateStatus;
 
-  @Column({ name: 'payload_json', type: 'jsonb', default: () => "'{}'::jsonb" })
+  @Column({ name: 'payload_json', type: 'jsonb', default: {} })
   payloadJson!: Record<string, unknown>;
 
   @Column({ name: 'audit_checksum', type: 'varchar', length: 128 })
@@ -56,6 +56,7 @@ abstract class BaseR26Batch3StateEntity implements R26StateRow {
   name: 'rj_twenty_salesforce_telemetry_slo_windows_f11',
   schema: 'core',
 })
+@Index('IDX_GIN_CE_TELEMETRY_SLO_WINDOWS_F11', { synchronize: false })
 @Index('IDX_r26_f11_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -66,6 +67,7 @@ export class R26F11TelemetrySloWindowStateEntity extends BaseR26Batch3StateEntit
   name: 'rj_twenty_salesforce_mcp_tool_invocations_f12',
   schema: 'core',
 })
+@Index('IDX_GIN_RCE_MCP_TOOL_INVOCATIONS_F12', { synchronize: false })
 @Index('IDX_r26_f12_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -73,6 +75,7 @@ export class R26F11TelemetrySloWindowStateEntity extends BaseR26Batch3StateEntit
 export class R26F12McpToolInvocationStateEntity extends BaseR26Batch3StateEntity {}
 
 @Entity({ name: 'rj_twenty_salesforce_cloudevents_outbox_f13', schema: 'core' })
+@Index('IDX_GIN_FORCE_CLOUDEVENTS_OUTBOX_F13', { synchronize: false })
 @Index('IDX_r26_f13_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -83,6 +86,7 @@ export class R26F13CloudEventsOutboxStateEntity extends BaseR26Batch3StateEntity
   name: 'rj_twenty_salesforce_search_sync_checkpoints_f14',
   schema: 'core',
 })
+@Index('IDX_GIN__SEARCH_SYNC_CHECKPOINTS_F14', { synchronize: false })
 @Index('IDX_r26_f14_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -93,6 +97,7 @@ export class R26F14SearchSyncCheckpointStateEntity extends BaseR26Batch3StateEnt
   name: 'rj_twenty_salesforce_ci_quality_snapshots_f15',
   schema: 'core',
 })
+@Index('IDX_GIN_RCE_CI_QUALITY_SNAPSHOTS_F15', { synchronize: false })
 @Index('IDX_r26_f15_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -158,7 +163,7 @@ export class R26Batch3CheckpointEntity {
   @Column({
     name: 'metadata_json',
     type: 'jsonb',
-    default: () => "'{}'::jsonb",
+    default: {},
   })
   metadataJson!: Record<string, unknown>;
 

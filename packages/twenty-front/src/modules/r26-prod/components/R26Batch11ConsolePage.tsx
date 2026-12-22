@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+import templates from '../templates/batch11.json';
 import {
   R26ConsolePage,
   type R26ConsolePageProps,
@@ -7,90 +9,53 @@ import {
 const FEATURE_CATALOG: readonly R26FeatureMetadata[] = [
   {
     key: 'R26-F51',
-    label: 'Buyer Committee Org Chart & Champion Risk Detector',
-    description:
-      'Interactive buyer committee org chart mapping economic buyers, champions, blockers, and automated single-threading or departure risk alerts.',
-    defaultTemplate: {
-      opportunityId: 'opp-ent-5101',
-      stakeholders: [
-        {
-          contactId: 'cnt-cfo-1',
-          role: 'ECONOMIC_BUYER',
-          sentiment: 'NEUTRAL',
-        },
-        { contactId: 'cnt-vp-2', role: 'CHAMPION', sentiment: 'STRONG' },
-      ],
-      singleThreadRiskThreshold: 2,
-      detectChampionDeparture: true,
+    get label() {
+      return t`Buyer Committee Org Chart & Champion Risk Detector`;
     },
+    get description() {
+      return t`Interactive buyer committee org chart mapping economic buyers, champions, blockers, and automated single-threading or departure risk alerts.`;
+    },
+    defaultTemplate: templates['R26-F51'],
   },
   {
     key: 'R26-F52',
-    label: 'Mutual Action Plan & Shared Digital Deal Room',
-    description:
-      'Collaborative mutual action plan milestones with external buyer visibility, task ownership, target close sequencing, and deal room document tracking.',
-    defaultTemplate: {
-      opportunityId: 'opp-ent-5201',
-      dealRoomSlug: 'acme-fy2027-expansion',
-      targetCloseDate: '2027-03-31',
-      milestones: [
-        {
-          title: 'Security Review Sign-Off',
-          owner: 'BUYER',
-          dueDate: '2027-02-15',
-        },
-        {
-          title: 'Order Form Redlines',
-          owner: 'SHARED',
-          dueDate: '2027-03-10',
-        },
-      ],
-      externalSharingEnabled: true,
+    get label() {
+      return t`Mutual Action Plan & Shared Digital Deal Room`;
     },
+    get description() {
+      return t`Collaborative mutual action plan milestones with external buyer visibility, task ownership, target close sequencing, and deal room document tracking.`;
+    },
+    defaultTemplate: templates['R26-F52'],
   },
   {
     key: 'R26-F53',
-    label: 'Competitive Win/Loss & Objection Intelligence Miner',
-    description:
-      'Structured win/loss attribution and objection intelligence mining across closed opportunities, linking competitor mentions to battlecard counters.',
-    defaultTemplate: {
-      opportunityId: 'opp-ent-5301',
-      outcome: 'CLOSED_LOST',
-      competitorName: 'LegacyCRM Corp',
-      primaryObjection: 'IMPLEMENTATION_TIMELINE',
-      confidenceScore: 0.91,
+    get label() {
+      return t`Competitive Win/Loss & Objection Intelligence Miner`;
     },
+    get description() {
+      return t`Structured win/loss attribution and objection intelligence mining across closed opportunities, linking competitor mentions to battlecard counters.`;
+    },
+    defaultTemplate: templates['R26-F53'],
   },
   {
     key: 'R26-F54',
-    label: 'Relationship Strength & Email/Calendar Decay Scorer',
-    description:
-      'Automated relationship health scoring combining email reciprocity, calendar cadence, response latency, and engagement decay alerts.',
-    defaultTemplate: {
-      accountId: 'acc-ent-5401',
-      contactId: 'cnt-exec-54',
-      lookbackDays: 90,
-      emailReciprocityScore: 0.78,
-      daysSinceLastMeeting: 21,
-      decayAlertThreshold: 0.45,
+    get label() {
+      return t`Relationship Strength & Email/Calendar Decay Scorer`;
     },
+    get description() {
+      return t`Automated relationship health scoring combining email reciprocity, calendar cadence, response latency, and engagement decay alerts.`;
+    },
+    defaultTemplate: templates['R26-F54'],
   },
   {
     key: 'R26-F55',
-    label: 'Native CPQ Quote Builder & Product Catalog Pricer',
-    description:
-      'Native configure-price-quote builder with product catalog bundles, tiered volume discounting, approval guardrails, and PDF quote versioning.',
-    defaultTemplate: {
-      opportunityId: 'opp-ent-5501',
-      currency: 'USD',
-      termMonths: 24,
-      lineItems: [
-        { sku: 'ENT-SEAT-PRO', quantity: 150, unitPrice: 120 },
-        { sku: 'SSO-ADDON', quantity: 1, unitPrice: 18000 },
-      ],
-      discountPercent: 10,
-      requiresApproval: false,
+    get label() {
+      return t`Native CPQ Quote Builder & Product Catalog Pricer`;
     },
+    get description() {
+      return t`Native configure-price-quote builder with product catalog bundles, tiered volume discounting, approval guardrails, and PDF quote versioning.`;
+    },
+    defaultTemplate: templates['R26-F55'],
   },
 ];
 type R26Batch11ConsolePageProps = Omit<
@@ -98,6 +63,6 @@ type R26Batch11ConsolePageProps = Omit<
   'catalog' | 'batch'
 >;
 export const R26Batch11ConsolePage = (props: R26Batch11ConsolePageProps) => (
-  <R26ConsolePage {...props} batch={11} catalog={FEATURE_CATALOG} />
+  <R26ConsolePage options={props} batch={11} catalog={FEATURE_CATALOG} />
 );
 export default R26Batch11ConsolePage;
