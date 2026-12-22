@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { strict as assert } from 'node:assert';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
@@ -6,6 +8,8 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
 import { DataSource, type EntityManager } from 'typeorm';
 
+import { InstallR26FoundationFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1797949407596-install-r26-foundation';
+import { getRegisteredInstanceCommandMetadata } from 'src/engine/core-modules/upgrade/decorators/registered-instance-command.decorator';
 import { R26FoundationModule } from 'src/engine/core-modules/r26-prod/r26-foundation.module';
 import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/security/r26-prod-cloudevent-bus.service';
 import { R26TenantRlsSessionService } from 'src/engine/core-modules/r26-prod/security/r26-prod-rls-session.service';
@@ -58,6 +62,41 @@ const run = async () => {
     CREATE TABLE core."roleTarget"("userWorkspaceId" uuid, "workspaceId" uuid, "roleId" uuid, "isSystemSideEffect" boolean);
     CREATE TABLE core."role"(id uuid PRIMARY KEY, "workspaceId" uuid, "canUpdateAllSettings" boolean,"canDestroyAllObjectRecords" boolean,"canCreateAllObjectRecords" boolean,"canUpdateAllObjectRecords" boolean,"canReadAllObjectRecords" boolean);
   `);
+    const upgrade = new InstallR26FoundationFastInstanceCommand();
+    assert.deepEqual(
+      getRegisteredInstanceCommandMetadata(
+        InstallR26FoundationFastInstanceCommand,
+      ),
+      {
+        version: '2.72.0',
+        type: 'fast',
+        timestamp: 1797949407596,
+      },
+    );
+    const command = async (action: 'up' | 'down') => {
+      await owner.transaction(async (manager) => {
+        assert.ok(manager.queryRunner);
+        await upgrade[action](manager.queryRunner);
+      });
+    };
+    const tableCount = async () => {
+      const [row] = await owner.query(
+        "SELECT count(*) FROM pg_tables WHERE schemaname='core' AND (tablename LIKE 'rj_twenty_salesforce_%' OR tablename LIKE 'r26_%')",
+      );
+      return Number(row.count);
+    };
+    // Exercise the host upgrade entry point and a failed upgrade in addition to the individual migrations.
+    await owner.query('ALTER TABLE core."apiKey" RENAME TO "offlineKey"');
+    await assert.rejects(command('up'), { code: '42P01' });
+    assert.equal(await tableCount(), 0);
+    await owner.query('ALTER TABLE core."offlineKey" RENAME TO "apiKey"');
+    await command('up');
+    assert.equal(await tableCount(), 115);
+    await command('down');
+    assert.equal(await tableCount(), 0);
+    console.log(
+      'PASS registered 2.72 instance upgrade, atomic failure rollback and reverse order',
+    );
     assert.equal(owner.migrations.length, 18);
     assert.equal((await owner.runMigrations()).length, 18);
     for (let pending = owner.migrations.length; pending > 0; pending--)
@@ -122,6 +161,17 @@ const run = async () => {
       for (let offset = 1; offset <= 5; offset++) {
         const code =
           'R26-F' + String(5 * (batch - 1) + offset).padStart(2, '0');
+        if (batch === 1 && offset === 1) {
+          for (const payloadJson of [
+            { invalid: BigInt(1) },
+            [] as unknown as Record<string, unknown>,
+          ]) {
+            await assert.rejects(
+              repository.createIdempotent(code, { ...input, payloadJson }),
+              { status: 400 },
+            );
+          }
+        }
         const results = await Promise.all([
           repository.createIdempotent(code, input),
           repository.createIdempotent(code, input),
@@ -266,9 +316,15 @@ const run = async () => {
     );
     assert.equal(await first.isTenantDegraded(tenantId), false);
     await first.setTenantDegraded(tenantId, true);
+    assert.equal(await second.assertRateLimit(tenantId), true);
     await second.recordSuccess(tenantId);
     assert.equal(await second.isTenantDegraded(tenantId), true);
     await first.setTenantDegraded(tenantId, false);
+    assert.equal(await second.assertRateLimit(tenantId), false);
+    await owner.query(
+      'UPDATE core.r26_resilience SET tokens=120, refilled_at=clock_timestamp() WHERE tenant_id=$1',
+      [tenantId],
+    );
     const charges = await Promise.allSettled([
       first.assertRateLimit(tenantId, 120),
       second.assertRateLimit(tenantId, 120),
@@ -363,6 +419,23 @@ const run = async () => {
       );
     } finally {
       await app.close();
+    }
+    if (process.argv[2] === '--jest') {
+      const env = { ...process.env, R26_FIXTURE_DATABASE_URL: dbUrl.href };
+      Reflect.deleteProperty(env, 'R26_TEST_DATABASE_URL');
+      const resolve = createRequire(
+        join(process.cwd(), 'package.json'),
+      ).resolve;
+      execFileSync(
+        process.execPath,
+        [
+          resolve('jest/bin/jest'),
+          '--runInBand',
+          '--no-cache',
+          ...process.argv.slice(3),
+        ],
+        { stdio: 'inherit', env },
+      );
     }
   } finally {
     if (runtime.isInitialized) await runtime.destroy();

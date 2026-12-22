@@ -51,11 +51,12 @@ export class R26TenantResilienceGuard {
   async assertRateLimit(tenantId: string, cost = 1) {
     return this.run(tenantId, async (manager) => {
       const [bucket] = await manager.query<
-        (R26Bucket & { observed: string })[]
+        (R26Bucket & { observed: string; degraded: boolean })[]
       >(
         `
-        SELECT tokens, EXTRACT(EPOCH FROM (moment-refilled_at))::float8 AS elapsed, moment::text AS observed
-        FROM (SELECT tokens, refilled_at, clock_timestamp() AS moment FROM core.r26_resilience
+        SELECT tokens, EXTRACT(EPOCH FROM (moment-refilled_at))::float8 AS elapsed, moment::text AS observed,
+          degraded OR COALESCE(opened_at > moment - interval '30 seconds',false) AS degraded
+        FROM (SELECT tokens, refilled_at, degraded, opened_at, clock_timestamp() AS moment FROM core.r26_resilience
         WHERE tenant_id=$1 FOR UPDATE) AS locked`,
         [tenantId],
       );
@@ -64,6 +65,7 @@ export class R26TenantResilienceGuard {
         'UPDATE core.r26_resilience SET tokens=$2, refilled_at=GREATEST(refilled_at,$3::timestamptz) WHERE tenant_id=$1',
         [tenantId, remaining, bucket.observed],
       );
+      return bucket.degraded;
     });
   }
 

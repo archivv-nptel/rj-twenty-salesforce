@@ -27,7 +27,10 @@ const MAX_READ_REPLICA_TIMEOUT_MS = 10_000;
 export class R26TenantRlsSessionService {
   constructor(
     @InjectDataSource()
-    private readonly dataSource: DataSource,
+    private readonly dataSource: Pick<
+      DataSource,
+      'transaction' | 'createQueryRunner'
+    >,
   ) {}
 
   private validateTenant(tenantId: string) {

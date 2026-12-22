@@ -77,10 +77,10 @@ class R26RuntimeController {
     const principal = await this.guard.authenticateRequest(request, {
       requiredRole: 'viewer',
     });
-    await this.resilience.assertRateLimit(principal.tenantId);
+    const degraded = await this.resilience.assertRateLimit(principal.tenantId);
     return {
       roles: principal.roles,
-      degraded: await this.resilience.isTenantDegraded(principal.tenantId),
+      degraded,
     };
   }
 }

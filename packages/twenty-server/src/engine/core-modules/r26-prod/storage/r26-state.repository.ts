@@ -41,6 +41,21 @@ export class R26StateRepository<
     private readonly entities: EntitySet<TFeature, TCheckpoint>,
   ) {}
 
+  // Hash the same JSON representation PostgreSQL will return on a later read.
+  private persistedPayload(
+    input: Record<string, unknown>,
+  ): Record<string, unknown> {
+    let value: unknown;
+    try {
+      value = JSON.parse(JSON.stringify(input));
+    } catch {
+      throw new BadRequestException('State must be JSON serializable');
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+      throw new BadRequestException('Expected a JSON object');
+    return value as Record<string, unknown>;
+  }
+
   private states(manager: EntityManager, featureCode: TFeature) {
     if (
       !Object.prototype.hasOwnProperty.call(this.entities.states, featureCode)
@@ -134,7 +149,8 @@ export class R26StateRepository<
     featureCode: TFeature,
     input: CreateStateInput,
   ): Promise<UpsertStateResult> {
-    const { tenantId, idempotencyKey, status, payloadJson, actorId } = input;
+    const { tenantId, idempotencyKey, status, actorId } = input;
+    const payloadJson = this.persistedPayload(input.payloadJson);
     if (!idempotencyKey?.trim() || idempotencyKey.length > 256)
       throw new BadRequestException('Invalid idempotency key');
     const requestHash = computeSha256AuditChecksum({
@@ -143,7 +159,10 @@ export class R26StateRepository<
       actorId,
       status,
       units: input.unitsConsumed ?? 1,
-      payload: input.requestPayload ?? payloadJson,
+      payload:
+        input.requestPayload === undefined
+          ? payloadJson
+          : this.persistedPayload(input.requestPayload),
     });
     const result = await this.sessions.runInTenantContext(
       tenantId,
@@ -205,7 +224,7 @@ export class R26StateRepository<
           featureCode,
           record,
           input.stage ?? 'INITIALIZED',
-          { idempotencyKey },
+          { idempotencyKey, actorId },
         );
         await this.ledger(
           manager,
@@ -241,7 +260,8 @@ export class R26StateRepository<
   }
 
   async updateOptimistic(featureCode: TFeature, input: UpdateStateInput) {
-    const { tenantId, actorId, id, expectedVersion, payloadJson } = input;
+    const { tenantId, actorId, id, expectedVersion } = input;
+    const payloadJson = this.persistedPayload(input.payloadJson);
     const record = await this.sessions.runInTenantContext(
       tenantId,
       async (manager) => {
@@ -280,7 +300,7 @@ export class R26StateRepository<
           featureCode,
           updated,
           input.stage ?? 'UPDATED',
-          { previousChecksum },
+          { previousChecksum, actorId },
         );
         await this.ledger(
           manager,
