@@ -572,8 +572,8 @@ export const R26ProdHubPage = ({
         <header style={styles.header}>
           <h1 style={styles.title}>R26 Production Navigation Hub</h1>
           <p style={styles.subtitle}>
-            Unified console directory for all implemented R26 production batches
-            and capabilities.
+            Open a batch or select a feature. Availability depends on the
+            modules installed in this workspace.
           </p>
         </header>
 
@@ -643,7 +643,9 @@ export const R26ProdHubPage = ({
                       data-testid={`r26-hub-feature-${feature.code}`}
                     >
                       <span style={styles.featureCode}>{feature.code}</span>
-                      <span>{feature.name}</span>
+                      <a href={`${batch.routePath}?feature=${feature.code}`}>
+                        {feature.name}
+                      </a>
                     </li>
                   ))}
                 </ul>

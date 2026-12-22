@@ -1,4 +1,5 @@
-import { HttpException, HttpStatus } from '@nestjs/common';
+import { BadRequestException, HttpException } from '@nestjs/common';
+import { consumeR26Tokens } from 'src/engine/core-modules/r26-prod/security/r26-resilience.service';
 
 import {
   buildCloudEvent,
@@ -7,7 +8,6 @@ import {
   decryptAes256Gcm,
   encryptAes256Gcm,
   formatSseStream,
-  R26TenantResilienceGuard,
   validateDagAcyclic,
   verifyHmacSha256,
 } from 'src/engine/core-modules/r26-prod/batch1/shared/r26-prod-crypto-resilience';
@@ -61,28 +61,17 @@ describe('R26 Layer 2 Crypto, DAG & Per-Tenant Resilience Primitives', () => {
     expect(cyc).toEqual({ valid: false, cycleNodes: ['x', 'y'] });
   });
 
-  it('enforces per-tenant circuit breaker (5 fails / 30s) and token-bucket rate limit (429)', () => {
-    const guard = new R26TenantResilienceGuard(5, 30_000, 2, 1);
-    const t0 = 1_000_000;
-    for (let i = 0; i < 4; i += 1) {
-      expect(guard.recordFailure('t1', t0)).toBe(false);
-    }
-    expect(guard.recordFailure('t1', t0)).toBe(true);
-    expect(guard.isTenantDegraded('t1', t0 + 10_000)).toBe(true);
-    expect(guard.isTenantDegraded('t2', t0 + 10_000)).toBe(false);
-    expect(guard.isTenantDegraded('t1', t0 + 30_001)).toBe(false);
-
-    guard.assertRateLimit('t2', 1, t0);
-    guard.assertRateLimit('t2', 1, t0);
-    try {
-      guard.assertRateLimit('t2', 1, t0);
-      throw new Error('Expected 429');
-    } catch (err) {
-      expect(err).toBeInstanceOf(HttpException);
-      expect((err as HttpException).getStatus()).toBe(
-        HttpStatus.TOO_MANY_REQUESTS,
+  it('caps refill, rejects invalid cost and reports exhaustion as 429', () => {
+    expect(consumeR26Tokens({ tokens: 2, elapsed: -1 }, 1)).toBe(1);
+    expect(consumeR26Tokens({ tokens: 0, elapsed: 0.5 }, 1)).toBe(9);
+    expect(consumeR26Tokens({ tokens: 120, elapsed: 30 }, 120)).toBe(0);
+    for (const cost of [-1, 0, NaN, 121])
+      expect(() => consumeR26Tokens({ tokens: 2, elapsed: 0 }, cost)).toThrow(
+        BadRequestException,
       );
-    }
+    expect(() => consumeR26Tokens({ tokens: 0, elapsed: 0 }, 1)).toThrow(
+      HttpException,
+    );
   });
 
   it('formats CloudEvents 1.0 and SSE text/event-stream frames', () => {

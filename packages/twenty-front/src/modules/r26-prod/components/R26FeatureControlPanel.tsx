@@ -731,10 +731,15 @@ export const R26FeatureControlPanel = ({
   const handleStreamCheckpoints = async (targetRecordId?: string) => {
     const resolvedId =
       targetRecordId ??
-      activeStreamRecordId ??
+      (records.some((record) => record.id === activeStreamRecordId)
+        ? activeStreamRecordId
+        : undefined) ??
       filteredRecords[0]?.id ??
-      records[0]?.id ??
-      featureKey;
+      records[0]?.id;
+    if (!resolvedId || !records.some((record) => record.id === resolvedId)) {
+      setStreamError('Select a saved record to stream checkpoints.');
+      return;
+    }
 
     setActiveStreamRecordId(resolvedId);
     setStreaming(true);

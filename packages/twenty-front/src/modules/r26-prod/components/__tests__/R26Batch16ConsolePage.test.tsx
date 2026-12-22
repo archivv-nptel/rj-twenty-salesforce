@@ -1,3 +1,4 @@
+/** @jest-environment node */
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -245,6 +246,7 @@ describe('R26Batch16ConsolePage & r26Batch16Client (Layer 4 UI & Authenticated F
         expect(headers['cache-control']).toBe('no-store');
 
         if (url.endsWith('/stream')) {
+          expect(url).toMatch(/\/selected%2Frecord\/stream$/);
           expect(headers['accept']).toBe('text/event-stream');
           return new Response(
             ': heartbeat\n\nid: 8001\nevent: state\ndata: {"feature":"R26-F76","ok":true}\n\nid: 8002\nevent: audit\ndata: {"syncMode":"OFFLINE_FIRST_DELTA"}\n\n',
@@ -254,7 +256,7 @@ describe('R26Batch16ConsolePage & r26Batch16Client (Layer 4 UI & Authenticated F
             },
           );
         }
-        if (url.endsWith('/degraded-mode')) {
+        if (url.endsWith('/degraded')) {
           expect(headers['idempotency-key']).toBeTruthy();
           return new Response(
             JSON.stringify({
@@ -360,7 +362,11 @@ describe('R26Batch16ConsolePage & r26Batch16Client (Layer 4 UI & Authenticated F
     const degraded = await toggleR26Batch16DegradedMode('R26-F76', true, opts);
     expect(degraded.degradedMode).toBe(true);
 
-    const sse = await fetchR26Batch16SseSnapshot('R26-F76', opts);
+    const sse = await fetchR26Batch16SseSnapshot(
+      'R26-F76',
+      'selected/record',
+      opts,
+    );
     expect(sse.status).toBe(200);
     expect(sse.events.length).toBe(2);
     expect(sse.events[0]).toEqual({

@@ -65,7 +65,17 @@ jobs:
     needs: [policy]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: r26-ci-test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     permissions:
       contents: read
     steps:
@@ -95,6 +105,9 @@ jobs:
           corepack enable
           yarn install --immutable
 
+      - name: Build shared workspace dependencies
+        run: yarn nx build twenty-shared --skip-nx-cache
+
       - name: Format Check (oxfmt)
         run: |
           ./node_modules/.bin/oxfmt --check \
@@ -121,3 +134,21 @@ jobs:
         run: |
           node scripts/ci/verify-pr-evidence.mjs \
             --test-report /tmp/r26-prod-jest-report.json
+
+      - name: Validate PG16 migrations, role isolation, Nest HTTP and concurrent mutations
+        working-directory: packages/twenty-server
+        env:
+          R26_TEST_DATABASE_URL: postgres://postgres:r26-ci-test@127.0.0.1:5432/postgres
+        run: node --import tsx scripts/verify-r26-postgres.ts
+
+      - name: Run revenue console client tests
+        working-directory: packages/twenty-front
+        run: |
+          ../../node_modules/.bin/jest --config jest.r26-prod.config.mjs --runInBand --no-cache --json --outputFile=/tmp/r26-ui-tests.json
+          node ../../scripts/ci/verify-pr-evidence.mjs --test-report /tmp/r26-ui-tests.json
+
+      - name: Verify production React bundle and browser routes
+        working-directory: packages/twenty-e2e-testing
+        run: |
+          yarn playwright install --with-deps chromium --only-shell
+          node scripts/verify-r26-browser.mjs

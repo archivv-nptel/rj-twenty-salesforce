@@ -1,6 +1,10 @@
-import { Injectable, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { type DataSource } from 'typeorm';
+import { type DataSource, type EntityManager } from 'typeorm';
 
 export interface R26ReadOnlyQueryResult {
   readonly executedLive: boolean;
@@ -22,10 +26,33 @@ const MAX_READ_REPLICA_TIMEOUT_MS = 10_000;
 @Injectable()
 export class R26TenantRlsSessionService {
   constructor(
-    @Optional()
     @InjectDataSource()
-    private readonly dataSource?: DataSource,
+    private readonly dataSource: DataSource,
   ) {}
+
+  private validateTenant(tenantId: string) {
+    if (!tenantId || tenantId.trim() !== tenantId || tenantId.length > 128) {
+      throw new BadRequestException('Invalid workspace');
+    }
+  }
+
+  async runInTenantContext<TResult>(
+    tenantId: string,
+    work: (manager: EntityManager) => Promise<TResult>,
+  ): Promise<TResult> {
+    this.validateTenant(tenantId);
+    return this.dataSource.transaction('READ COMMITTED', async (manager) => {
+      const [role] = await manager.query<{ safe: boolean }[]>(
+        "SELECT set_config('app.tenant_id',$1,true),NOT (rolsuper OR rolbypassrls) AS safe FROM pg_roles WHERE rolname=current_user",
+        [tenantId],
+      );
+      if (!role?.safe)
+        throw new ServiceUnavailableException(
+          'R26 requires a restricted database role',
+        );
+      return work(manager);
+    });
+  }
 
   public async executeReadOnlyTenantQuery(params: {
     tenantId: string;
@@ -42,24 +69,18 @@ export class R26TenantRlsSessionService {
       ),
     );
 
-    if (
-      !this.dataSource ||
-      typeof this.dataSource.createQueryRunner !== 'function'
-    ) {
-      return {
-        executedLive: false,
-        rows: [],
-        rowCount: 0,
-        appliedStatementTimeoutMs: clampedTimeoutMs,
-        tenantRlsContext: params.tenantId,
-        executionLatencyMs: Number((performance.now() - startMs).toFixed(3)),
-      };
+    this.validateTenant(params.tenantId);
+    if (!Number.isFinite(clampedTimeoutMs))
+      throw new BadRequestException('Invalid timeout');
+    // Only bounded projections on RLS-protected state tables are supported on this connection.
+    const projection =
+      /^SELECT\s+(?:id|status|version|created_at|updated_at)(?:\s*,\s*(?:id|status|version|created_at|updated_at))*\s+FROM\s+core\.rj_twenty_salesforce_[a-z0-9_]+_f[0-9]{2}(?:\s+WHERE\s+id\s*=\s*\$1)?(?:\s+LIMIT\s+[1-9][0-9]{0,2})?$/i;
+    if (params.sql.length > 2048 || !projection.test(params.sql.trim())) {
+      throw new BadRequestException('Unsupported R26 read projection');
     }
-
     const queryRunner = this.dataSource.createQueryRunner('slave');
-    await queryRunner.connect();
-
     try {
+      await queryRunner.connect();
       await queryRunner.query('BEGIN TRANSACTION READ ONLY');
       await queryRunner.query(
         `SET LOCAL statement_timeout = '${clampedTimeoutMs}ms'`,
@@ -68,15 +89,22 @@ export class R26TenantRlsSessionService {
         params.tenantId,
       ]);
 
+      const [role] = (await queryRunner.query(
+        'SELECT NOT (rolsuper OR rolbypassrls) AS safe FROM pg_roles WHERE rolname=current_user',
+      )) as { safe: boolean }[];
+      if (!role?.safe)
+        throw new ServiceUnavailableException(
+          'R26 requires a restricted database role',
+        );
       const rawRows = (await queryRunner.query(
-        params.sql,
+        'SELECT * FROM (' + params.sql.trim() + ') AS scoped_rows LIMIT 1000',
         params.parameters ?? [],
       )) as unknown;
       await queryRunner.query('COMMIT');
 
-      const rows = Array.isArray(rawRows)
-        ? (rawRows as Record<string, unknown>[])
-        : [];
+      if (!Array.isArray(rawRows))
+        throw new ServiceUnavailableException('Unexpected replica response');
+      const rows = rawRows as Record<string, unknown>[];
 
       return {
         executedLive: true,
