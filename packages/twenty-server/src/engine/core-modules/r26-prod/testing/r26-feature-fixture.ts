@@ -20,70 +20,84 @@ import { R26TenantResilienceGuard } from 'src/engine/core-modules/r26-prod/secur
 import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/security/r26-prod-cloudevent-bus.service';
 import { R26TenantRlsSessionService } from 'src/engine/core-modules/r26-prod/security/r26-prod-rls-session.service';
 
-// The application Jest config installs fake timers. pg needs real socket deadlines.
-jest.useRealTimers();
 let database: DataSource;
 let runner: QueryRunner;
 let sessions: R26TenantRlsSessionService;
-beforeAll(async () => {
-  const url = process.env.R26_FIXTURE_DATABASE_URL;
+
+export function requireFixtureDatabase(url: string | undefined): string {
+  const target = url ? URL.parse(url) : null;
   if (
-    !url ||
-    !/^\/r26_test_[a-f0-9]{16}$/.test(new URL(url).pathname) ||
-    !['localhost', '127.0.0.1'].includes(new URL(url).hostname)
+    !target ||
+    !['postgres:', 'postgresql:'].includes(target.protocol) ||
+    !['localhost', '127.0.0.1'].includes(target.hostname) ||
+    !/^\/r26_test_[a-f0-9]{16}$/.test(target.pathname) ||
+    target.username !== target.pathname.slice(1) ||
+    !target.password ||
+    target.search ||
+    target.hash
   ) {
     throw new Error(
       'Run feature tests through verify-r26-postgres.ts with --jest',
     );
   }
-  database = await new DataSource({
-    url,
-    type: 'postgres',
-    schema: 'core',
-    entities: [
-      ...b1.R26_BATCH1_ENTITIES,
-      ...b2.R26_BATCH2_ENTITIES,
-      ...b3.R26_BATCH3_ENTITIES,
-      ...b4.R26_BATCH4_ENTITIES,
-      ...b5.R26_BATCH5_ENTITIES,
-      ...Object.values(b6).filter((v) => typeof v === 'function'),
-      ...Object.values(b7).filter((v) => typeof v === 'function'),
-      ...Object.values(b8).filter((v) => typeof v === 'function'),
-      ...Object.values(b9).filter((v) => typeof v === 'function'),
-      ...Object.values(b10).filter((v) => typeof v === 'function'),
-      ...Object.values(b11).filter((v) => typeof v === 'function'),
-      ...b12.R26_BATCH12_ENTITIES,
-      ...b13.R26_BATCH13_ENTITIES,
-      ...b14.R26_BATCH14_ENTITIES,
-      ...b15.R26_BATCH15_ENTITIES,
-      ...b16.R26_BATCH16_ENTITIES,
-    ],
-    installExtensions: false,
-  }).initialize();
-});
-// Nested repository transactions use real savepoints on this test connection.
-beforeEach(async () => {
-  runner = database.createQueryRunner();
-  await runner.connect();
-  await runner.startTransaction();
-  sessions = new R26TenantRlsSessionService({
-    transaction: runner.manager.transaction.bind(runner.manager),
-    createQueryRunner: database.createQueryRunner.bind(database),
+  return target.href;
+}
+
+export function registerFeatureFixture() {
+  // pg needs real socket deadlines even when the host test config uses fake timers.
+  jest.useRealTimers();
+  beforeAll(async () => {
+    const url = requireFixtureDatabase(process.env.R26_FIXTURE_DATABASE_URL);
+    database = await new DataSource({
+      url,
+      type: 'postgres',
+      schema: 'core',
+      entities: [
+        ...b1.R26_BATCH1_ENTITIES,
+        ...b2.R26_BATCH2_ENTITIES,
+        ...b3.R26_BATCH3_ENTITIES,
+        ...b4.R26_BATCH4_ENTITIES,
+        ...b5.R26_BATCH5_ENTITIES,
+        ...Object.values(b6).filter((v) => typeof v === 'function'),
+        ...Object.values(b7).filter((v) => typeof v === 'function'),
+        ...Object.values(b8).filter((v) => typeof v === 'function'),
+        ...Object.values(b9).filter((v) => typeof v === 'function'),
+        ...Object.values(b10).filter((v) => typeof v === 'function'),
+        ...Object.values(b11).filter((v) => typeof v === 'function'),
+        ...b12.R26_BATCH12_ENTITIES,
+        ...b13.R26_BATCH13_ENTITIES,
+        ...b14.R26_BATCH14_ENTITIES,
+        ...b15.R26_BATCH15_ENTITIES,
+        ...b16.R26_BATCH16_ENTITIES,
+      ],
+      installExtensions: false,
+    }).initialize();
   });
-});
-afterEach(async () => {
-  if (runner?.isTransactionActive) {
-    await runner.rollbackTransaction();
-  }
-  if (runner && !runner.isReleased) {
-    await runner.release();
-  }
-});
-afterAll(async () => {
-  if (database?.isInitialized) {
-    await database.destroy();
-  }
-});
+  // Nested repository transactions use real savepoints on this test connection.
+  beforeEach(async () => {
+    runner = database.createQueryRunner();
+    await runner.connect();
+    await runner.startTransaction();
+    sessions = new R26TenantRlsSessionService({
+      transaction: runner.manager.transaction.bind(runner.manager),
+      createQueryRunner: database.createQueryRunner.bind(database),
+    });
+  });
+  afterEach(async () => {
+    if (runner?.isTransactionActive) {
+      await runner.rollbackTransaction();
+    }
+    if (runner && !runner.isReleased) {
+      await runner.release();
+    }
+  });
+  afterAll(async () => {
+    if (database?.isInitialized) {
+      await database.destroy();
+    }
+  });
+}
+
 export function featureStoreArgs() {
   return [sessions, new R26CloudEventBusService(new EventEmitter2())] as const;
 }

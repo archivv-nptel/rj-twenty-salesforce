@@ -249,10 +249,10 @@ function adapt(file, source) {
     );
     source =
       'import {' +
-      needed.join(',') +
+      [...needed, 'registerFeatureFixture'].join(',') +
       "} from '" +
       base +
-      "/testing/r26-feature-fixture';\n" +
+      "/testing/r26-feature-fixture';\nregisterFeatureFixture();\n" +
       source;
     if (n === 4)
       source = source.replace(
