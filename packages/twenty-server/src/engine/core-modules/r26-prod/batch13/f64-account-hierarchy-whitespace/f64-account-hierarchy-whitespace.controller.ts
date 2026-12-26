@@ -1,6 +1,8 @@
+import { R26WorkspacePermissionGuard } from 'src/engine/core-modules/r26-prod/security/r26-workspace-permission.guard';
 import {
   Body,
   Controller,
+  UseGuards,
   Delete,
   Get,
   Header,
@@ -12,14 +14,13 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-
 import {
   R26_F64_ALIAS_ROUTE,
   R26_F64_PRIMARY_ROUTE,
 } from 'src/engine/core-modules/r26-prod/batch13/f64-account-hierarchy-whitespace/f64-account-hierarchy-whitespace.schema';
 import { R26F64AccountHierarchyWhitespaceService } from 'src/engine/core-modules/r26-prod/batch13/f64-account-hierarchy-whitespace/f64-account-hierarchy-whitespace.service';
 import { type R26AuthRequestLike } from 'src/engine/core-modules/r26-prod/security/r26-prod-auth.guard';
-
+@UseGuards(R26WorkspacePermissionGuard)
 @Controller([R26_F64_PRIMARY_ROUTE, R26_F64_ALIAS_ROUTE])
 export class R26F64AccountHierarchyWhitespaceController {
   constructor(

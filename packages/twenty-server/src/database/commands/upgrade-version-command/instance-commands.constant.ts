@@ -1,3 +1,4 @@
+import {GuardR26HierarchiesFastInstanceCommand} from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234068-guard-r26-hierarchies';
 import { AddApplicationWorkflowSideEffectsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-45/2-45-instance-command-fast-1790853315722-add-application-workflow-side-effects';
 // Auto-edited by generate:instance-command — do not edit manually
 
@@ -381,6 +382,7 @@ import { AddPermissionsApprovalLogicFunctionIdToApplicationFastInstanceCommand }
 import { CreateMetadataShareCoreTableFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-70/2-70-instance-command-fast-1796647921000-create-metadata-share-core-table';
 import { EmptyFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-71/2-71-instance-command-fast-1796664962056-empty';
 import { AddConditionalAvailabilityToViewFieldFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-71/2-71-instance-command-fast-1796669781821-add-conditional-availability-to-view-field';
+import { InstallR26FoundationFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1797949407596-install-r26-foundation';
 
 export const INSTANCE_COMMANDS = [
   AddViewFieldGroupIdIndexOnViewFieldFastInstanceCommand,
@@ -764,4 +766,6 @@ export const INSTANCE_COMMANDS = [
   CreateMetadataShareCoreTableFastInstanceCommand,
   EmptyFastInstanceCommand,
   AddConditionalAvailabilityToViewFieldFastInstanceCommand,
+  InstallR26FoundationFastInstanceCommand,
+  GuardR26HierarchiesFastInstanceCommand,
 ];

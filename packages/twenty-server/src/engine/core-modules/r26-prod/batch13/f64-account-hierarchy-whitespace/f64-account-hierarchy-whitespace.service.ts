@@ -1,3 +1,4 @@
+import { visibleHierarchy } from './visible-hierarchy';
 import {
   BadRequestException,
   HttpException,
@@ -7,7 +8,6 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-
 import {
   R26TenantResilienceGuard,
   buildCloudEvent,
@@ -36,16 +36,15 @@ import {
   type R26AuthRequestLike,
 } from 'src/engine/core-modules/r26-prod/security/r26-prod-auth.guard';
 import { R26ProdEnvService } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
-
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
 @Injectable()
 export class R26F64AccountHierarchyWhitespaceService {
-  private readonly resilience = new R26TenantResilienceGuard();
-
   constructor(
+    @Inject(R26TenantResilienceGuard)
+    private readonly resilience: R26TenantResilienceGuard,
     @Inject(TypeOrmR26Batch13StateRepository)
     private readonly store: TypeOrmR26Batch13StateRepository,
     @Inject(R26ProdAuthGuard)
@@ -319,8 +318,8 @@ export class R26F64AccountHierarchyWhitespaceService {
       });
     }
 
-    this.resilience.assertRateLimit(principal.tenantId);
-    if (this.resilience.isTenantDegraded(principal.tenantId)) {
+    await this.resilience.assertRateLimit(principal.tenantId);
+    if (await this.resilience.isTenantDegraded(principal.tenantId)) {
       throw new ServiceUnavailableException(
         buildSes2FallbackEnvelope(
           `${R26_F64_FEATURE_CODE} tenant degraded mode active`,
@@ -345,11 +344,12 @@ export class R26F64AccountHierarchyWhitespaceService {
     );
     const payloadJson = {
       ...computation,
-      rawInput: parsed.data,
+      rawInput: visibleHierarchy(parsed.data),
     };
 
     try {
       const created = await this.store.createIdempotent(R26_F64_FEATURE_CODE, {
+        requestPayload: { ...parsed.data },
         tenantId: principal.tenantId,
         idempotencyKey,
         actorId: principal.actorId,
@@ -358,7 +358,7 @@ export class R26F64AccountHierarchyWhitespaceService {
         stage: 'HIERARCHY_COMPUTED',
         unitsConsumed: 1,
       });
-      this.resilience.recordSuccess(principal.tenantId);
+      await this.resilience.recordSuccess(principal.tenantId);
 
       const cloudEvent = buildCloudEvent({
         eventType: R26_F64_EVENT_TYPE,
@@ -375,6 +375,7 @@ export class R26F64AccountHierarchyWhitespaceService {
       });
 
       return {
+        record: created.record,
         id: created.record.id,
         tenantId: created.record.tenantId,
         status: created.record.status,
@@ -387,7 +388,7 @@ export class R26F64AccountHierarchyWhitespaceService {
       };
     } catch (error) {
       if (!(error instanceof HttpException)) {
-        this.resilience.recordFailure(principal.tenantId);
+        await this.resilience.recordFailure(principal.tenantId);
       }
       throw error;
     }
@@ -397,6 +398,7 @@ export class R26F64AccountHierarchyWhitespaceService {
     const principal = await this.authGuard.authenticateRequest(req, {
       requiredRole: 'viewer',
     });
+    await this.resilience.assertRateLimit(principal.tenantId);
     const parsedLimit = limitRaw ? Number.parseInt(limitRaw, 10) : 50;
     const limit = Number.isFinite(parsedLimit)
       ? Math.min(Math.max(parsedLimit, 1), 200)
@@ -418,6 +420,7 @@ export class R26F64AccountHierarchyWhitespaceService {
     const principal = await this.authGuard.authenticateRequest(req, {
       requiredRole: 'viewer',
     });
+    await this.resilience.assertRateLimit(principal.tenantId);
     const record = await this.store.findById(
       R26_F64_FEATURE_CODE,
       principal.tenantId,
@@ -473,8 +476,8 @@ export class R26F64AccountHierarchyWhitespaceService {
       requiredRole: 'member',
     });
 
-    this.resilience.assertRateLimit(principal.tenantId);
-    if (this.resilience.isTenantDegraded(principal.tenantId)) {
+    await this.resilience.assertRateLimit(principal.tenantId);
+    if (await this.resilience.isTenantDegraded(principal.tenantId)) {
       throw new ServiceUnavailableException(
         buildSes2FallbackEnvelope(
           `${R26_F64_FEATURE_CODE} tenant degraded mode active`,
@@ -533,7 +536,7 @@ export class R26F64AccountHierarchyWhitespaceService {
       );
       nextPayloadJson = {
         ...computation,
-        rawInput: mergedInput,
+        rawInput: visibleHierarchy(mergedInput, previousRaw),
       };
     }
 
@@ -605,7 +608,10 @@ export class R26F64AccountHierarchyWhitespaceService {
         issues: parsed.error.issues,
       });
     }
-    this.resilience.setTenantDegraded(principal.tenantId, parsed.data.enabled);
+    await this.resilience.setTenantDegraded(
+      principal.tenantId,
+      parsed.data.enabled,
+    );
     return {
       featureCode: R26_F64_FEATURE_CODE,
       tenantId: principal.tenantId,

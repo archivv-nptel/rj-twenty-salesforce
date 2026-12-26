@@ -1,0 +1,135 @@
+{
+  "R26-F21": {
+    "routePattern": "/api/v2/deals",
+    "cachePolicy": "SINGLEFLIGHT_COALESCE",
+    "ttlSeconds": 90,
+    "coalesceKey": "pipeline-q4",
+    "baselineLatenciesMs": [150, 180, 200, 240, 300],
+    "optimizedLatenciesMs": [50, 60, 70, 80, 100],
+    "concurrentRequests": 100,
+    "originCallsExecuted": 2,
+    "targetReductionPercent": 40
+  },
+  "R26-F22": {
+    "documentId": "opp-101",
+    "entityType": "opportunity",
+    "initialState": {
+      "title": "Initial Deal"
+    },
+    "updates": [
+      {
+        "clientId": "client-a",
+        "clock": 1,
+        "lamportTimestamp": 5,
+        "fieldPath": "title",
+        "value": "Meridian Deal"
+      }
+    ],
+    "presence": [
+      {
+        "clientId": "client-a",
+        "userId": "member-1",
+        "cursorField": "title",
+        "lastSeenIso": "2026-12-19T10:00:25.000Z"
+      },
+      {
+        "clientId": "client-stale",
+        "userId": "member-9",
+        "lastSeenIso": "2026-12-19T09:59:00.000Z"
+      }
+    ],
+    "presenceTtlMs": 30000,
+    "nowIso": "2026-12-19T10:00:30.000Z",
+    "slaBudgetMs": 40
+  },
+  "R26-F23": {
+    "dashboardName": "Executive Revenue Board",
+    "cronExpression": "0 8 * * 1-5",
+    "timezone": "UTC",
+    "allowedWidgetIds": ["w-arr", "w-pipeline"],
+    "rlsFilter": {
+      "division": "GLOBAL"
+    },
+    "embedTtlSeconds": 900,
+    "metrics": [
+      {
+        "stageName": "Commit",
+        "dealCount": 8,
+        "convertedCount": 6,
+        "arrAmount": 400000,
+        "probabilityWeight": 0.9
+      }
+    ],
+    "slaBudgetMs": 250
+  },
+  "R26-F24": {
+    "reportTitle": "Q4 Revenue Summary",
+    "templateId": "executive-summary-v1",
+    "pageSize": "A4",
+    "orientation": "PORTRAIT",
+    "maxPages": 10,
+    "branding": {
+      "organizationName": "Meridian Corp",
+      "theme": "MERIDIAN_LIGHT",
+      "primaryColorHex": "#1E3A8A",
+      "accentColorHex": "#0F766E",
+      "footerText": "Confidential",
+      "fontFamily": "Inter"
+    },
+    "sections": [
+      {
+        "id": "sec-1",
+        "heading": "Executive Overview",
+        "body": "Strong YoY growth across enterprise accounts.",
+        "tableRows": [
+          {
+            "region": "NA",
+            "arr": 1200000
+          },
+          {
+            "region": "EMEA",
+            "arr": 850000
+          }
+        ]
+      }
+    ],
+    "locale": "en-US",
+    "slaBudgetMs": 900
+  },
+  "R26-F25": {
+    "flagKey": "ai_copilot_sidebar",
+    "environment": "production",
+    "salt": "prod-salt-2026",
+    "rolloutPercent": 100,
+    "killSwitchActive": false,
+    "defaultVariant": "control",
+    "variants": [
+      {
+        "key": "control",
+        "weightBps": 4000,
+        "payload": {}
+      },
+      {
+        "key": "copilot_v2",
+        "weightBps": 6000,
+        "payload": {
+          "streaming": true
+        }
+      }
+    ],
+    "targetingRules": [
+      {
+        "id": "beta-domain",
+        "attribute": "emailDomain",
+        "operator": "startsWith",
+        "value": "acme",
+        "variantKey": "copilot_v2"
+      }
+    ],
+    "sampleSubjectKey": "usr-9001",
+    "sampleAttributes": {
+      "emailDomain": "acme.example.com"
+    },
+    "slaBudgetMs": 2
+  }
+}

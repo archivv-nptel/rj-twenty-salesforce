@@ -1,3 +1,4 @@
+/** @jest-environment node */
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -88,6 +89,7 @@ describe('R26Batch1ConsolePage & r26Batch1Client (Layer 4 UI & Authenticated Fet
         expect(init.credentials).toBe('include');
 
         if (url.endsWith('/stream')) {
+          expect(url).toMatch(/\/selected%2Frecord\/stream$/);
           return new Response('id: 1\nevent: state\ndata: {"ok":true}\n\n', {
             status: 200,
             headers: { 'Content-Type': 'text/event-stream' },
@@ -184,7 +186,7 @@ describe('R26Batch1ConsolePage & r26Batch1Client (Layer 4 UI & Authenticated Fet
     const degraded = await toggleR26DegradedMode('R26-F01', true, opts);
     expect(degraded.degradedMode).toBe(true);
 
-    const sse = await fetchR26SseSnapshot('R26-F01', opts);
+    const sse = await fetchR26SseSnapshot('R26-F01', 'selected/record', opts);
     expect(sse.events.length).toBe(1);
     expect(sse.events[0]?.event).toBe('state');
 

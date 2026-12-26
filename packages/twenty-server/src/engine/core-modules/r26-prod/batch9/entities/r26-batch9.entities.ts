@@ -33,7 +33,7 @@ abstract class R26Batch9BaseStateEntity implements R26StateRow {
   @Column({ type: 'varchar', length: 32, default: 'ACTIVE' })
   status!: R26StateStatus;
 
-  @Column({ name: 'payload_json', type: 'jsonb', default: () => "'{}'::jsonb" })
+  @Column({ name: 'payload_json', type: 'jsonb', default: {} })
   payloadJson!: Record<string, unknown>;
 
   @Column({ name: 'audit_checksum', type: 'varchar', length: 128 })
@@ -56,6 +56,7 @@ abstract class R26Batch9BaseStateEntity implements R26StateRow {
   name: 'rj_twenty_salesforce_polymorphic_object_rollups_f41',
   schema: 'core',
 })
+@Index('IDX_GIN_LYMORPHIC_OBJECT_ROLLUPS_F41', { synchronize: false })
 @Index('IDX_R26_F41_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -66,6 +67,7 @@ export class R26F41PolymorphicObjectRollupStateEntity extends R26Batch9BaseState
   name: 'rj_twenty_salesforce_formula_dag_fields_f42',
   schema: 'core',
 })
+@Index('IDX_GIN_FORCE_FORMULA_DAG_FIELDS_F42', { synchronize: false })
 @Index('IDX_R26_F42_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -76,6 +78,7 @@ export class R26F42FormulaDagFieldStateEntity extends R26Batch9BaseStateEntity {
   name: 'rj_twenty_salesforce_bitemporal_record_history_f43',
   schema: 'core',
 })
+@Index('IDX_GIN_ITEMPORAL_RECORD_HISTORY_F43', { synchronize: false })
 @Index('IDX_R26_F43_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -86,6 +89,7 @@ export class R26F43BitemporalRecordHistoryStateEntity extends R26Batch9BaseState
   name: 'rj_twenty_salesforce_sandbox_schema_promotions_f44',
   schema: 'core',
 })
+@Index('IDX_GIN_ANDBOX_SCHEMA_PROMOTIONS_F44', { synchronize: false })
 @Index('IDX_R26_F44_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -96,6 +100,7 @@ export class R26F44SandboxSchemaPromotionStateEntity extends R26Batch9BaseStateE
   name: 'rj_twenty_salesforce_hierarchical_forecasts_f45',
   schema: 'core',
 })
+@Index('IDX_GIN_E_HIERARCHICAL_FORECASTS_F45', { synchronize: false })
 @Index('IDX_R26_F45_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -170,7 +175,7 @@ export class R26Batch9CheckpointEntity {
   @Column({
     name: 'metadata_json',
     type: 'jsonb',
-    default: () => "'{}'::jsonb",
+    default: {},
   })
   metadataJson!: Record<string, unknown>;
 

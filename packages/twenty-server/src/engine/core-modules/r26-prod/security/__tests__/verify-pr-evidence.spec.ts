@@ -60,6 +60,32 @@ describe('scripts/ci/verify-pr-evidence.mjs (Fail-Closed CI Gate)', () => {
     rmSync(workDir, { recursive: true, force: true });
   });
 
+  it('retains the one-line catalog marker check for new messages, edited examples and executable changes', () => {
+    const file = join(workDir, 'locale.diff');
+    const serialize = (messages: Record<string, string[]>) =>
+      '/*eslint-disable*/import type{Messages}from"@lingui/core";export const messages=JSON.parse(' +
+      JSON.stringify(JSON.stringify(messages)) +
+      ')as Messages;';
+    const prior = { example: ['count(tasks, tasks.status == "TODO")'] };
+    const check = (line: string) => {
+      writeFileSync(
+        file,
+        [
+          '+++ b/packages/twenty-front/src/locales/generated/en.ts',
+          '-' + serialize(prior),
+          '\\ No newline at end of file',
+          '+' + line,
+        ].join('\n'),
+      );
+      return runValidator(['--diff', file]).ok;
+    };
+    expect(check(serialize({ ...prior, refresh: ['Refresh'] }))).toBe(true);
+    expect(check(serialize({ ...prior, newMessage: ['FIXME'] }))).toBe(false);
+    expect(check(serialize({ example: ['TODO update this'] }))).toBe(false);
+    expect(check(serialize(prior) + ' // TODO')).toBe(false);
+    expect(check('export const example = "TODO"')).toBe(false);
+  });
+
   it('passes valid PR body, clean diff, and 100% passing JSON test report', () => {
     const prFile = join(workDir, 'pr.md');
     const diffFile = join(workDir, 'clean.diff');

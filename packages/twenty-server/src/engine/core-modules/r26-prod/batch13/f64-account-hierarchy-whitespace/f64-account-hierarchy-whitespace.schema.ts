@@ -1,5 +1,4 @@
 import { z } from 'zod';
-
 export const R26_F64_FEATURE_CODE = 'R26-F64' as const;
 export const R26_F64_PRIMARY_ROUTE =
   'api/v2/rj_twenty_salesforce/parent-child-global-account-hierarchy-whitespace-matrix';

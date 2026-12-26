@@ -33,7 +33,7 @@ abstract class R26Batch16BaseStateEntity implements R26StateRow {
   @Column({ type: 'varchar', length: 32, default: 'ACTIVE' })
   status!: R26StateStatus;
 
-  @Column({ name: 'payload_json', type: 'jsonb', default: () => "'{}'::jsonb" })
+  @Column({ name: 'payload_json', type: 'jsonb', default: {} })
   payloadJson!: Record<string, unknown>;
 
   @Column({ name: 'audit_checksum', type: 'varchar', length: 128 })
@@ -56,6 +56,7 @@ abstract class R26Batch16BaseStateEntity implements R26StateRow {
   name: 'rj_twenty_salesforce_mobile_field_sales_companion_f76',
   schema: 'core',
 })
+@Index('IDX_R26_F76_PAYLOAD_GIN', { synchronize: false })
 @Index('IDX_R26_F76_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -66,6 +67,7 @@ export class R26F76MobileFieldSalesCompanionStateEntity extends R26Batch16BaseSt
   name: 'rj_twenty_salesforce_high_scale_partitioned_postgres_f77',
   schema: 'core',
 })
+@Index('IDX_R26_F77_PAYLOAD_GIN', { synchronize: false })
 @Index('IDX_R26_F77_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -76,6 +78,7 @@ export class R26F77HighScalePartitionedPostgresStateEntity extends R26Batch16Bas
   name: 'rj_twenty_salesforce_ai_revops_pipeline_hygiene_bot_f78',
   schema: 'core',
 })
+@Index('IDX_R26_F78_PAYLOAD_GIN', { synchronize: false })
 @Index('IDX_R26_F78_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -86,6 +89,7 @@ export class R26F78AiRevopsPipelineHygieneBotStateEntity extends R26Batch16BaseS
   name: 'rj_twenty_salesforce_open_weight_ai_model_research_f79',
   schema: 'core',
 })
+@Index('IDX_R26_F79_PAYLOAD_GIN', { synchronize: false })
 @Index('IDX_R26_F79_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -96,6 +100,7 @@ export class R26F79OpenWeightAiModelResearchStateEntity extends R26Batch16BaseSt
   name: 'rj_twenty_salesforce_autonomous_nl_ai_execution_f80',
   schema: 'core',
 })
+@Index('IDX_R26_F80_PAYLOAD_GIN', { synchronize: false })
 @Index('IDX_R26_F80_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })

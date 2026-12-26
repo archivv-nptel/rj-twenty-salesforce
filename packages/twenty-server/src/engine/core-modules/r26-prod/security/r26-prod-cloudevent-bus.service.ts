@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { type R26CloudEvent } from 'src/engine/core-modules/r26-prod/batch1/shared/r26-prod-crypto-resilience';
@@ -20,6 +20,7 @@ export interface R26CloudEventPublishReceipt {
 export class R26CloudEventBusService {
   constructor(
     @Optional()
+    @Inject(EventEmitter2)
     private readonly eventEmitter?: EventEmitter2,
   ) {}
 
