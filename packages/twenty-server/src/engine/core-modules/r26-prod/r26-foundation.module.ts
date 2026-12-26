@@ -1,3 +1,5 @@
+import { R26F61MultiTouchAttributionController } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.controller';
+import { R26F61MultiTouchAttributionService } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.service';
 import { R26F55CpqQuotePricerController } from 'src/engine/core-modules/r26-prod/batch11/f55-cpq-quote-pricer/f55-cpq-quote-pricer.controller';
 import { R26F55CpqQuotePricerService } from 'src/engine/core-modules/r26-prod/batch11/f55-cpq-quote-pricer/f55-cpq-quote-pricer.service';
 import { R26F47FxSplitCreditController } from 'src/engine/core-modules/r26-prod/batch10/f47-fx-split-credit/f47-fx-split-credit.controller';
@@ -55,6 +57,7 @@ import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/securi
 import { R26TenantResilienceGuard } from 'src/engine/core-modules/r26-prod/security/r26-resilience.service';
 
 const PROVIDERS = [
+  R26F61MultiTouchAttributionService,
   R26F55CpqQuotePricerService,
   R26F47FxSplitCreditService,
   R26F46TerritoryQuotaLedgerService,
@@ -103,6 +106,7 @@ class R26RuntimeController {
 }
 
 const R26_CONTROLLERS = [
+  R26F61MultiTouchAttributionController,
   R26F55CpqQuotePricerController,
   R26F47FxSplitCreditController,
   R26F46TerritoryQuotaLedgerController,

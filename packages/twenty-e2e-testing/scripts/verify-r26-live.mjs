@@ -38,6 +38,19 @@ try {
       .getByRole('tab', { selected: true, name: new RegExp(code) })
       .waitFor();
     await empty.waitFor();
+    if (code === 'R26-F61') {
+      await page.getByTestId('r26-toggle-json-mode').click();
+      const editor = page.getByTestId('r26-json-editor');
+      const input = JSON.parse(await editor.inputValue());
+      assert.equal(input.consentReceiptId, '');
+      await editor.fill(
+        JSON.stringify({
+          ...input,
+          consentReceiptId: 'fixture-receipt-' + code,
+        }),
+      );
+      await page.getByTestId('r26-toggle-json-mode').click();
+    }
     await button('Create Record').click();
     await page
       .getByText(/Created record /)
