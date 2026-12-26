@@ -1,5 +1,3 @@
-import {ReserveR26ClaimsFastInstanceCommand} from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234070-reserve-r26-claims';
-import {GuardR26HierarchiesFastInstanceCommand} from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234068-guard-r26-hierarchies';
 import { AddApplicationWorkflowSideEffectsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-45/2-45-instance-command-fast-1790853315722-add-application-workflow-side-effects';
 // Auto-edited by generate:instance-command — do not edit manually
 
@@ -384,6 +382,9 @@ import { CreateMetadataShareCoreTableFastInstanceCommand } from 'src/database/co
 import { EmptyFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-71/2-71-instance-command-fast-1796664962056-empty';
 import { AddConditionalAvailabilityToViewFieldFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-71/2-71-instance-command-fast-1796669781821-add-conditional-availability-to-view-field';
 import { InstallR26FoundationFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1797949407596-install-r26-foundation';
+import { GuardR26HierarchiesFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234068-guard-r26-hierarchies';
+import { ReserveR26ClaimsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234070-reserve-r26-claims';
+import { IndexR26AccountsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234072-index-r26-accounts';
 
 export const INSTANCE_COMMANDS = [
   AddViewFieldGroupIdIndexOnViewFieldFastInstanceCommand,
@@ -770,4 +771,5 @@ export const INSTANCE_COMMANDS = [
   InstallR26FoundationFastInstanceCommand,
   GuardR26HierarchiesFastInstanceCommand,
   ReserveR26ClaimsFastInstanceCommand,
+  IndexR26AccountsFastInstanceCommand,
 ];

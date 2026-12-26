@@ -2,6 +2,11 @@ import { t } from '@lingui/core/macro';
 import { doNotTranslate } from 'twenty-shared/i18n';
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 
+import {
+  R26CandidateEditor,
+  R26MergeSummary,
+} from '@/r26-prod/components/R26CandidateEditor';
+
 export type R26FormFieldType = 'text' | 'number' | 'boolean' | 'select';
 
 export interface R26FormFieldOption {
@@ -717,10 +722,25 @@ export const R26FeatureControlPanel = ({
   };
 
   const handleStartEdit = (record: R26ControlPanelRecord) => {
+    const editable =
+      featureKey === 'R26-F68'
+        ? Object.fromEntries(
+            Object.entries(record.payload).filter(([key]) =>
+              [
+                'entityType',
+                'candidates',
+                'relationships',
+                'duplicateThreshold',
+                'domainMatchBoost',
+                'survivorshipStrategy',
+              ].includes(key),
+            ),
+          )
+        : record.payload;
     setEditingRecordId(record.id);
-    setEditBasePayload(record.payload);
-    setEditFormState(buildFormState(fields, record.payload));
-    setEditJsonDraft(JSON.stringify(record.payload, null, 2));
+    setEditBasePayload(editable);
+    setEditFormState(buildFormState(fields, editable));
+    setEditJsonDraft(JSON.stringify(editable, null, 2));
     setEditExpectedVersion(String(record.version));
     setLocalError(null);
   };
@@ -1058,6 +1078,15 @@ export const R26FeatureControlPanel = ({
               </div>
             ) : (
               <div>
+                {featureKey === 'R26-F68' && (
+                  <R26CandidateEditor
+                    value={createBase?.candidates}
+                    disabled={mutating}
+                    onChange={(candidates) =>
+                      setCreateBase((current) => ({ ...current, candidates }))
+                    }
+                  />
+                )}
                 {fields.map((field) =>
                   renderFieldInput(
                     field,
@@ -1221,6 +1250,18 @@ export const R26FeatureControlPanel = ({
                           />
                         ) : (
                           <div>
+                            {featureKey === 'R26-F68' && (
+                              <R26CandidateEditor
+                                value={editBasePayload.candidates}
+                                disabled={mutating}
+                                onChange={(candidates) =>
+                                  setEditBasePayload((current) => ({
+                                    ...current,
+                                    candidates,
+                                  }))
+                                }
+                              />
+                            )}
                             {fields.map((field) =>
                               renderFieldInput(
                                 field,
@@ -1257,9 +1298,21 @@ export const R26FeatureControlPanel = ({
                       </div>
                     ) : (
                       <>
-                        <pre style={panelStyles.codeBlock}>
-                          {JSON.stringify(record.payload, null, 2)}
-                        </pre>
+                        {featureKey === 'R26-F68' ? (
+                          <>
+                            <R26MergeSummary payload={record.payload} />
+                            <details>
+                              <summary>{t`Merge data`}</summary>
+                              <pre style={panelStyles.codeBlock}>
+                                {JSON.stringify(record.payload, null, 2)}
+                              </pre>
+                            </details>
+                          </>
+                        ) : (
+                          <pre style={panelStyles.codeBlock}>
+                            {JSON.stringify(record.payload, null, 2)}
+                          </pre>
+                        )}
                         <div style={panelStyles.toolbar}>
                           <button
                             type="button"
@@ -1280,6 +1333,29 @@ export const R26FeatureControlPanel = ({
                           >
                             {t`Stream Checkpoints`}{' '}
                           </button>
+                          {featureKey === 'R26-F68' &&
+                            onUpdate &&
+                            record.payload.unmerged !== true &&
+                            typeof record.payload.dedupe === 'object' &&
+                            record.payload.dedupe !== null &&
+                            'reversible' in record.payload.dedupe &&
+                            record.payload.dedupe.reversible === true && (
+                              <button
+                                type="button"
+                                style={panelStyles.buttonSecondary}
+                                data-testid={`r26-undo-merge-${record.id}`}
+                                disabled={mutating}
+                                onClick={() =>
+                                  void onUpdate(
+                                    record.id,
+                                    { revertMerge: true },
+                                    record.version,
+                                  )
+                                }
+                              >
+                                {t`Undo merge`}
+                              </button>
+                            )}
                           {onDelete && (
                             <button
                               type="button"

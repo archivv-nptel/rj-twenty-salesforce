@@ -13,16 +13,31 @@ import {
   type R26Batch14FeatureCode,
 } from 'src/engine/core-modules/r26-prod/batch14/entities/r26-batch14.entities';
 
+// Limit the set of tenant states before expanding the bounded candidate arrays.
+export const CANDIDATE_LOOKUP_SQL = `SELECT state.id AS "stateId", candidate->>'recordId' AS "recordId",
+                candidate->>'name' AS name, word_similarity(lower($2), lower(candidate->>'name')) AS similarity
+         FROM (
+           SELECT id,payload_json
+           FROM core.rj_twenty_salesforce_fuzzy_dedupe_merge_f68
+           WHERE tenant_id=$1
+           ORDER BY core.r26_candidate_names(payload_json) <->> lower($2) LIMIT 100
+         ) AS state
+         CROSS JOIN LATERAL jsonb_array_elements(state.payload_json->'candidates') candidate
+         WHERE lower($2) <% lower(candidate->>'name')
+         ORDER BY similarity DESC, state.id, candidate->>'recordId'
+         LIMIT 25`;
+
 @Injectable()
 export class TypeOrmR26Batch14StateRepository extends R26StateRepository<
   R26Batch14FeatureCode,
   R26Batch14CheckpointEntity
 > {
   constructor(
-    @Inject(R26TenantRlsSessionService) sessions: R26TenantRlsSessionService,
+    @Inject(R26TenantRlsSessionService)
+    private readonly lookupSessions: R26TenantRlsSessionService,
     @Inject(R26CloudEventBusService) events: R26CloudEventBusService,
   ) {
-    super(sessions, events, {
+    super(lookupSessions, events, {
       states: {
         'R26-F66': R26F66PartnerPrmDealRegStateEntity,
         'R26-F67': R26F67CsRenewalPlaybooksStateEntity,
@@ -33,6 +48,20 @@ export class TypeOrmR26Batch14StateRepository extends R26StateRepository<
       ledger: R26Batch14UsageLedgerEntity,
       checkpoints: R26Batch14CheckpointEntity,
       parentKey: 'parentStateId',
+    });
+  }
+
+  public async searchCandidates(tenantId: string, name: string) {
+    return this.lookupSessions.runInTenantContext(tenantId, async (manager) => {
+      await manager.query('SET LOCAL pg_trgm.word_similarity_threshold = 0.45');
+      return manager.query<
+        {
+          stateId: string;
+          recordId: string;
+          name: string;
+          similarity: number;
+        }[]
+      >(CANDIDATE_LOOKUP_SQL, [tenantId, name]);
     });
   }
 }

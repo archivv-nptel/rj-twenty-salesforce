@@ -7,6 +7,9 @@ import {
 
 let latestRequestedLocale: keyof typeof APP_LOCALES | undefined;
 
+const loadCatalog = (locale: keyof typeof APP_LOCALES) =>
+  import(`../../locales/generated/${locale}.ts`);
+
 const applyDocumentLocale = (locale: keyof typeof APP_LOCALES) => {
   document.documentElement.lang = locale;
   document.documentElement.dir = getLocaleTextDirection(locale);
@@ -27,7 +30,12 @@ export const dynamicActivate = async (locale: keyof typeof APP_LOCALES) => {
     return;
   }
 
-  const { messages } = await import(`../../locales/generated/${locale}.ts`);
+  // Match Lingui's configured source locale when a translated catalog predates
+  // a new feature. Loading failures must still reject the activation.
+  const [{ messages }, source] = await Promise.all([
+    loadCatalog(locale),
+    locale === SOURCE_LOCALE ? undefined : loadCatalog(SOURCE_LOCALE),
+  ]);
 
   if (latestRequestedLocale !== locale) {
     return;
@@ -38,7 +46,7 @@ export const dynamicActivate = async (locale: keyof typeof APP_LOCALES) => {
     return;
   }
 
-  i18n.load(locale, messages);
+  i18n.load(locale, source ? { ...source.messages, ...messages } : messages);
   i18n.activate(locale);
   applyDocumentLocale(locale);
 };

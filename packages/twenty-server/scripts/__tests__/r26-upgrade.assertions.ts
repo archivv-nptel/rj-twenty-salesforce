@@ -1,3 +1,4 @@
+import { IndexR26AccountsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234072-index-r26-accounts';
 import { strict as assert } from 'node:assert';
 import { type DataSource } from 'typeorm';
 import { ReserveR26ClaimsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234070-reserve-r26-claims';
@@ -54,6 +55,7 @@ export async function verifyR26Upgrade(
   for (const Step of [
     GuardR26HierarchiesFastInstanceCommand,
     ReserveR26ClaimsFastInstanceCommand,
+    IndexR26AccountsFastInstanceCommand,
   ]) {
     const step = new Step();
     await owner.transaction(async (manager) => {

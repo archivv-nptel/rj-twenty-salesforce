@@ -124,9 +124,14 @@ jobs:
         run: |
           ./node_modules/.bin/tsc --noEmit -p packages/twenty-server/tsconfig.r26-prod.json
 
-      - name: Validate PG16 migrations, isolation, Nest HTTP and server tests
+      - name: Install Chromium for the live and bundled browser suites
+        working-directory: packages/twenty-e2e-testing
+        run: yarn playwright install --with-deps chromium --only-shell
+
+      - name: Validate PG16 migrations, isolation, Nest HTTP, live browser and server tests
         working-directory: packages/twenty-server
         env:
+          R26_LIVE_BROWSER: '1'
           R26_TEST_DATABASE_URL: postgres://postgres:r26-ci-test@127.0.0.1:5432/postgres
         run: |
           node -r ts-node/register/transpile-only -r tsconfig-paths/register scripts/verify-r26-postgres.ts --jest \
@@ -146,5 +151,4 @@ jobs:
       - name: Verify production React bundle and browser routes
         working-directory: packages/twenty-e2e-testing
         run: |
-          yarn playwright install --with-deps chromium --only-shell
           node scripts/verify-r26-browser.mjs
