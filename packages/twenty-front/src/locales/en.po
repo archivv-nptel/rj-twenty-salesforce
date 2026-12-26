@@ -36685,3 +36685,1588 @@ msgstr "Zoom in"
 #: src/modules/settings/data-model/graph-overview/components/SettingsDataModelOverview.tsx
 msgid "Zoom out"
 msgstr "Zoom out"
+
+#. js-lingui-id: jSCgAS
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "(alias:"
+msgstr "(alias:"
+
+#. js-lingui-id: 2/q1La
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "(empty stream snapshot)"
+msgstr "(empty stream snapshot)"
+
+#. js-lingui-id: y31DUT
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid ") — HTTP"
+msgstr ") — HTTP"
+
+#. js-lingui-id: aZfRm2
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "[SES-2] Degraded Mode Active for {activeFeature}: fallback execution path is engaged. Non-critical writes and async syncs may be queued."
+msgstr "[SES-2] Degraded Mode Active for {activeFeature}: fallback execution path is engaged. Non-critical writes and async syncs may be queued."
+
+#. js-lingui-id: 7+M2HU
+#. placeholder {0}: checkpointEvents.length
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "{0} events"
+msgstr "{0} events"
+
+#. js-lingui-id: 9q17ZR
+#. placeholder {0}: field.label
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "{0} is required."
+msgstr "{0} is required."
+
+#. js-lingui-id: 6laL7t
+#. placeholder {0}: field.label
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "{0} must be a valid number."
+msgstr "{0} must be a valid number."
+
+#. js-lingui-id: XKhjbY
+#. placeholder {0}: field.label
+#. placeholder {1}: field.min
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "{0} must be at least {1}."
+msgstr "{0} must be at least {1}."
+
+#. js-lingui-id: ttZS9a
+#. placeholder {0}: field.label
+#. placeholder {1}: field.max
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "{0} must be at most {1}."
+msgstr "{0} must be at most {1}."
+
+#. js-lingui-id: u3OdV8
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "| SHA-256:"
+msgstr "| SHA-256:"
+
+#. js-lingui-id: vn4GEz
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "| Status:"
+msgstr "| Status:"
+
+#. js-lingui-id: EY3mlD
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "| Version:"
+msgstr "| Version:"
+
+#. js-lingui-id: IrB30z
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "1 event"
+msgstr "1 event"
+
+#. js-lingui-id: xlF9Aa
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "409 Conflict:"
+msgstr "409 Conflict:"
+
+#. js-lingui-id: SCko4R
+#: src/modules/r26-prod/components/R26Batch1ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Account Research"
+msgstr "Account Research"
+
+#. js-lingui-id: KqcsiA
+#: src/modules/r26-prod/components/R26Batch8ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Active-Active Multi-Region Geo-Replication"
+msgstr "Active-Active Multi-Region Geo-Replication"
+
+#. js-lingui-id: kBd8hL
+#: src/modules/r26-prod/components/R26Batch8ConsolePage.tsx
+msgid "Active-active multi-region geo-replication topology with CRDT conflict convergence, quorum failover policies, and regional RPO/RTO targets."
+msgstr "Active-active multi-region geo-replication topology with CRDT conflict convergence, quorum failover policies, and regional RPO/RTO targets."
+
+#. js-lingui-id: z8opny
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Advanced JSON"
+msgstr "Advanced JSON"
+
+#. js-lingui-id: xRACmZ
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Advanced JSON must be a JSON object."
+msgstr "Advanced JSON must be a JSON object."
+
+#. js-lingui-id: MrI5MW
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Advanced JSON must be valid JSON before switching back."
+msgstr "Advanced JSON must be valid JSON before switching back."
+
+#. js-lingui-id: F8jaof
+#: src/modules/r26-prod/components/R26Batch10ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "AI Pipeline Slippage & Waterfall Change Analyzer"
+msgstr "AI Pipeline Slippage & Waterfall Change Analyzer"
+
+#. js-lingui-id: eJS76+
+#: src/modules/r26-prod/components/R26Batch1ConsolePage.tsx
+msgid "AI revenue forecasting scenarios, pipeline weighting, and BI snapshots."
+msgstr "AI revenue forecasting scenarios, pipeline weighting, and BI snapshots."
+
+#. js-lingui-id: 08BChv
+#: src/modules/r26-prod/components/R26Batch2ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "AI Router & DLP Guardrails"
+msgstr "AI Router & DLP Guardrails"
+
+#. js-lingui-id: F3Jxzm
+#: src/modules/r26-prod/components/R26Batch10ConsolePage.tsx
+msgid "AI-assisted pipeline slippage detection and period-over-period waterfall bridge breakdown across created, expanded, slipped, and closed deals."
+msgstr "AI-assisted pipeline slippage detection and period-over-period waterfall bridge breakdown across created, expanded, slipped, and closed deals."
+
+#. js-lingui-id: DLDW13
+#: src/modules/r26-prod/components/R26Batch7ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Air-Gapped Sovereign Helm Bundle"
+msgstr "Air-Gapped Sovereign Helm Bundle"
+
+#. js-lingui-id: HMbKvu
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "ALIAS"
+msgstr "ALIAS"
+
+#. js-lingui-id: W5A0Ly
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "An unexpected error occurred."
+msgstr "An unexpected error occurred."
+
+#. js-lingui-id: kgalVo
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Applying operation on {activeFeature}..."
+msgstr "Applying operation on {activeFeature}..."
+
+#. js-lingui-id: Zo+5nr
+#: src/modules/r26-prod/components/R26Batch14ConsolePage.tsx
+msgid "Asynchronous worker harvesting public corporate filings, domain signals, and firmographic updates to enrich account records with cited provenance."
+msgstr "Asynchronous worker harvesting public corporate filings, domain signals, and firmographic updates to enrich account records with cited provenance."
+
+#. js-lingui-id: vwOCal
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Attribution, Intent Signals, A/B & Account Hierarchy"
+msgstr "Attribution, Intent Signals, A/B & Account Hierarchy"
+
+#. js-lingui-id: oZSep8
+#: src/modules/r26-prod/components/R26Batch2ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "AuthZed ReBAC Isolation"
+msgstr "AuthZed ReBAC Isolation"
+
+#. js-lingui-id: bIZmgt
+#: src/modules/r26-prod/components/R26Batch12ConsolePage.tsx
+msgid "Automated closed-won handoff chaining finalized CPQ quotes into R33 e-signature envelopes and R20 invoice generation with idempotent state checks."
+msgstr "Automated closed-won handoff chaining finalized CPQ quotes into R33 e-signature envelopes and R20 invoice generation with idempotent state checks."
+
+#. js-lingui-id: WMKlnk
+#: src/modules/r26-prod/components/R26Batch3ConsolePage.tsx
+msgid "Automated contract, load, and regression CI quality gates, latency budgets, and release verification runs."
+msgstr "Automated contract, load, and regression CI quality gates, latency budgets, and release verification runs."
+
+#. js-lingui-id: Lm7hr6
+#: src/modules/r26-prod/components/R26Batch11ConsolePage.tsx
+msgid "Automated relationship health scoring combining email reciprocity, calendar cadence, response latency, and engagement decay alerts."
+msgstr "Automated relationship health scoring combining email reciprocity, calendar cadence, response latency, and engagement decay alerts."
+
+#. js-lingui-id: ROjLh2
+#: src/modules/r26-prod/components/R26Batch1ConsolePage.tsx
+msgid "Autonomous AI account research briefings, signals, and enrichment runs."
+msgstr "Autonomous AI account research briefings, signals, and enrichment runs."
+
+#. js-lingui-id: nVmkAo
+#: src/modules/r26-prod/components/R26Batch16ConsolePage.tsx
+msgid "Autonomous AI Revenue Ops Copilot & Pipeline Hygiene Bot"
+msgstr "Autonomous AI Revenue Ops Copilot & Pipeline Hygiene Bot"
+
+#. js-lingui-id: oXHphE
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Autonomous AI Revenue-Ops Copilot (Pipeline Hygiene Bot)"
+msgstr "Autonomous AI Revenue-Ops Copilot (Pipeline Hygiene Bot)"
+
+#. js-lingui-id: MRVIHU
+#: src/modules/r26-prod/components/R26Batch7ConsolePage.tsx
+msgid "Autonomous domain agent v2 with bounded tool-call budgets, evaluation feedback loops, and human-in-the-loop escalation thresholds."
+msgstr "Autonomous domain agent v2 with bounded tool-call budgets, evaluation feedback loops, and human-in-the-loop escalation thresholds."
+
+#. js-lingui-id: +zAcIE
+#: src/modules/r26-prod/components/R26Batch16ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Autonomous Natural-Language AI Execution"
+msgstr "Autonomous Natural-Language AI Execution"
+
+#. js-lingui-id: xcbwWj
+#: src/modules/r26-prod/components/R26Batch14ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Autonomous Web/Filing Account Enrichment Worker"
+msgstr "Autonomous Web/Filing Account Enrichment Worker"
+
+#. js-lingui-id: yHeYDd
+#. placeholder {0}: batch.batchNumber
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Batch {0}"
+msgstr "Batch {0}"
+
+#. js-lingui-id: HGqMGy
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Batches"
+msgstr "Batches"
+
+#. js-lingui-id: 9tgMFC
+#: src/modules/r26-prod/components/R26Batch14ConsolePage.tsx
+msgid "Bi-directional sync pipeline connecting Snowflake, BigQuery, and ClickHouse marts with CRM objects using cursor checkpoints and schema-drift guards."
+msgstr "Bi-directional sync pipeline connecting Snowflake, BigQuery, and ClickHouse marts with CRM objects using cursor checkpoints and schema-drift guards."
+
+#. js-lingui-id: YfVofm
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Bi-Temporal Record History & Point-in-Time Pipeline Replay"
+msgstr "Bi-Temporal Record History & Point-in-Time Pipeline Replay"
+
+#. js-lingui-id: bCqAk+
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+msgid "Bi-temporal record versioning tracking valid time and transaction time for deterministic point-in-time pipeline replay."
+msgstr "Bi-temporal record versioning tracking valid time and transaction time for deterministic point-in-time pipeline replay."
+
+#. js-lingui-id: O27CyU
+#: src/modules/r26-prod/components/R26Batch14ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Bidirectional Warehouse Reverse-ETL (Snowflake/BQ/CH)"
+msgstr "Bidirectional Warehouse Reverse-ETL (Snowflake/BQ/CH)"
+
+#. js-lingui-id: uo+RS2
+#: src/modules/r26-prod/components/R26Batch6ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Branded Email Edge & Reply Pipe"
+msgstr "Branded Email Edge & Reply Pipe"
+
+#. js-lingui-id: R7PdlT
+#: src/modules/r26-prod/components/R26Batch11ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Buyer Committee Org Chart & Champion Risk Detector"
+msgstr "Buyer Committee Org Chart & Champion Risk Detector"
+
+#. js-lingui-id: rNIMaB
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Buyer Committee, Deal Rooms, Intel & CPQ"
+msgstr "Buyer Committee, Deal Rooms, Intel & CPQ"
+
+#. js-lingui-id: jkm2mW
+#. placeholder {0}: sseSnapshot.fetchedAt
+#. placeholder {1}: sseSnapshot.events.length
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Captured at {0} ({1} event frames)"
+msgstr "Captured at {0} ({1} event frames)"
+
+#. js-lingui-id: zVTYpM
+#. placeholder {0}: sseSnapshot.fetchedAt
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Captured at {0} (1 event frame)"
+msgstr "Captured at {0} (1 event frame)"
+
+#. js-lingui-id: c5sQ3V
+#: src/modules/r26-prod/components/R26Batch14ConsolePage.tsx
+msgid "Channel partner portal managing deal registrations, conflict checks, tier-based margin protection, and approval SLAs across reseller ecosystems."
+msgstr "Channel partner portal managing deal registrations, conflict checks, tier-based margin protection, and approval SLAs across reseller ecosystems."
+
+#. js-lingui-id: lWny5+
+#. placeholder {0}: response.status
+#. placeholder {1}: rawText ? `: ${rawText}` : ''
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Checkpoint stream failed with HTTP {0}{1}"
+msgstr "Checkpoint stream failed with HTTP {0}{1}"
+
+#. js-lingui-id: qZUiPr
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Checkpoint stream failed."
+msgstr "Checkpoint stream failed."
+
+#. js-lingui-id: hNridw
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Click “Stream Checkpoints” to inspect live SSE events."
+msgstr "Click “Stream Checkpoints” to inspect live SSE events."
+
+#. js-lingui-id: ntz1Zg
+#: src/modules/r26-prod/components/R26Batch3ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "CloudEvents Workflow Bridge"
+msgstr "CloudEvents Workflow Bridge"
+
+#. js-lingui-id: 0lFa+L
+#: src/modules/r26-prod/components/R26Batch11ConsolePage.tsx
+msgid "Collaborative mutual action plan milestones with external buyer visibility, task ownership, target close sequencing, and deal room document tracking."
+msgstr "Collaborative mutual action plan milestones with external buyer visibility, task ownership, target close sequencing, and deal room document tracking."
+
+#. js-lingui-id: kALEtX
+#: src/modules/r26-prod/components/R26Batch11ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Competitive Win/Loss & Objection Intelligence Miner"
+msgstr "Competitive Win/Loss & Objection Intelligence Miner"
+
+#. js-lingui-id: 6ZK18A
+#: src/modules/r26-prod/components/R26Batch7ConsolePage.tsx
+msgid "Complete internationalization, right-to-left layout packs, and regional data-residency compliance controls for global workspaces."
+msgstr "Complete internationalization, right-to-left layout packs, and regional data-residency compliance controls for global workspaces."
+
+#. js-lingui-id: 6x3rnn
+#: src/modules/r26-prod/components/R26Batch16ConsolePage.tsx
+msgid "Continuous RevOps copilot detecting stale deals, missing next steps, duplicate accounts, and forecast slippage with human-reviewed remediation plans."
+msgstr "Continuous RevOps copilot detecting stale deals, missing next steps, duplicate accounts, and forecast slippage with human-reviewed remediation plans."
+
+#. js-lingui-id: Hq+gjW
+#: src/modules/r26-prod/components/R26Batch3ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Contract & Load CI Suite"
+msgstr "Contract & Load CI Suite"
+
+#. js-lingui-id: LsmM8G
+#: src/modules/r26-prod/components/R26Batch13ConsolePage.tsx
+msgid "Controlled experimentation engine splitting R16 outbound sequences and pricing offers across variants with reply-rate, conversion, and statistical lift tracking."
+msgstr "Controlled experimentation engine splitting R16 outbound sequences and pricing offers across variants with reply-rate, conversion, and statistical lift tracking."
+
+#. js-lingui-id: CS2cwr
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Core Revenue, Access & AI Research"
+msgstr "Core Revenue, Access & AI Research"
+
+#. js-lingui-id: MoGxv9
+#: src/modules/r26-prod/components/R26Batch5ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "CRDT Multiplayer Co-Editing"
+msgstr "CRDT Multiplayer Co-Editing"
+
+#. js-lingui-id: Px2dhN
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Create {featureKey} Record"
+msgstr "Create {featureKey} Record"
+
+#. js-lingui-id: Fnt/Jx
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Create payload must be a JSON object."
+msgstr "Create payload must be a JSON object."
+
+#. js-lingui-id: 8GLUwZ
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Create payload must be valid JSON."
+msgstr "Create payload must be valid JSON."
+
+#. js-lingui-id: F65zO7
+#. placeholder {0}: created.id
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Created record {0}"
+msgstr "Created record {0}"
+
+#. js-lingui-id: mkt+kb
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Creates:"
+msgstr "Creates:"
+
+#. js-lingui-id: 578iSM
+#: src/modules/r26-prod/components/R26Batch13ConsolePage.tsx
+msgid "Cross-channel revenue attribution ledger reconciling R12 social campaigns, R05 web sessions, and R07 pipeline events with time-decay and W-shaped weighting."
+msgstr "Cross-channel revenue attribution ledger reconciling R12 social campaigns, R05 web sessions, and R07 pipeline events with time-decay and W-shaped weighting."
+
+#. js-lingui-id: iqTFSV
+#: src/modules/r26-prod/components/R26Batch8ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Cross-Org Federated Sharing & Data Marketplace"
+msgstr "Cross-Org Federated Sharing & Data Marketplace"
+
+#. js-lingui-id: VYeSRS
+#: src/modules/r26-prod/components/R26Batch8ConsolePage.tsx
+msgid "Cross-organization federated data sharing agreements with scoped attribute policies, revocable grants, and marketplace listing controls."
+msgstr "Cross-organization federated data sharing agreements with scoped attribute policies, revocable grants, and marketplace listing controls."
+
+#. js-lingui-id: NiRPzJ
+#: src/modules/r26-prod/components/R26Batch14ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Customer-Success Renewal Playbooks & Health Timeline"
+msgstr "Customer-Success Renewal Playbooks & Health Timeline"
+
+#. js-lingui-id: 2182QI
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Deal Desk, Quote-to-Cash & Speed-to-Lead"
+msgstr "Deal Desk, Quote-to-Cash & Speed-to-Lead"
+
+#. js-lingui-id: BACuxl
+#: src/modules/r26-prod/components/R26Batch1ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Deal-to-Cash"
+msgstr "Deal-to-Cash"
+
+#. js-lingui-id: C6dzxq
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+msgid "Declarative visual formula field expressions compiled and evaluated via an acyclic dependency DAG with cycle detection."
+msgstr "Declarative visual formula field expressions compiled and evaluated via an acyclic dependency DAG with cycle detection."
+
+#. js-lingui-id: wfynPr
+#: src/modules/r26-prod/components/R26Batch8ConsolePage.tsx
+msgid "Dedicated standalone web application runtime profile covering bundle manifests, edge routing, CSP policy, and session hydration."
+msgstr "Dedicated standalone web application runtime profile covering bundle manifests, edge routing, CSP policy, and session hydration."
+
+#. js-lingui-id: iww5NI
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Degraded mode disabled for {activeFeature}"
+msgstr "Degraded mode disabled for {activeFeature}"
+
+#. js-lingui-id: VN4N+z
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Degraded mode enabled for {activeFeature}"
+msgstr "Degraded mode enabled for {activeFeature}"
+
+#. js-lingui-id: bulQQ5
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Degraded mode is active for {featureKey}. Fallback execution path is engaged and non-critical writes may be queued."
+msgstr "Degraded mode is active for {featureKey}. Fallback execution path is engaged and non-critical writes may be queued."
+
+#. js-lingui-id: 5KGbde
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Deleted record {recordId}"
+msgstr "Deleted record {recordId}"
+
+#. js-lingui-id: Lse0sZ
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Deletes:"
+msgstr "Deletes:"
+
+#. js-lingui-id: f+/WTb
+#: src/modules/r26-prod/components/R26Batch5ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Deterministic PDF Reports"
+msgstr "Deterministic PDF Reports"
+
+#. js-lingui-id: YVDN9j
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Disable Degraded Mode"
+msgstr "Disable Degraded Mode"
+
+#. js-lingui-id: 3R1CFt
+#: src/modules/r26-prod/components/R26Batch15ConsolePage.tsx
+msgid "Dual-write shadow migrator importing Salesforce and HubSpot objects, custom fields, and history with parity checksums and instant cutover rollback."
+msgstr "Dual-write shadow migrator importing Salesforce and HubSpot objects, custom fields, and history with parity checksums and instant cutover rollback."
+
+#. js-lingui-id: YQSE3R
+#: src/modules/r26-prod/components/R26Batch10ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Dynamic Territory Assignment & Quota Attainment Ledger"
+msgstr "Dynamic Territory Assignment & Quota Attainment Ledger"
+
+#. js-lingui-id: 9FqfL/
+#: src/modules/r26-prod/components/R26Batch5ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Edge Caching & Latency"
+msgstr "Edge Caching & Latency"
+
+#. js-lingui-id: bE7w3w
+#: src/modules/r26-prod/components/R26Batch5ConsolePage.tsx
+msgid "Edge CDN cache policies, stale-while-revalidate windows, streaming compression, and p99 latency optimization targets."
+msgstr "Edge CDN cache policies, stale-while-revalidate windows, streaming compression, and p99 latency optimization targets."
+
+#. js-lingui-id: T+z+3V
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Edge Latency, CRDT, BI & Rollouts"
+msgstr "Edge Latency, CRDT, BI & Rollouts"
+
+#. js-lingui-id: 6VUxds
+#. placeholder {0}: record.id
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Edit payload JSON for {0}"
+msgstr "Edit payload JSON for {0}"
+
+#. js-lingui-id: CSAW5g
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Edit payload must be a JSON object."
+msgstr "Edit payload must be a JSON object."
+
+#. js-lingui-id: OK58H/
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Edit payload must be valid JSON."
+msgstr "Edit payload must be valid JSON."
+
+#. js-lingui-id: zSMQ/p
+#: src/modules/r26-prod/components/R26Batch1ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Email Edge Sync"
+msgstr "Email Edge Sync"
+
+#. js-lingui-id: wbUf1B
+#: src/modules/r26-prod/components/R26Batch5ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Embedded Analytics Dashboards"
+msgstr "Embedded Analytics Dashboards"
+
+#. js-lingui-id: uyubsP
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Enable Degraded Mode"
+msgstr "Enable Degraded Mode"
+
+#. js-lingui-id: 6TkfAZ
+#: src/modules/r26-prod/components/R26Batch8ConsolePage.tsx
+msgid "End-to-end R26 final platform integration manifest aggregating cross-batch health checks, contract verification, and GA readiness gates."
+msgstr "End-to-end R26 final platform integration manifest aggregating cross-batch health checks, contract verification, and GA readiness gates."
+
+#. js-lingui-id: /V/Y3R
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Enterprise Identity, Graph RAG & Multimodal AI"
+msgstr "Enterprise Identity, Graph RAG & Multimodal AI"
+
+#. js-lingui-id: TEiavH
+#: src/modules/r26-prod/components/R26Batch6ConsolePage.tsx
+msgid "Enterprise SAML/OIDC single sign-on, SCIM 2.0 directory provisioning, and tamper-evident immutable audit log retention."
+msgstr "Enterprise SAML/OIDC single sign-on, SCIM 2.0 directory provisioning, and tamper-evident immutable audit log retention."
+
+#. js-lingui-id: mX3o4p
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Error: "
+msgstr "Error: "
+
+#. js-lingui-id: i7A/qO
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Expected Version (Optimistic Lock)"
+msgstr "Expected Version (Optimistic Lock)"
+
+#. js-lingui-id: iyREdl
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "expectedVersion must be a non-negative integer."
+msgstr "expectedVersion must be a non-negative integer."
+
+#. js-lingui-id: OJ2q13
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Extensibility, Formulas, History & Sandboxes"
+msgstr "Extensibility, Formulas, History & Sandboxes"
+
+#. js-lingui-id: LUWQWR
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Feature does not belong to this batch"
+msgstr "Feature does not belong to this batch"
+
+#. js-lingui-id: lQfdD0
+#: src/modules/r26-prod/components/R26Batch5ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Feature Flags & Rollout SDK"
+msgstr "Feature Flags & Rollout SDK"
+
+#. js-lingui-id: sbhSkY
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Feature Range"
+msgstr "Feature Range"
+
+#. js-lingui-id: aDk70s
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Filter by feature code (e.g. R26-F55), feature name, or batch title..."
+msgstr "Filter by feature code (e.g. R26-F55), feature name, or batch title..."
+
+#. js-lingui-id: KwybLi
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Filter by status"
+msgstr "Filter by status"
+
+#. js-lingui-id: fWRysm
+#: src/modules/r26-prod/components/R26Batch8ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Final Platform Integration"
+msgstr "Final Platform Integration"
+
+#. js-lingui-id: pzAx00
+#: src/modules/r26-prod/components/R26Batch4ConsolePage.tsx
+msgid "Frozen v1.0 OpenAPI/gRPC contract versions, typed client SDK grants, and deprecation compatibility policies."
+msgstr "Frozen v1.0 OpenAPI/gRPC contract versions, typed client SDK grants, and deprecation compatibility policies."
+
+#. js-lingui-id: OqM/Jc
+#: src/modules/r26-prod/components/R26Batch7ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Full i18n, RTL & Regional Compliance"
+msgstr "Full i18n, RTL & Regional Compliance"
+
+#. js-lingui-id: MfyFcU
+#: src/modules/r26-prod/components/R26Batch13ConsolePage.tsx
+msgid "Global parent-child corporate family roll-up combining contracted ARR, subsidiary ownership links, and product-line whitespace expansion opportunities."
+msgstr "Global parent-child corporate family roll-up combining contracted ARR, subsidiary ownership links, and product-line whitespace expansion opportunities."
+
+#. js-lingui-id: oKrIkA
+#: src/modules/r26-prod/components/R26Batch15ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Granular R22 ReBAC Row, Field & Territory Security"
+msgstr "Granular R22 ReBAC Row, Field & Territory Security"
+
+#. js-lingui-id: aQQxyH
+#: src/modules/r26-prod/components/R26Batch15ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "GraphQL + SQL-Over-API Read Replica for RevOps & R37"
+msgstr "GraphQL + SQL-Over-API Read Replica for RevOps & R37"
+
+#. js-lingui-id: rwbUvP
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Hierarchical Rollup Forecasting"
+msgstr "Hierarchical Rollup Forecasting"
+
+#. js-lingui-id: VFPmo1
+#: src/modules/r26-prod/components/R26Batch16ConsolePage.tsx
+msgid "High-Scale Partitioned Postgres & 10M-Record Indexing"
+msgstr "High-Scale Partitioned Postgres & 10M-Record Indexing"
+
+#. js-lingui-id: GOXT1g
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "High-Scale Partitioned Postgres & 10M+ Record Indexing"
+msgstr "High-Scale Partitioned Postgres & 10M+ Record Indexing"
+
+#. js-lingui-id: XOR+/t
+#. placeholder {0}: errorBanner.status
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "HTTP {0}: "
+msgstr "HTTP {0}: "
+
+#. js-lingui-id: Moa0UL
+#: src/modules/r26-prod/components/R26Batch2ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Hybrid CRM Search"
+msgstr "Hybrid CRM Search"
+
+#. js-lingui-id: sDer92
+#: src/modules/r26-prod/components/R26Batch3ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Hybrid Search Adapter"
+msgstr "Hybrid Search Adapter"
+
+#. js-lingui-id: 7fIUBE
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "ID:"
+msgstr "ID:"
+
+#. js-lingui-id: TN3+jN
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Idempotency-Key"
+msgstr "Idempotency-Key"
+
+#. js-lingui-id: mZgoUq
+#: src/modules/r26-prod/api/r26Client.ts
+msgid "Idempotency-Key is required for POST requests"
+msgstr "Idempotency-Key is required for POST requests"
+
+#. js-lingui-id: QLQsUU
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Idempotency-Key is required."
+msgstr "Idempotency-Key is required."
+
+#. js-lingui-id: BmU+MZ
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Implemented Batches"
+msgstr "Implemented Batches"
+
+#. js-lingui-id: WQ/z9+
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Inspect SSE Snapshot"
+msgstr "Inspect SSE Snapshot"
+
+#. js-lingui-id: NDlNyk
+#: src/modules/r26-prod/components/R26Batch11ConsolePage.tsx
+msgid "Interactive buyer committee org chart mapping economic buyers, champions, blockers, and automated single-threading or departure risk alerts."
+msgstr "Interactive buyer committee org chart mapping economic buyers, champions, blockers, and automated single-threading or departure risk alerts."
+
+#. js-lingui-id: 9Ssp8q
+#: src/modules/r26-prod/components/R26Batch12ConsolePage.tsx
+msgid "Interactive consumption modeling across volume tiers, overage curves, committed minimums, and projected ARR sensitivity bands."
+msgstr "Interactive consumption modeling across volume tiers, overage curves, committed minimums, and projected ARR sensitivity bands."
+
+#. js-lingui-id: Qp3v9b
+#: src/modules/r26-prod/components/R26Batch4ConsolePage.tsx
+msgid "Interactive workspace onboarding templates, schema auto-mapping thresholds, and dry-run import pipelines."
+msgstr "Interactive workspace onboarding templates, schema auto-mapping thresholds, and dry-run import pipelines."
+
+#. js-lingui-id: L4ym7X
+#: src/modules/r26-prod/api/r26Client.ts
+msgid "Invalid degradation response"
+msgstr "Invalid degradation response"
+
+#. js-lingui-id: EGR+63
+#: src/modules/r26-prod/api/r26Client.ts
+msgid "Invalid delete response"
+msgstr "Invalid delete response"
+
+#. js-lingui-id: R+tQVq
+#: src/modules/r26-prod/api/r26Client.ts
+#: src/modules/r26-prod/api/r26Client.ts
+msgid "Invalid list response"
+msgstr "Invalid list response"
+
+#. js-lingui-id: LlRFN+
+#: src/modules/r26-prod/api/r26Client.ts
+msgid "Invalid state record"
+msgstr "Invalid state record"
+
+#. js-lingui-id: /jWDkm
+#: src/modules/r26-prod/components/R26Batch7ConsolePage.tsx
+msgid "Isolated plugin marketplace hook runtime with WebAssembly/worker sandboxing, CPU/memory quotas, and signed manifest verification."
+msgstr "Isolated plugin marketplace hook runtime with WebAssembly/worker sandboxing, CPU/memory quotas, and signed manifest verification."
+
+#. js-lingui-id: qTurNp
+#: src/modules/r26-prod/components/R26Batch15ConsolePage.tsx
+msgid "Isolated read-replica gateway serving bounded GraphQL and parameterized SQL queries for RevOps dashboards and R37 analytics workloads."
+msgstr "Isolated read-replica gateway serving bounded GraphQL and parameterized SQL queries for RevOps dashboards and R37 analytics workloads."
+
+#. js-lingui-id: hho+yt
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+msgid "Isolated sandbox environments with blue-green schema migration plans, automated drift verification, and zero-downtime promotion."
+msgstr "Isolated sandbox environments with blue-green schema migration plans, automated drift verification, and zero-downtime promotion."
+
+#. js-lingui-id: SXevWq
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "JSON Payload"
+msgstr "JSON Payload"
+
+#. js-lingui-id: 3koe3Z
+#: src/modules/r26-prod/components/R26Batch6ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "LightRAG Multi-Hop Context"
+msgstr "LightRAG Multi-Hop Context"
+
+#. js-lingui-id: xM7jKk
+#: src/modules/r26-prod/components/R26Batch13ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Live R21 Support-Health & Churn-Risk Account Sidebar"
+msgstr "Live R21 Support-Health & Churn-Risk Account Sidebar"
+
+#. js-lingui-id: WxcTrZ
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Live Records"
+msgstr "Live Records"
+
+#. js-lingui-id: PPfvYZ
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Live Records ("
+msgstr "Live Records ("
+
+#. js-lingui-id: 61tUiX
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Live SSE Checkpoint Log"
+msgstr "Live SSE Checkpoint Log"
+
+#. js-lingui-id: +C56Gj
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Loading {activeFeature} records..."
+msgstr "Loading {activeFeature} records..."
+
+#. js-lingui-id: hlAAzo
+#: src/modules/r26-prod/api/r26Client.ts
+msgid "Malformed record returned by server"
+msgstr "Malformed record returned by server"
+
+#. js-lingui-id: fz+xaG
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Migration, ReBAC Security, MCP Server, Read Replica & Sovereignty"
+msgstr "Migration, ReBAC Security, MCP Server, Read Replica & Sovereignty"
+
+#. js-lingui-id: ZtO9On
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Mobile Offline Companion, 10M+ Postgres, AI RevOps, Open-Weight Models & NL Execution"
+msgstr "Mobile Offline Companion, 10M+ Postgres, AI RevOps, Open-Weight Models & NL Execution"
+
+#. js-lingui-id: DV2gTl
+#: src/modules/r26-prod/components/R26Batch16ConsolePage.tsx
+msgid "Mobile Offline-First Field Sales Companion & Voice Log"
+msgstr "Mobile Offline-First Field Sales Companion & Voice Log"
+
+#. js-lingui-id: rmz/CM
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Mobile Offline-First Field-Sales Companion & Voice Log"
+msgstr "Mobile Offline-First Field-Sales Companion & Voice Log"
+
+#. js-lingui-id: M09frJ
+#: src/modules/r26-prod/components/R26Batch10ConsolePage.tsx
+msgid "Multi-currency foreign exchange normalization engine with multi-owner revenue split credit attribution and basis-point rounding checks."
+msgstr "Multi-currency foreign exchange normalization engine with multi-owner revenue split credit attribution and basis-point rounding checks."
+
+#. js-lingui-id: FVgp25
+#: src/modules/r26-prod/components/R26Batch10ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Multi-Currency FX Normalization & Split Credit Attribution"
+msgstr "Multi-Currency FX Normalization & Split Credit Attribution"
+
+#. js-lingui-id: szSgHB
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Multi-Region, Federation & Standalone Clients"
+msgstr "Multi-Region, Federation & Standalone Clients"
+
+#. js-lingui-id: 3hesIY
+#: src/modules/r26-prod/components/R26Batch12ConsolePage.tsx
+msgid "Multi-Stage Discount & Deal Desk Approval Gate"
+msgstr "Multi-Stage Discount & Deal Desk Approval Gate"
+
+#. js-lingui-id: +oJHOz
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Multi-Stage Discount & Deal-Desk Approval Gate"
+msgstr "Multi-Stage Discount & Deal-Desk Approval Gate"
+
+#. js-lingui-id: HBPdiJ
+#: src/modules/r26-prod/components/R26Batch12ConsolePage.tsx
+msgid "Multi-step outbound cadence orchestration dispatching personalized emails through R25 Email Edge with reply-stop rules and throttling safeguards."
+msgstr "Multi-step outbound cadence orchestration dispatching personalized emails through R25 Email Edge with reply-stop rules and throttling safeguards."
+
+#. js-lingui-id: SmNQx5
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+msgid "Multi-tier organizational rollup forecasting aggregating rep commits, manager overrides, and quota attainment across periods."
+msgstr "Multi-tier organizational rollup forecasting aggregating rep commits, manager overrides, and quota attainment across periods."
+
+#. js-lingui-id: eNcTIc
+#: src/modules/r26-prod/components/R26Batch13ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Multi-Touch Attribution Ledger (R12 Social + R05 Web + R07)"
+msgstr "Multi-Touch Attribution Ledger (R12 Social + R05 Web + R07)"
+
+#. js-lingui-id: w/QH0V
+#: src/modules/r26-prod/components/R26Batch10ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Multi-Year Renewal, Expansion & Contraction Cohort Engine"
+msgstr "Multi-Year Renewal, Expansion & Contraction Cohort Engine"
+
+#. js-lingui-id: fMADFc
+#: src/modules/r26-prod/components/R26Batch10ConsolePage.tsx
+msgid "Multi-year subscription cohort engine calculating gross retention, net dollar retention, expansion, and contraction trajectories."
+msgstr "Multi-year subscription cohort engine calculating gross retention, net dollar retention, expansion, and contraction trajectories."
+
+#. js-lingui-id: e+m90c
+#: src/modules/r26-prod/components/R26Batch6ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Multilingual TTS & Voice Commands"
+msgstr "Multilingual TTS & Voice Commands"
+
+#. js-lingui-id: //BS5I
+#: src/modules/r26-prod/components/R26Batch11ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Mutual Action Plan & Shared Digital Deal Room"
+msgstr "Mutual Action Plan & Shared Digital Deal Room"
+
+#. js-lingui-id: M8er/5
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Name:"
+msgstr "Name:"
+
+#. js-lingui-id: hyrgu5
+#: src/modules/r26-prod/components/R26Batch11ConsolePage.tsx
+msgid "Native configure-price-quote builder with product catalog bundles, tiered volume discounting, approval guardrails, and PDF quote versioning."
+msgstr "Native configure-price-quote builder with product catalog bundles, tiered volume discounting, approval guardrails, and PDF quote versioning."
+
+#. js-lingui-id: XcQ0Am
+#: src/modules/r26-prod/components/R26Batch11ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Native CPQ Quote Builder & Product Catalog Pricer"
+msgstr "Native CPQ Quote Builder & Product Catalog Pricer"
+
+#. js-lingui-id: vbJFtA
+#: src/modules/r26-prod/components/R26Batch12ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Native Multi-Step Sales Sequences via R25 Email Edge"
+msgstr "Native Multi-Step Sales Sequences via R25 Email Edge"
+
+#. js-lingui-id: M6M/57
+#: src/modules/r26-prod/components/R26Batch6ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Neural OCR & Attachment Ingestion"
+msgstr "Neural OCR & Attachment Ingestion"
+
+#. js-lingui-id: ACy/7e
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "No checkpoint stream endpoint is configured."
+msgstr "No checkpoint stream endpoint is configured."
+
+#. js-lingui-id: RqjMui
+#. placeholder {0}: query.trim()
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "No R26 batches or features matched “{0}”."
+msgstr "No R26 batches or features matched “{0}”."
+
+#. js-lingui-id: KQA1+8
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "No records found for {featureKey}. Use the Create form to insert a new record."
+msgstr "No records found for {featureKey}. Use the Create form to insert a new record."
+
+#. js-lingui-id: ue4MEi
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "No records match the current search or status filter."
+msgstr "No records match the current search or status filter."
+
+#. js-lingui-id: KZQNFN
+#: src/modules/r26-prod/components/R26Batch7ConsolePage.tsx
+msgid "Offline sovereign Docker and Helm deployment bundle with SBOM attestation, local OCI registry mirroring, and FIPS TLS profiles."
+msgstr "Offline sovereign Docker and Helm deployment bundle with SBOM attestation, local OCI registry mirroring, and FIPS TLS profiles."
+
+#. js-lingui-id: o9aAJp
+#: src/modules/r26-prod/components/R26Batch7ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Offline-First PWA & Push Alerts"
+msgstr "Offline-First PWA & Push Alerts"
+
+#. js-lingui-id: EWyfJP
+#: src/modules/r26-prod/components/R26Batch7ConsolePage.tsx
+msgid "Offline-first responsive progressive web app sync queue, conflict resolution strategy, and Web Push notification channels."
+msgstr "Offline-first responsive progressive web app sync queue, conflict resolution strategy, and Web Push notification channels."
+
+#. js-lingui-id: sVK7gp
+#: src/modules/r26-prod/components/R26Batch16ConsolePage.tsx
+msgid "Offline-resilient mobile companion syncing field check-ins, CRDT draft updates, and encrypted voice-to-CRM call logs when connectivity returns."
+msgstr "Offline-resilient mobile companion syncing field check-ins, CRDT draft updates, and encrypted voice-to-CRM call logs when connectivity returns."
+
+#. js-lingui-id: rhMYTQ
+#: src/modules/r26-prod/components/R26Batch12ConsolePage.tsx
+msgid "One-Click Quote -> R33 E-Sign -> R20 Invoice Pipeline"
+msgstr "One-Click Quote -> R33 E-Sign -> R20 Invoice Pipeline"
+
+#. js-lingui-id: NDkvz0
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "One-Click Quote → R33 E-Sign → R20 Invoice Pipeline"
+msgstr "One-Click Quote → R33 E-Sign → R20 Invoice Pipeline"
+
+#. js-lingui-id: ijjq3A
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Open a batch or select a feature. Availability depends on the modules installed in this workspace."
+msgstr "Open a batch or select a feature. Availability depends on the modules installed in this workspace."
+
+#. js-lingui-id: yhgFMK
+#. placeholder {0}: batch.batchNumber
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Open Batch {0} Console"
+msgstr "Open Batch {0} Console"
+
+#. js-lingui-id: zAoIB1
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Open-Weight AI Model Research (Deal Risk, Enrichment & Forecasting)"
+msgstr "Open-Weight AI Model Research (Deal Risk, Enrichment & Forecasting)"
+
+#. js-lingui-id: i87KsS
+#: src/modules/r26-prod/components/R26Batch16ConsolePage.tsx
+msgid "Open-Weight AI Model Research, Deal-Risk Enrichment & Forecasting"
+msgstr "Open-Weight AI Model Research, Deal-Risk Enrichment & Forecasting"
+
+#. js-lingui-id: 8hVc/g
+#: src/modules/r26-prod/components/R26Batch4ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "OpenAPI & gRPC Typed SDKs"
+msgstr "OpenAPI & gRPC Typed SDKs"
+
+#. js-lingui-id: xV1A7L
+#: src/modules/r26-prod/components/R26Batch13ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Parent-Child Global Account Hierarchy & Whitespace Matrix"
+msgstr "Parent-Child Global Account Hierarchy & Whitespace Matrix"
+
+#. js-lingui-id: QFbCTU
+#: src/modules/r26-prod/components/R26Batch16ConsolePage.tsx
+msgid "Partition manager and composite BRIN/GIN index orchestrator sustaining sub-50ms CRM queries across 10M+ multi-tenant records."
+msgstr "Partition manager and composite BRIN/GIN index orchestrator sustaining sub-50ms CRM queries across 10M+ multi-tenant records."
+
+#. js-lingui-id: OzyD6M
+#: src/modules/r26-prod/components/R26Batch14ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Partner & Channel PRM Deal-Registration Portal"
+msgstr "Partner & Channel PRM Deal-Registration Portal"
+
+#. js-lingui-id: RjIFK5
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Please reload the latest version before retrying your update."
+msgstr "Please reload the latest version before retrying your update."
+
+#. js-lingui-id: o2Z0Eg
+#: src/modules/r26-prod/components/R26Batch16ConsolePage.tsx
+msgid "Policy-guarded natural-language command planner translating revops intent into audited, reversible multi-step CRM executions."
+msgstr "Policy-guarded natural-language command planner translating revops intent into audited, reversible multi-step CRM executions."
+
+#. js-lingui-id: q4oNj8
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+msgid "Polymorphic custom object schema definitions supporting multi-target relations and incremental computed rollup aggregations."
+msgstr "Polymorphic custom object schema definitions supporting multi-target relations and incremental computed rollup aggregations."
+
+#. js-lingui-id: VlOrko
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Polymorphic Custom Objects & Computed Rollup Fields"
+msgstr "Polymorphic Custom Objects & Computed Rollup Fields"
+
+#. js-lingui-id: 5quXTr
+#: src/modules/r26-prod/components/R26Batch4ConsolePage.tsx
+msgid "PostgreSQL range partitioning schedules, cold object-store tiering buckets, and point-in-time recovery policies."
+msgstr "PostgreSQL range partitioning schedules, cold object-store tiering buckets, and point-in-time recovery policies."
+
+#. js-lingui-id: PagE4f
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "PRIMARY"
+msgstr "PRIMARY"
+
+#. js-lingui-id: TQEtZe
+#: src/modules/r26-prod/components/R26Batch13ConsolePage.tsx
+msgid "Prioritized account intent feed aggregating pricing-page spikes, executive hiring signals, and integration docs visits into actionable outreach triggers."
+msgstr "Prioritized account intent feed aggregating pricing-page spikes, executive hiring signals, and integration docs visits into actionable outreach triggers."
+
+#. js-lingui-id: 58ugbY
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "PRM Portal, CS Renewals, Dedupe, Reverse-ETL & Enrichment"
+msgstr "PRM Portal, CS Renewals, Dedupe, Reverse-ETL & Enrichment"
+
+#. js-lingui-id: TGSeD7
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Production Features"
+msgstr "Production Features"
+
+#. js-lingui-id: x4DvuE
+#: src/modules/r26-prod/components/R26Batch15ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Production Revenue MCP Server for P3 Kestrel Agents"
+msgstr "Production Revenue MCP Server for P3 Kestrel Agents"
+
+#. js-lingui-id: 6jhBm2
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Quota Ledgers, FX, Cohorts & MEDDPICC AI"
+msgstr "Quota Ledgers, FX, Cohorts & MEDDPICC AI"
+
+#. js-lingui-id: ZQi1nm
+#: src/modules/r26-prod/components/R26Batch5ConsolePage.tsx
+msgid "R01 deterministic branded PDF report rendering, fixed layout seeds, page geometry, and audit watermark policies."
+msgstr "R01 deterministic branded PDF report rendering, fixed layout seeds, page geometry, and audit watermark policies."
+
+#. js-lingui-id: nu4LsF
+#: src/modules/r26-prod/components/R26Batch6ConsolePage.tsx
+msgid "R02 multilingual text-to-speech synthesis and R10 real-time voice command mode with locale fallbacks and wake thresholds."
+msgstr "R02 multilingual text-to-speech synthesis and R10 real-time voice command mode with locale fallbacks and wake thresholds."
+
+#. js-lingui-id: cbWBGw
+#: src/modules/r26-prod/components/R26Batch3ConsolePage.tsx
+msgid "R03 CloudEvents v1.0 durable workflow bridge subscriptions, dead-letter queues, and retry policies."
+msgstr "R03 CloudEvents v1.0 durable workflow bridge subscriptions, dead-letter queues, and retry policies."
+
+#. js-lingui-id: qzA8s8
+#: src/modules/r26-prod/components/R26Batch3ConsolePage.tsx
+msgid "R07 telemetry error capture, usage metering hooks, quota counters, and error-budget sampling policies."
+msgstr "R07 telemetry error capture, usage metering hooks, quota counters, and error-budget sampling policies."
+
+#. js-lingui-id: mniF73
+#: src/modules/r26-prod/components/R26Batch4ConsolePage.tsx
+msgid "R08 zero-knowledge end-to-end encrypted sensitive vault mode, client-held key wrapping, and blind-index policies."
+msgstr "R08 zero-knowledge end-to-end encrypted sensitive vault mode, client-held key wrapping, and blind-index policies."
+
+#. js-lingui-id: UtsFCb
+#: src/modules/r26-prod/components/R26Batch5ConsolePage.tsx
+msgid "R11 conflict-free replicated data type (CRDT) co-editing rooms, live cursor presence throttling, and snapshot compaction rules."
+msgstr "R11 conflict-free replicated data type (CRDT) co-editing rooms, live cursor presence throttling, and snapshot compaction rules."
+
+#. js-lingui-id: OFqzIZ
+#: src/modules/r26-prod/components/R26Batch5ConsolePage.tsx
+msgid "R16 controlled rollout feature flags, percentage bucketing, segment targeting, kill switches, and SDK evaluation modes."
+msgstr "R16 controlled rollout feature flags, percentage bucketing, segment targeting, kill switches, and SDK evaluation modes."
+
+#. js-lingui-id: epSj9E
+#: src/modules/r26-prod/components/R26Batch13ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "R16 Outbound Sequence & Pricing-Offer A/B Testing"
+msgstr "R16 Outbound Sequence & Pricing-Offer A/B Testing"
+
+#. js-lingui-id: 7Fl+/O
+#: src/modules/r26-prod/components/R26Batch12ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "R18 Instant Lead-to-Rep Speed-to-Lead Router"
+msgstr "R18 Instant Lead-to-Rep Speed-to-Lead Router"
+
+#. js-lingui-id: 39sYev
+#: src/modules/r26-prod/components/R26Batch1ConsolePage.tsx
+msgid "R20/R33 billing, e-signature, and invoice synchronization state."
+msgstr "R20/R33 billing, e-signature, and invoice synchronization state."
+
+#. js-lingui-id: yL+3PI
+#: src/modules/r26-prod/components/R26Batch2ConsolePage.tsx
+msgid "R22 AuthZed SpiceDB relationship-based access control tuples, tenant boundaries, and ZedToken guards."
+msgstr "R22 AuthZed SpiceDB relationship-based access control tuples, tenant boundaries, and ZedToken guards."
+
+#. js-lingui-id: CE4Z3W
+#: src/modules/r26-prod/components/R26Batch3ConsolePage.tsx
+msgid "R24 hybrid lexical + vector search adapter configurations, BM25/embedding weights, and cross-encoder reranking."
+msgstr "R24 hybrid lexical + vector search adapter configurations, BM25/embedding weights, and cross-encoder reranking."
+
+#. js-lingui-id: UAL11q
+#: src/modules/r26-prod/components/R26Batch2ConsolePage.tsx
+msgid "R24 sub-second hybrid lexical + vector CRM search indexes, queries, and reranking policies."
+msgstr "R24 sub-second hybrid lexical + vector CRM search indexes, queries, and reranking policies."
+
+#. js-lingui-id: tL9JZG
+#: src/modules/r26-prod/components/R26Batch6ConsolePage.tsx
+msgid "R25 branded outbound email edge routing, DKIM/DMARC verification, inbound reply threading, and bounce threshold policies."
+msgstr "R25 branded outbound email edge routing, DKIM/DMARC verification, inbound reply threading, and bounce threshold policies."
+
+#. js-lingui-id: iVZIVM
+#: src/modules/r26-prod/components/R26Batch1ConsolePage.tsx
+msgid "R25 omnichannel email edge synchronization checkpoints and mailboxes."
+msgstr "R25 omnichannel email edge synchronization checkpoints and mailboxes."
+
+#. js-lingui-id: oaLw2w
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "R26 Batch {batch} Features"
+msgstr "R26 Batch {batch} Features"
+
+#. js-lingui-id: iG2le3
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "R26 Batch {batch} Production CRUD Console"
+msgstr "R26 Batch {batch} Production CRUD Console"
+
+#. js-lingui-id: bElY8H
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "R26 Batch Consoles"
+msgstr "R26 Batch Consoles"
+
+#. js-lingui-id: cHLGnR
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "R26 Production Navigation Hub"
+msgstr "R26 Production Navigation Hub"
+
+#. js-lingui-id: Nx6oOT
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "R26 Production Summary Metrics"
+msgstr "R26 Production Summary Metrics"
+
+#. js-lingui-id: SM1cSA
+#: src/modules/r26-prod/components/R26Batch2ConsolePage.tsx
+msgid "R27 embedded WebRTC sales dialer sessions, SIP trunk routing, call recording, and dispositions."
+msgstr "R27 embedded WebRTC sales dialer sessions, SIP trunk routing, call recording, and dispositions."
+
+#. js-lingui-id: 1LS4by
+#: src/modules/r26-prod/components/R26Batch6ConsolePage.tsx
+msgid "R34 neural document OCR pipelines and R43 attachment ingestion with MIME allow-lists, table extraction, and malware scanning."
+msgstr "R34 neural document OCR pipelines and R43 attachment ingestion with MIME allow-lists, table extraction, and malware scanning."
+
+#. js-lingui-id: uy3s2K
+#: src/modules/r26-prod/components/R26Batch5ConsolePage.tsx
+msgid "R37 embedded executive dashboards, row-level security query scopes, cache refresh intervals, and export format controls."
+msgstr "R37 embedded executive dashboards, row-level security query scopes, cache refresh intervals, and export format controls."
+
+#. js-lingui-id: iR3CX0
+#: src/modules/r26-prod/components/R26Batch2ConsolePage.tsx
+msgid "R38 unified AI model routing policies, PII/DLP redaction rules, token budgets, and fallback chains."
+msgstr "R38 unified AI model routing policies, PII/DLP redaction rules, token budgets, and fallback chains."
+
+#. js-lingui-id: kvvFd3
+#: src/modules/r26-prod/components/R26Batch6ConsolePage.tsx
+msgid "R42 LightRAG multi-hop graph-augmented retrieval, hop depth controls, entity ranking limits, and grounded citation rules."
+msgstr "R42 LightRAG multi-hop graph-augmented retrieval, hop depth controls, entity ranking limits, and grounded citation rules."
+
+#. js-lingui-id: zfy/F+
+#: src/modules/r26-prod/components/R26Batch13ConsolePage.tsx
+msgid "Real-time account sidebar streaming R21 ticket backlog severity, SLA breach counts, NPS trends, and composite churn-risk alerts directly on account records."
+msgstr "Real-time account sidebar streaming R21 ticket backlog severity, SLA breach counts, NPS trends, and composite churn-risk alerts directly on account records."
+
+#. js-lingui-id: DhJWQZ
+#: src/modules/r26-prod/components/R26Batch14ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Real-Time Fuzzy Deduplication & Golden-Record Merge"
+msgstr "Real-Time Fuzzy Deduplication & Golden-Record Merge"
+
+#. js-lingui-id: SK3vbf
+#: src/modules/r26-prod/components/R26Batch12ConsolePage.tsx
+msgid "Real-time inbound lead assignment from R18 triggers to available sales reps using round-robin, territory fit, and SLA fallback escalation."
+msgstr "Real-time inbound lead assignment from R18 triggers to available sales reps using round-robin, territory fit, and SLA fallback escalation."
+
+#. js-lingui-id: mmdM0R
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Records:"
+msgstr "Records:"
+
+#. js-lingui-id: jVzXqE
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Refresh List"
+msgstr "Refresh List"
+
+#. js-lingui-id: sYy1uk
+#: src/modules/r26-prod/components/R26Batch11ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Relationship Strength & Email/Calendar Decay Scorer"
+msgstr "Relationship Strength & Email/Calendar Decay Scorer"
+
+#. js-lingui-id: ItnRXw
+#: src/modules/r26-prod/components/R26Batch15ConsolePage.tsx
+msgid "Relationship-based access control policy engine enforcing row-level ownership, field masking, and hierarchical territory visibility across CRM records."
+msgstr "Relationship-based access control policy engine enforcing row-level ownership, field masking, and hierarchical territory visibility across CRM records."
+
+#. js-lingui-id: yz8+os
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Reload Latest"
+msgstr "Reload Latest"
+
+#. js-lingui-id: suGH0v
+#: src/modules/r26-prod/components/R26Batch14ConsolePage.tsx
+msgid "Renewal orchestration workbench combining multi-factor account health timelines, automated QBR playbooks, and expansion risk triggers."
+msgstr "Renewal orchestration workbench combining multi-factor account health timelines, automated QBR playbooks, and expansion risk triggers."
+
+#. js-lingui-id: XNw2r9
+#: src/modules/r26-prod/api/r26Client.ts
+msgid "Request failed with HTTP {fallbackStatus}{suffix}"
+msgstr "Request failed with HTTP {fallbackStatus}{suffix}"
+
+#. js-lingui-id: REIOuT
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Requests:"
+msgstr "Requests:"
+
+#. js-lingui-id: Gz0AMf
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Reset Template"
+msgstr "Reset Template"
+
+#. js-lingui-id: UNNjSw
+#: src/modules/r26-prod/components/R26Batch1ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Revenue Forecasting"
+msgstr "Revenue Forecasting"
+
+#. js-lingui-id: LhMa9i
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Review the example values before submitting. Use Advanced JSON to edit nested fields."
+msgstr "Review the example values before submitting. Use Advanced JSON to edit nested fields."
+
+#. js-lingui-id: fkmlQQ
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Route:"
+msgstr "Route:"
+
+#. js-lingui-id: N6g92j
+#: src/modules/r26-prod/components/R26Batch10ConsolePage.tsx
+msgid "Rule-based dynamic territory assignment with real-time quota attainment ledger entries and immutable audit reconciliation."
+msgstr "Rule-based dynamic territory assignment with real-time quota attainment ledger entries and immutable audit reconciliation."
+
+#. js-lingui-id: egd5Px
+#: src/modules/r26-prod/components/R26Batch2ConsolePage.tsx
+msgid "Salesforce & HubSpot zero-loss migration runs, field mappings, checksum verification, and cutover state."
+msgstr "Salesforce & HubSpot zero-loss migration runs, field mappings, checksum verification, and cutover state."
+
+#. js-lingui-id: zrntkD
+#: src/modules/r26-prod/components/R26Batch7ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Sandboxed Plugin Marketplace Runtime"
+msgstr "Sandboxed Plugin Marketplace Runtime"
+
+#. js-lingui-id: Ndvqjs
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Save Update"
+msgstr "Save Update"
+
+#. js-lingui-id: e2TSJT
+#: src/modules/r26-prod/components/R26Batch15ConsolePage.tsx
+msgid "Scoped Model Context Protocol server exposing audited revenue read/action tools, rate limits, and human-approval gates to P3 Kestrel agents."
+msgstr "Scoped Model Context Protocol server exposing audited revenue read/action tools, rate limits, and human-approval gates to P3 Kestrel agents."
+
+#. js-lingui-id: /Nicby
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "SDKs, Storage, E2EE Vault & Billing"
+msgstr "SDKs, Storage, E2EE Vault & Billing"
+
+#. js-lingui-id: EinJI1
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Search by ID, name, or payload..."
+msgstr "Search by ID, name, or payload..."
+
+#. js-lingui-id: ElPzzt
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Search R26 batches and features"
+msgstr "Search R26 batches and features"
+
+#. js-lingui-id: 1mKyK9
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Search, Dialer, Migration & AI Guardrails"
+msgstr "Search, Dialer, Migration & AI Guardrails"
+
+#. js-lingui-id: FhyQid
+#: src/modules/r26-prod/api/r26Client.ts
+msgid "Select a record before streaming"
+msgstr "Select a record before streaming"
+
+#. js-lingui-id: Qax/zq
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Select a saved record first."
+msgstr "Select a saved record first."
+
+#. js-lingui-id: JWtEDm
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Select a saved record to stream checkpoints."
+msgstr "Select a saved record to stream checkpoints."
+
+#. js-lingui-id: tR+SZm
+#: src/modules/r26-prod/components/R26Batch16ConsolePage.tsx
+msgid "Self-hosted open-weight model evaluation harness scoring deal risk, enriching buyer signals, and calibrating quarterly revenue forecasts."
+msgstr "Self-hosted open-weight model evaluation harness scoring deal risk, enriching buyer signals, and calibrating quarterly revenue forecasts."
+
+#. js-lingui-id: uzrggP
+#: src/modules/r26-prod/components/R26Batch7ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Self-Optimizing Autonomous Agent v2"
+msgstr "Self-Optimizing Autonomous Agent v2"
+
+#. js-lingui-id: 7Ew84F
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "SHA-256:"
+msgstr "SHA-256:"
+
+#. js-lingui-id: JfXOno
+#. placeholder {0}: filteredBatches.length
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Showing {0} of {totalBatches} batches"
+msgstr "Showing {0} of {totalBatches} batches"
+
+#. js-lingui-id: 3IR1br
+#: src/modules/r26-prod/components/R26Batch13ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Signal-Based Buying-Intent Trigger Feed"
+msgstr "Signal-Based Buying-Intent Trigger Feed"
+
+#. js-lingui-id: EWFn4q
+#: src/modules/r26-prod/components/R26Batch15ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Sovereign Air-Gapped & Regional Data-Residency Shards"
+msgstr "Sovereign Air-Gapped & Regional Data-Residency Shards"
+
+#. js-lingui-id: todWvx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Sovereign Deployment, Plugins, i18n & Agents"
+msgstr "Sovereign Deployment, Plugins, i18n & Agents"
+
+#. js-lingui-id: RIB84N
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "SSE Checkpoint Log"
+msgstr "SSE Checkpoint Log"
+
+#. js-lingui-id: kDBtil
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "SSE Stream Snapshot"
+msgstr "SSE Stream Snapshot"
+
+#. js-lingui-id: 2IwbOH
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "SSE Stream Snapshot ("
+msgstr "SSE Stream Snapshot ("
+
+#. js-lingui-id: 9BYINH
+#: src/modules/r26-prod/components/R26Batch6ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "SSO, SCIM & Immutable Audit Log"
+msgstr "SSO, SCIM & Immutable Audit Log"
+
+#. js-lingui-id: tN/wzL
+#: src/modules/r26-prod/components/R26Batch8ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Standalone Desktop Application"
+msgstr "Standalone Desktop Application"
+
+#. js-lingui-id: V40ck2
+#: src/modules/r26-prod/components/R26Batch8ConsolePage.tsx
+msgid "Standalone desktop application distribution profile with signed auto-updates, OS keychain integration, and native tray notifications."
+msgstr "Standalone desktop application distribution profile with signed auto-updates, OS keychain integration, and native tray notifications."
+
+#. js-lingui-id: 1Owvgv
+#: src/modules/r26-prod/components/R26Batch8ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Standalone Web Application"
+msgstr "Standalone Web Application"
+
+#. js-lingui-id: nlGWOQ
+#: src/modules/r26-prod/components/R26Batch4ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Storage Partitioning & Backup"
+msgstr "Storage Partitioning & Backup"
+
+#. js-lingui-id: Nmvx6R
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Stream Checkpoints"
+msgstr "Stream Checkpoints"
+
+#. js-lingui-id: pLNZi2
+#: src/modules/r26-prod/components/R26Batch14ConsolePage.tsx
+msgid "Streaming entity-resolution engine detecting duplicate accounts and contacts via trigram/Jaro-Winkler scoring with deterministic golden-record survivorship."
+msgstr "Streaming entity-resolution engine detecting duplicate accounts and contacts via trigram/Jaro-Winkler scoring with deterministic golden-record survivorship."
+
+#. js-lingui-id: PWWRQ/
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Streaming..."
+msgstr "Streaming..."
+
+#. js-lingui-id: iU8PJX
+#: src/modules/r26-prod/components/R26Batch4ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Stripe Usage Metering & Billing"
+msgstr "Stripe Usage Metering & Billing"
+
+#. js-lingui-id: 9VTWjq
+#: src/modules/r26-prod/components/R26Batch4ConsolePage.tsx
+msgid "Stripe usage-based metering events, seat entitlements, overage pricing tiers, and self-serve billing portal rules."
+msgstr "Stripe usage-based metering events, seat entitlements, overage pricing tiers, and self-serve billing portal rules."
+
+#. js-lingui-id: IZYs8m
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Structured Form"
+msgstr "Structured Form"
+
+#. js-lingui-id: J3f8HO
+#: src/modules/r26-prod/components/R26Batch11ConsolePage.tsx
+msgid "Structured win/loss attribution and objection intelligence mining across closed opportunities, linking competitor mentions to battlecard counters."
+msgstr "Structured win/loss attribution and objection intelligence mining across closed opportunities, linking competitor mentions to battlecard counters."
+
+#. js-lingui-id: jjUfQK
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Success:"
+msgstr "Success:"
+
+#. js-lingui-id: JlZ8ky
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Supply a signed capability token in Advanced JSON."
+msgstr "Supply a signed capability token in Advanced JSON."
+
+#. js-lingui-id: mB2LZ2
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Supply your signed capability token in Advanced JSON."
+msgstr "Supply your signed capability token in Advanced JSON."
+
+#. js-lingui-id: 1R5J2t
+#: src/modules/r26-prod/components/R26Batch3ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Telemetry & Usage Metering"
+msgstr "Telemetry & Usage Metering"
+
+#. js-lingui-id: yIpJ6f
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Telemetry, MCP, Events & CI Gates"
+msgstr "Telemetry, MCP, Events & CI Gates"
+
+#. js-lingui-id: 7apPFF
+#: src/modules/r26-prod/components/R26Batch15ConsolePage.tsx
+msgid "Tenant shard placement controller enforcing EU/US/APAC residency boundaries, customer-managed KMS keys, and air-gapped egress policies."
+msgstr "Tenant shard placement controller enforcing EU/US/APAC residency boundaries, customer-managed KMS keys, and air-gapped egress policies."
+
+#. js-lingui-id: 4D2gmx
+#: src/modules/r26-prod/components/R26Batch1ConsolePage.tsx
+msgid "Territory & field-level relationship-based access control policies."
+msgstr "Territory & field-level relationship-based access control policies."
+
+#. js-lingui-id: ZLVfOL
+#: src/modules/r26-prod/components/R26Batch1ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Territory ReBAC"
+msgstr "Territory ReBAC"
+
+#. js-lingui-id: zAxO25
+#: src/modules/r26-prod/components/R26Batch12ConsolePage.tsx
+msgid "Tiered discount approval routing across Sales Manager, VP Revenue, Finance, and Legal deal desk gates with SLA escalation tracking."
+msgstr "Tiered discount approval routing across Sales Manager, VP Revenue, Finance, and Legal deal desk gates with SLA escalation tracking."
+
+#. js-lingui-id: Vn9PwS
+#: src/modules/r26-prod/components/R26Batch3ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Typed MCP Server Contract"
+msgstr "Typed MCP Server Contract"
+
+#. js-lingui-id: uhlhna
+#: src/modules/r26-prod/components/R26Batch3ConsolePage.tsx
+msgid "Typed Model Context Protocol server tool schemas, JSON Schema validation contracts, and execution limits."
+msgstr "Typed Model Context Protocol server tool schemas, JSON Schema validation contracts, and execution limits."
+
+#. js-lingui-id: V0Pokl
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Update payload must be a JSON object."
+msgstr "Update payload must be a JSON object."
+
+#. js-lingui-id: yodOQq
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Update payload must be valid JSON."
+msgstr "Update payload must be valid JSON."
+
+#. js-lingui-id: NKe24i
+#. placeholder {0}: updated.id
+#. placeholder {1}: updated.version
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Updated record {0} to version {1}"
+msgstr "Updated record {0} to version {1}"
+
+#. js-lingui-id: 9gV7Aq
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Updates:"
+msgstr "Updates:"
+
+#. js-lingui-id: ck6lzw
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Usage Counters"
+msgstr "Usage Counters"
+
+#. js-lingui-id: Hbr6IJ
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Usage Counters:"
+msgstr "Usage Counters:"
+
+#. js-lingui-id: GpwwVW
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Usage-Based & Consumption-Tier Deal Estimator"
+msgstr "Usage-Based & Consumption-Tier Deal Estimator"
+
+#. js-lingui-id: pJPPGN
+#: src/modules/r26-prod/components/R26Batch12ConsolePage.tsx
+msgid "Usage-Based Consumption Tier Deal Estimator"
+msgstr "Usage-Based Consumption Tier Deal Estimator"
+
+#. js-lingui-id: 0FeL/n
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Use Alias Route"
+msgstr "Use Alias Route"
+
+#. js-lingui-id: 6DKr2U
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Use Primary Route"
+msgstr "Use Primary Route"
+
+#. js-lingui-id: PiLK3G
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Visual Formula Fields & Dependency DAG Engine"
+msgstr "Visual Formula Fields & Dependency DAG Engine"
+
+#. js-lingui-id: 1/B15L
+#: src/modules/r26-prod/components/R26Batch2ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "WebRTC Sales Dialer"
+msgstr "WebRTC Sales Dialer"
+
+#. js-lingui-id: 99emrm
+#: src/modules/r26-prod/components/R26Batch10ConsolePage.tsx
+msgid "Zero-click ingestion of R10 call transcripts to extract and auto-populate structured MEDDPICC qualification fields with confidence scores."
+msgstr "Zero-click ingestion of R10 call transcripts to extract and auto-populate structured MEDDPICC qualification fields with confidence scores."
+
+#. js-lingui-id: ZTUvau
+#: src/modules/r26-prod/components/R26Batch10ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Zero-Click R10 Call-to-MEDDPICC Auto-Populator"
+msgstr "Zero-Click R10 Call-to-MEDDPICC Auto-Populator"
+
+#. js-lingui-id: M08FZD
+#: src/modules/r26-prod/components/R26Batch15ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Zero-Downtime Salesforce & HubSpot One-Click Migrator"
+msgstr "Zero-Downtime Salesforce & HubSpot One-Click Migrator"
+
+#. js-lingui-id: raAYqf
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Zero-Downtime Sandbox Environments & Schema Promotion"
+msgstr "Zero-Downtime Sandbox Environments & Schema Promotion"
+
+#. js-lingui-id: pnoSNH
+#: src/modules/r26-prod/components/R26Batch4ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Zero-Friction Importer & Templates"
+msgstr "Zero-Friction Importer & Templates"
+
+#. js-lingui-id: 9Qa1/n
+#: src/modules/r26-prod/components/R26Batch4ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Zero-Knowledge E2EE Vault"
+msgstr "Zero-Knowledge E2EE Vault"
+
+#. js-lingui-id: +urJdw
+#: src/modules/r26-prod/components/R26Batch2ConsolePage.tsx
+#: src/modules/r26-prod/components/R26ProdHubPage.tsx
+msgid "Zero-Loss CRM Migrator"
+msgstr "Zero-Loss CRM Migrator"

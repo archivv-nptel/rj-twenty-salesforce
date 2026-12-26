@@ -1,7 +1,9 @@
+import { R26WorkspacePermissionGuard } from 'src/engine/core-modules/r26-prod/security/r26-workspace-permission.guard';
 import {
   BadRequestException,
   Body,
   Controller,
+  UseGuards,
   Delete,
   Get,
   Header,
@@ -30,6 +32,7 @@ import {
   type F42CreateResponse,
 } from './f42-visual-formula-dag.service';
 
+@UseGuards(R26WorkspacePermissionGuard)
 @Controller([F42_PRIMARY_ROUTE, F42_ALIAS_ROUTE])
 export class R26F42VisualFormulaDagController {
   constructor(

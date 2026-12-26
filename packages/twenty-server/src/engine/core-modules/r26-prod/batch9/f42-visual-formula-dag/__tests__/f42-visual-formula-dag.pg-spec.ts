@@ -1,19 +1,15 @@
 import {
+  featureStoreArgs,
+  featureGuard,
+  registerFeatureFixture,
+} from 'src/engine/core-modules/r26-prod/testing/r26-feature-fixture';
+import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
-import { type Repository } from 'typeorm';
+registerFeatureFixture();
 
-import {
-  R26Batch9CheckpointEntity,
-  R26Batch9UsageLedgerEntity,
-  R26F41PolymorphicObjectRollupStateEntity,
-  R26F42FormulaDagFieldStateEntity,
-  R26F43BitemporalRecordHistoryStateEntity,
-  R26F44SandboxSchemaPromotionStateEntity,
-  R26F45HierarchicalForecastStateEntity,
-} from 'src/engine/core-modules/r26-prod/batch9/entities/r26-batch9.entities';
 import { TypeOrmR26Batch9StateRepository } from 'src/engine/core-modules/r26-prod/batch9/repositories/r26-batch9-state.repository';
 import {
   R26ProdAuthGuard,
@@ -37,106 +33,8 @@ import {
 
 const TEST_SECRET = '0123456789abcdef0123456789abcdef-f42-secret';
 
-function createInMemoryRepo<T extends { id?: string }>(
-  prefix: string,
-): Repository<T> {
-  const rows: T[] = [];
-  let seq = 1;
-
-  const matchesWhere = (row: T, where: Record<string, unknown>): boolean => {
-    for (const [k, v] of Object.entries(where)) {
-      if ((row as Record<string, unknown>)[k] !== v) {
-        return false;
-      }
-    }
-    return true;
-  };
-
-  return {
-    create: (data: Partial<T>): T =>
-      Object.assign({}, data, {
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      }) as unknown as T,
-    save: async (entity: T): Promise<T> => {
-      if (!entity.id) {
-        entity.id = `${prefix}-${seq++}`;
-      }
-      const idx = rows.findIndex((r) => r.id === entity.id);
-      if (idx >= 0) {
-        rows[idx] = Object.assign({}, entity);
-        return rows[idx];
-      }
-      rows.push(Object.assign({}, entity));
-      return rows[rows.length - 1];
-    },
-    findOne: async (options: {
-      where: Record<string, unknown>;
-    }): Promise<T | null> => {
-      const found = rows.find((r) => matchesWhere(r, options.where));
-      return found ? Object.assign({}, found) : null;
-    },
-    find: async (options?: {
-      where?: Record<string, unknown>;
-      take?: number;
-    }): Promise<T[]> => {
-      const filtered = options?.where
-        ? rows.filter((r) => matchesWhere(r, options.where!))
-        : rows.slice();
-      return options?.take ? filtered.slice(0, options.take) : filtered;
-    },
-    update: async (
-      where: Record<string, unknown>,
-      patch: Partial<T>,
-    ): Promise<{ affected: number }> => {
-      let affected = 0;
-      for (let i = 0; i < rows.length; i++) {
-        if (matchesWhere(rows[i], where)) {
-          rows[i] = Object.assign({}, rows[i], patch, {
-            updatedAt: new Date(),
-          });
-          affected += 1;
-        }
-      }
-      return { affected };
-    },
-    delete: async (
-      where: Record<string, unknown>,
-    ): Promise<{ affected: number }> => {
-      let affected = 0;
-      for (let i = rows.length - 1; i >= 0; i--) {
-        if (matchesWhere(rows[i], where)) {
-          rows.splice(i, 1);
-          affected += 1;
-        }
-      }
-      return { affected };
-    },
-  } as unknown as Repository<T>;
-}
-
 function buildTestHarness(roles: readonly R26Role[] = ['operator']) {
-  const f41Repo =
-    createInMemoryRepo<R26F41PolymorphicObjectRollupStateEntity>('f41');
-  const f42Repo = createInMemoryRepo<R26F42FormulaDagFieldStateEntity>('f42');
-  const f43Repo =
-    createInMemoryRepo<R26F43BitemporalRecordHistoryStateEntity>('f43');
-  const f44Repo =
-    createInMemoryRepo<R26F44SandboxSchemaPromotionStateEntity>('f44');
-  const f45Repo =
-    createInMemoryRepo<R26F45HierarchicalForecastStateEntity>('f45');
-  const ledgerRepo = createInMemoryRepo<R26Batch9UsageLedgerEntity>('ledger');
-  const checkpointRepo = createInMemoryRepo<R26Batch9CheckpointEntity>('ckpt');
-
-  const repo = new TypeOrmR26Batch9StateRepository(
-    f41Repo,
-    f42Repo,
-    f43Repo,
-    f44Repo,
-    f45Repo,
-    ledgerRepo,
-    checkpointRepo,
-  );
+  const repo = new TypeOrmR26Batch9StateRepository(...featureStoreArgs());
 
   const envService = new R26ProdEnvService({
     get: (key: string) => {
@@ -161,7 +59,11 @@ function buildTestHarness(roles: readonly R26Role[] = ['operator']) {
     undefined,
     membershipLookup,
   );
-  const service = new R26F42VisualFormulaDagService(repo, envService);
+  const service = new R26F42VisualFormulaDagService(
+    featureGuard(),
+    repo,
+    envService,
+  );
   const controller = new R26F42VisualFormulaDagController(service, authGuard);
 
   const makeAuthReq = (tenantId: string, userId = 'user-1') => {
@@ -295,6 +197,8 @@ describe('R26-F42 Visual Formula Fields & Dependency DAG Engine', () => {
     expect(compiled.topologicalOrder).toEqual(['subtotal', 'totalWithTax']);
     expect(compiled.compiledGraphDigest).toMatch(/^[a-f0-9]{64}$/);
     expect(compiled.attestationSignature).toMatch(/^[a-f0-9]{64}$/);
+    expect(compiled.values.subtotal).toBe(200);
+    expect(compiled.values.totalWithTax).toBeCloseTo(220);
     expect(compiled.slaBreached).toBe(false);
 
     const replayed = await controller.create(req, 'idem-f42-0001', payload);
@@ -310,7 +214,11 @@ describe('R26-F42 Visual Formula Fields & Dependency DAG Engine', () => {
 
     const updated = await controller.update(req, created.record.id, {
       expectedVersion: 1,
-      measuredEvalMs: 4.1,
+      sampleBindings: { amount: 50, quantity: 3 },
+    });
+    expect(updated.record.payloadJson.values).toMatchObject({
+      subtotal: 150,
+      totalWithTax: 165,
     });
     expect(updated.record.version).toBe(2);
 

@@ -17,7 +17,6 @@ import {
   computeHmacSha256,
   computeSha256AuditChecksum,
   formatSseStream,
-  validateDagAcyclic,
   type R26CloudEvent,
   type R26Ses2FallbackEnvelope,
 } from 'src/engine/core-modules/r26-prod/batch1/shared/r26-prod-crypto-resilience';
@@ -38,22 +37,10 @@ import {
   type UpdateFormulaDagInput,
 } from './f42-visual-formula-dag.schema';
 
-const DANGEROUS_EXPRESSION_TOKENS: readonly RegExp[] = [
-  /\beval\b/i,
-  /\bFunction\b/,
-  /\bprocess\b/,
-  /\brequire\b/,
-  /__proto__/,
-  /\bconstructor\b/,
-  /\bprototype\b/,
-  /\bglobalThis\b/,
-  /\bwindow\b/,
-  /\bdocument\b/,
-  /\bchild_process\b/,
-  /\bimport\s*\(/,
-];
-
+import { compileFormulaGraph, evaluateFormulaGraph } from './formula-plan';
 export interface F42CompiledFormulaDagPayload {
+  values: ReturnType<typeof evaluateFormulaGraph>;
+  plan: ReturnType<typeof compileFormulaGraph>['plan'];
   objectApiName: string;
   fields: FormulaDagField[];
   sampleBindings: Record<string, number>;
@@ -84,104 +71,40 @@ export interface F42DegradedResponse {
 
 export type F42CreateResponse = F42StandardResponse | F42DegradedResponse;
 
-/**
- * Pure safe expression check rejecting dangerous JavaScript/Node tokens.
- */
-export function assertSafeFormulaExpression(
-  fieldName: string,
-  expression: string,
-): void {
-  for (const pattern of DANGEROUS_EXPRESSION_TOKENS) {
-    if (pattern.test(expression)) {
-      throw new BadRequestException({
-        code: 'UNSAFE_FORMULA_EXPRESSION',
-        message: `Field "${fieldName}" contains a disallowed expression token`,
-        fieldName,
-      });
-    }
-  }
-}
-
-/**
- * Kahn's algorithm DAG cycle validation rejecting self-cycles, duplicate field names,
- * and circular dependencies, returning a deterministic topological evaluation order.
- */
 export function validateFormulaDependencyDag(
   fields: readonly FormulaDagField[],
 ): FormulaDagValidationResult {
-  const seenFields = new Set<string>();
-  const nodes: string[] = [];
-  const edges: { from: string; to: string }[] = [];
-
-  for (const field of fields) {
-    if (seenFields.has(field.fieldName)) {
-      throw new BadRequestException({
-        code: 'DUPLICATE_FORMULA_FIELD',
-        message: `Duplicate formula field "${field.fieldName}" in DAG definition`,
-        fieldName: field.fieldName,
-      });
-    }
-    seenFields.add(field.fieldName);
-    nodes.push(field.fieldName);
-    assertSafeFormulaExpression(field.fieldName, field.expression);
-  }
-
-  for (const field of fields) {
-    for (const dep of field.dependencies) {
-      if (dep === field.fieldName) {
-        throw new BadRequestException({
-          code: 'FORMULA_DAG_CYCLE_DETECTED',
-          message: `Self-cycle detected on formula field "${field.fieldName}"`,
-          cycleNodes: [field.fieldName],
-        });
-      }
-      edges.push({ from: dep, to: field.fieldName });
-    }
-  }
-
-  const dagResult = validateDagAcyclic(nodes, edges);
-  if (!dagResult.valid) {
-    throw new BadRequestException({
-      code: 'FORMULA_DAG_CYCLE_DETECTED',
-      message: `Circular dependency detected in formula DAG: ${dagResult.cycleNodes.join(', ')}`,
-      cycleNodes: dagResult.cycleNodes,
-    });
-  }
-
-  return {
-    topologicalOrder: dagResult.topologicalOrder,
-    edgeCount: edges.length,
-    cycleCount: 0,
-  };
+  return compileFormulaGraph(fields);
 }
-
 @Injectable()
 export class R26F42VisualFormulaDagService {
-  private readonly resilience: R26TenantResilienceGuard;
-
   constructor(
+    @Inject(R26TenantResilienceGuard)
+    private readonly resilience: R26TenantResilienceGuard,
     @Inject(TypeOrmR26Batch9StateRepository)
     private readonly repo: TypeOrmR26Batch9StateRepository,
     @Inject(R26ProdEnvService)
     private readonly envService: R26ProdEnvService,
-  ) {
-    this.resilience = new R26TenantResilienceGuard(5, 30_000, 120, 20);
-  }
+  ) {}
 
   private compilePayload(params: {
     tenantId: string;
     objectApiName: string;
     fields: FormulaDagField[];
     sampleBindings: Record<string, number>;
-    measuredEvalMs: number;
-    slaEvalMs: number;
   }): F42CompiledFormulaDagPayload {
-    const dag = validateFormulaDependencyDag(params.fields);
+    const dag = compileFormulaGraph(params.fields);
+    const start = performance.now();
+    const values = evaluateFormulaGraph(dag.plan, params.sampleBindings);
+    const measuredEvalMs = performance.now() - start;
     const compiledGraphDigest = computeSha256AuditChecksum({
       featureCode: F42_FEATURE_CODE,
       tenantId: params.tenantId,
       objectApiName: params.objectApiName,
       fields: params.fields,
+      values,
+      plan: dag.plan,
+      bindings: params.sampleBindings,
       topologicalOrder: dag.topologicalOrder,
     });
     const signingSecret = this.envService.getValidatedConfig().signingSecret;
@@ -194,25 +117,27 @@ export class R26F42VisualFormulaDagService {
       objectApiName: params.objectApiName,
       fields: params.fields,
       sampleBindings: params.sampleBindings,
+      values,
+      plan: dag.plan,
       topologicalOrder: dag.topologicalOrder,
       edgeCount: dag.edgeCount,
       cycleCount: 0,
       compiledGraphDigest,
       attestationSignature,
-      measuredEvalMs: params.measuredEvalMs,
-      slaEvalMs: params.slaEvalMs,
-      slaBreached: params.measuredEvalMs >= params.slaEvalMs,
+      measuredEvalMs: measuredEvalMs,
+      slaEvalMs: F42_EVAL_SLA_MS,
+      slaBreached: measuredEvalMs >= F42_EVAL_SLA_MS,
     };
   }
 
-  public setDegradedMode(
+  public async setDegradedMode(
     tenantId: string,
     rawBody: unknown,
-  ): {
+  ): Promise<{
     featureCode: typeof F42_FEATURE_CODE;
     tenantId: string;
     degraded: boolean;
-  } {
+  }> {
     const parsed = F42DegradedModeSchema.safeParse(rawBody);
     if (!parsed.success) {
       throw new BadRequestException({
@@ -221,7 +146,7 @@ export class R26F42VisualFormulaDagService {
         issues: parsed.error.issues,
       });
     }
-    this.resilience.setTenantDegraded(tenantId, parsed.data.degraded);
+    await this.resilience.setTenantDegraded(tenantId, parsed.data.degraded);
     return {
       featureCode: F42_FEATURE_CODE,
       tenantId,
@@ -236,7 +161,7 @@ export class R26F42VisualFormulaDagService {
     rawBody: unknown,
   ): Promise<F42CreateResponse> {
     const startMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
 
     const trimmedKey = idempotencyKey.trim();
     if (trimmedKey.length < 4) {
@@ -256,16 +181,7 @@ export class R26F42VisualFormulaDagService {
     }
 
     const input: CreateFormulaDagInput = parsed.data;
-    const compiled = this.compilePayload({
-      tenantId,
-      objectApiName: input.objectApiName,
-      fields: input.fields,
-      sampleBindings: input.sampleBindings,
-      measuredEvalMs: input.measuredEvalMs,
-      slaEvalMs: input.slaEvalMs,
-    });
-
-    if (this.resilience.isTenantDegraded(tenantId)) {
+    if (await this.resilience.isTenantDegraded(tenantId)) {
       return {
         featureCode: F42_FEATURE_CODE,
         degraded: true,
@@ -273,14 +189,23 @@ export class R26F42VisualFormulaDagService {
           'Tenant degraded mode active for R26-F42 formula DAG compilation',
           startMs,
         ),
-        cachedOrder: compiled.topologicalOrder,
+        cachedOrder: validateFormulaDependencyDag(input.fields)
+          .topologicalOrder,
       };
     }
 
-    const status: R26StateStatus = compiled.slaBreached ? 'DEGRADED' : 'ACTIVE';
+    const compiled = this.compilePayload({
+      tenantId,
+      objectApiName: input.objectApiName,
+      fields: input.fields,
+      sampleBindings: input.sampleBindings,
+    });
+
+    const status: R26StateStatus = 'ACTIVE';
     let result: Awaited<ReturnType<typeof this.repo.createIdempotent>>;
     try {
       result = await this.repo.createIdempotent(F42_FEATURE_CODE, {
+        requestPayload: { ...input },
         tenantId,
         idempotencyKey: trimmedKey,
         actorId,
@@ -291,7 +216,7 @@ export class R26F42VisualFormulaDagService {
       });
     } catch (error: unknown) {
       if (!(error instanceof HttpException)) {
-        this.resilience.recordFailure(tenantId);
+        await this.resilience.recordFailure(tenantId);
       }
       throw error;
     }
@@ -325,7 +250,7 @@ export class R26F42VisualFormulaDagService {
     tenantId: string,
     limit?: number,
   ): Promise<{ featureCode: typeof F42_FEATURE_CODE; items: R26StateRow[] }> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const items = await this.repo.listByTenant(
       F42_FEATURE_CODE,
       tenantId,
@@ -340,7 +265,7 @@ export class R26F42VisualFormulaDagService {
     totalUnits: number;
     totalEvents: number;
   }> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const summary = await this.repo.getUsageSummary(F42_FEATURE_CODE, tenantId);
     return {
       featureCode: F42_FEATURE_CODE,
@@ -354,7 +279,7 @@ export class R26F42VisualFormulaDagService {
     tenantId: string,
     id: string,
   ): Promise<{ featureCode: typeof F42_FEATURE_CODE; record: R26StateRow }> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const record = await this.repo.findById(F42_FEATURE_CODE, tenantId, id);
     if (!record) {
       throw new NotFoundException({
@@ -366,7 +291,7 @@ export class R26F42VisualFormulaDagService {
   }
 
   public async streamById(tenantId: string, id: string): Promise<string> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const record = await this.repo.findById(F42_FEATURE_CODE, tenantId, id);
     if (!record) {
       throw new NotFoundException({
@@ -416,7 +341,7 @@ export class R26F42VisualFormulaDagService {
     record: R26StateRow;
     cloudEvent: R26CloudEvent<Record<string, unknown>>;
   }> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const parsed = UpdateFormulaDagSchema.safeParse(rawBody);
     if (!parsed.success) {
       throw new BadRequestException({
@@ -438,9 +363,6 @@ export class R26F42VisualFormulaDagService {
     const prev = existing.payloadJson as Partial<F42CompiledFormulaDagPayload>;
     const nextFields = input.fields ?? prev.fields ?? [];
     const nextBindings = input.sampleBindings ?? prev.sampleBindings ?? {};
-    const nextMeasuredEvalMs =
-      input.measuredEvalMs ?? prev.measuredEvalMs ?? 4.5;
-    const nextSlaEvalMs = prev.slaEvalMs ?? F42_EVAL_SLA_MS;
     const objectApiName = prev.objectApiName ?? 'Record';
 
     const compiled = this.compilePayload({
@@ -448,8 +370,6 @@ export class R26F42VisualFormulaDagService {
       objectApiName,
       fields: nextFields,
       sampleBindings: nextBindings,
-      measuredEvalMs: nextMeasuredEvalMs,
-      slaEvalMs: nextSlaEvalMs,
     });
 
     const nextStatus: R26StateStatus =
@@ -498,7 +418,7 @@ export class R26F42VisualFormulaDagService {
     id: string;
     checkpointsRemoved: number;
   }> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const result = await this.repo.deleteCascading(
       F42_FEATURE_CODE,
       tenantId,

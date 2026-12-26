@@ -33,7 +33,7 @@ abstract class BaseR26Batch2StateEntity implements R26StateRow {
   @Column({ name: 'status', type: 'varchar', length: 32, default: 'ACTIVE' })
   status!: R26StateStatus;
 
-  @Column({ name: 'payload_json', type: 'jsonb', default: () => "'{}'::jsonb" })
+  @Column({ name: 'payload_json', type: 'jsonb', default: {} })
   payloadJson!: Record<string, unknown>;
 
   @Column({ name: 'audit_checksum', type: 'varchar', length: 128 })
@@ -53,6 +53,7 @@ abstract class BaseR26Batch2StateEntity implements R26StateRow {
 }
 
 @Entity({ name: 'rj_twenty_salesforce_core_f06_state_f06', schema: 'core' })
+@Index('IDX_GIN_ALESFORCE_CORE_F06_STATE_F06', { synchronize: false })
 @Index('IDX_r26_f06_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -60,6 +61,7 @@ abstract class BaseR26Batch2StateEntity implements R26StateRow {
 export class R26F06HybridSearchStateEntity extends BaseR26Batch2StateEntity {}
 
 @Entity({ name: 'rj_twenty_salesforce_core_f07_state_f07', schema: 'core' })
+@Index('IDX_GIN_ALESFORCE_CORE_F07_STATE_F07', { synchronize: false })
 @Index('IDX_r26_f07_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -67,6 +69,7 @@ export class R26F06HybridSearchStateEntity extends BaseR26Batch2StateEntity {}
 export class R26F07WebRtcDialerStateEntity extends BaseR26Batch2StateEntity {}
 
 @Entity({ name: 'rj_twenty_salesforce_core_f08_state_f08', schema: 'core' })
+@Index('IDX_GIN_ALESFORCE_CORE_F08_STATE_F08', { synchronize: false })
 @Index('IDX_r26_f08_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -77,6 +80,7 @@ export class R26F08CrmMigratorStateEntity extends BaseR26Batch2StateEntity {}
   name: 'rj_twenty_salesforce_reliability_incidents_f09',
   schema: 'core',
 })
+@Index('IDX_GIN_CE_RELIABILITY_INCIDENTS_F09', { synchronize: false })
 @Index('IDX_r26_f09_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -84,6 +88,7 @@ export class R26F08CrmMigratorStateEntity extends BaseR26Batch2StateEntity {}
 export class R26F09RebacIsolationStateEntity extends BaseR26Batch2StateEntity {}
 
 @Entity({ name: 'rj_twenty_salesforce_ai_routing_traces_f10', schema: 'core' })
+@Index('IDX_GIN_SFORCE_AI_ROUTING_TRACES_F10', { synchronize: false })
 @Index('IDX_r26_f10_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -149,7 +154,7 @@ export class R26Batch2CheckpointEntity {
   @Column({
     name: 'metadata_json',
     type: 'jsonb',
-    default: () => "'{}'::jsonb",
+    default: {},
   })
   metadataJson!: Record<string, unknown>;
 

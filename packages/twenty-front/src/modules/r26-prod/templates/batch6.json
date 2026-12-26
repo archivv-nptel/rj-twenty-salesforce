@@ -1,0 +1,113 @@
+{
+  "R26-F26": {
+    "fromDomain": "mail.acme.example.com",
+    "fromAddress": "ae@mail.acme.example.com",
+    "toAddress": "cfo@buyer.example.com",
+    "subject": "Contract Execution",
+    "bodyText": "Please review the attached MSA.",
+    "dkimSelector": "meridian2026",
+    "mtaStsMode": "enforce",
+    "threadId": "thr-2026-01",
+    "references": [],
+    "slaBudgetMs": 120
+  },
+  "R26-F27": {
+    "providerName": "Okta Enterprise SAML",
+    "protocol": "SAML_2_0",
+    "expectedIssuer": "https://okta.meridian.example.com",
+    "allowedDomains": ["meridian.example.com"],
+    "groupId": "grp-admins",
+    "previousMembers": ["u-old"],
+    "nextMembers": ["u-1", "u-2"],
+    "roleMapping": {
+      "grp-admins": "admin"
+    },
+    "sampleAssertion": {
+      "sub": "okta-u-1",
+      "email": "lead@meridian.example.com",
+      "iss": "https://okta.meridian.example.com",
+      "exp": 1797968512,
+      "groups": ["grp-admins"]
+    },
+    "slaBudgetMs": 50
+  },
+  "R26-F28": {
+    "graphKey": "crm-provenance-graph-v1",
+    "description": "Account to opportunity to compliance graph",
+    "entities": [
+      {
+        "id": "n1",
+        "label": "Meridian Account",
+        "entityType": "account",
+        "description": "Global enterprise account",
+        "metadata": {}
+      },
+      {
+        "id": "n2",
+        "label": "Renewal Deal",
+        "entityType": "opportunity",
+        "description": "Enterprise renewal with AI copilot",
+        "metadata": {}
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "relation": "owns",
+        "weight": 1
+      }
+    ],
+    "slaBudgetMs": 200
+  },
+  "R26-F29": {
+    "sessionKey": "voice-session-001",
+    "text": "Welcome back. You have three priority renewals due this week. Would you like a summary of Acme Corporation?",
+    "locale": "en-US",
+    "codec": "opus_24k",
+    "maxCharsPerChunk": 64,
+    "transcript": "Summarize account Acme Corporation",
+    "vad": {
+      "frameProbabilities": [0.1, 0.7, 0.85, 0.9, 0.75, 0.8, 0.1],
+      "frameDurationMs": 30,
+      "speechThreshold": 0.5,
+      "silenceHangMs": 60,
+      "minSpeechMs": 120
+    },
+    "ttfaSlaMs": 220
+  },
+  "R26-F30": {
+    "attachmentName": "signed-order-form.pdf",
+    "mimeType": "application/pdf",
+    "pageCount": 2,
+    "attachmentContentBase64": "JVBERi0xLjQKJSB0ZXN0IHBkZg==",
+    "words": [
+      {
+        "page": 1,
+        "text": "ACME",
+        "confidence": 0.96,
+        "x": 0.1,
+        "y": 0.1,
+        "width": 0.15,
+        "height": 0.04
+      },
+      {
+        "page": 2,
+        "text": "TOTAL",
+        "confidence": 0.94,
+        "x": 0.1,
+        "y": 0.5,
+        "width": 0.12,
+        "height": 0.04
+      }
+    ],
+    "tables": [
+      {
+        "page": 1,
+        "headers": ["SKU", "ARR"],
+        "rows": [["PRO-100", "120000"]]
+      }
+    ],
+    "slaBudgetMsPerPage": 180
+  }
+}

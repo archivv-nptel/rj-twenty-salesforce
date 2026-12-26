@@ -54,6 +54,7 @@ export type R26MembershipLookupPort = {
 };
 
 export type R26AuthRequestLike = {
+  readonly method?: string;
   readonly headers: Record<string, string | string[] | undefined>;
   readonly params?: Record<string, string | undefined>;
   readonly body?: Record<string, unknown>;
@@ -72,6 +73,11 @@ export type R26AuthErrorEnvelope = {
 
 export const R26_API_KEY_LOOKUP_TOKEN = 'R26_API_KEY_LOOKUP_PORT';
 export const R26_MEMBERSHIP_LOOKUP_TOKEN = 'R26_MEMBERSHIP_LOOKUP_PORT';
+
+export const R26_WORKSPACE_SESSION = Symbol('R26_WORKSPACE_SESSION');
+export type R26WorkspaceSession = (
+  request: R26AuthRequestLike,
+) => Promise<{ userId: string; workspaceId: string } | null>;
 
 const ROLE_WEIGHT: Record<R26Role, number> = {
   viewer: 1,
@@ -137,6 +143,7 @@ export function verifyR26Token(
   }
 
   if (
+    actualSig.toString('base64url') !== signatureB64 ||
     expectedSig.length !== actualSig.length ||
     !timingSafeEqual(expectedSig, actualSig)
   ) {
@@ -231,6 +238,9 @@ export class R26ProdAuthGuard {
     @Optional()
     @Inject(R26_MEMBERSHIP_LOOKUP_TOKEN)
     private readonly membershipLookup?: R26MembershipLookupPort,
+    @Optional()
+    @Inject(R26_WORKSPACE_SESSION)
+    private readonly session?: R26WorkspaceSession,
   ) {}
 
   public async authenticateRequest(
@@ -242,7 +252,6 @@ export class R26ProdAuthGuard {
     },
   ): Promise<R26AuthenticatedPrincipal> {
     const nowMs = options?.nowMs ?? Date.now();
-    const config = this.envService.getValidatedConfig();
 
     const authHeader = readHeader(request.headers, 'authorization');
     const apiKeyHeader = readHeader(request.headers, 'x-api-key');
@@ -259,16 +268,55 @@ export class R26ProdAuthGuard {
       principal = await this.resolveSignedTokenPrincipal(
         token,
         'bearer_token',
-        config,
+        this.envService.getValidatedConfig(),
         nowMs,
       );
+    } else if (authHeader) {
+      throw new UnauthorizedException();
     } else if (sessionCookie) {
       principal = await this.resolveSignedTokenPrincipal(
         sessionCookie,
         'session_cookie',
-        config,
+        this.envService.getValidatedConfig(),
         nowMs,
       );
+    }
+
+    if (
+      !principal &&
+      this.session &&
+      this.membershipLookup &&
+      !sessionCookie &&
+      !authHeader &&
+      !apiKeyHeader
+    ) {
+      const identity = await this.session(request);
+      if (identity) {
+        const membership = await this.membershipLookup.findActiveMembership(
+          identity.userId,
+          identity.workspaceId,
+        );
+        if (
+          membership?.active &&
+          membership.userId === identity.userId &&
+          membership.workspaceId === identity.workspaceId
+        ) {
+          principal = {
+            actorId: membership.userId,
+            tenantId: membership.workspaceId,
+            roles: membership.roles,
+            authMethod: 'session_cookie',
+          };
+        }
+      }
+    }
+    if (
+      principal?.authMethod === 'session_cookie' &&
+      request.method &&
+      !['GET', 'HEAD', 'OPTIONS'].includes(request.method.toUpperCase()) &&
+      readHeader(request.headers, 'x-r26-request') !== '1'
+    ) {
+      throw new ForbiddenException('Missing CSRF header');
     }
 
     if (!principal) {
@@ -295,15 +343,15 @@ export class R26ProdAuthGuard {
       );
     }
 
-    const targetTenantId =
-      options?.expectedTenantId ??
-      (typeof request.body?.tenantId === 'string'
+    const targetTenantId = options?.expectedTenantId;
+    const bodyTenantId =
+      typeof request.body?.tenantId === 'string'
         ? request.body.tenantId.trim()
-        : undefined);
+        : undefined;
     if (
-      targetTenantId &&
-      targetTenantId.length > 0 &&
-      targetTenantId !== principal.tenantId
+      [targetTenantId, bodyTenantId].some(
+        (tenant) => tenant !== undefined && tenant !== principal.tenantId,
+      )
     ) {
       throw new ForbiddenException(
         makeErrorEnvelope(
@@ -313,7 +361,12 @@ export class R26ProdAuthGuard {
       );
     }
 
-    if (principal.roles.length === 0) {
+    if (
+      principal.roles.length === 0 ||
+      principal.roles.some(
+        (role) => !Object.prototype.hasOwnProperty.call(ROLE_WEIGHT, role),
+      )
+    ) {
       throw new ForbiddenException(
         makeErrorEnvelope(
           'FORBIDDEN_ROLE',
@@ -355,7 +408,11 @@ export class R26ProdAuthGuard {
     if (record.revokedAt) {
       return null;
     }
-    if (record.expiresAt.getTime() <= nowMs) {
+    if (
+      record.keyHashSha256 !== keyHash ||
+      !Number.isFinite(record.expiresAt.getTime()) ||
+      record.expiresAt.getTime() <= nowMs
+    ) {
       return null;
     }
     return {
@@ -386,14 +443,24 @@ export class R26ProdAuthGuard {
       claims.sub,
       claims.workspaceId,
     );
-    if (!membership || !membership.active) {
+    if (
+      !membership ||
+      !membership.active ||
+      membership.userId !== claims.sub ||
+      membership.workspaceId !== claims.workspaceId
+    ) {
       return null;
     }
 
+    const ceiling = claims.roles.reduce((highest, claim) =>
+      ROLE_WEIGHT[highest] >= ROLE_WEIGHT[claim] ? highest : claim,
+    );
     return {
       tenantId: membership.workspaceId,
       actorId: membership.userId,
-      roles: membership.roles,
+      roles: membership.roles.map((role) =>
+        ROLE_WEIGHT[role] > ROLE_WEIGHT[ceiling] ? ceiling : role,
+      ),
       authMethod: method,
     };
   }

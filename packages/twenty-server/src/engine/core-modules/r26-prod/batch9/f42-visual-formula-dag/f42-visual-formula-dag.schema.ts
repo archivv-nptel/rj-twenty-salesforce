@@ -50,13 +50,6 @@ export const CreateFormulaDagSchema = z.object({
     .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/, 'Invalid object API name'),
   fields: z.array(FormulaDagFieldSchema).min(1).max(50),
   sampleBindings: z.record(z.string(), z.number().finite()).default({}),
-  measuredEvalMs: z.number().finite().min(0).max(60_000).default(4.5),
-  slaEvalMs: z
-    .number()
-    .finite()
-    .positive()
-    .max(60_000)
-    .default(F42_EVAL_SLA_MS),
 });
 
 export type CreateFormulaDagInput = z.infer<typeof CreateFormulaDagSchema>;
@@ -65,7 +58,6 @@ export const UpdateFormulaDagSchema = z.object({
   expectedVersion: z.number().int().min(1),
   fields: z.array(FormulaDagFieldSchema).min(1).max(50).optional(),
   sampleBindings: z.record(z.string(), z.number().finite()).optional(),
-  measuredEvalMs: z.number().finite().min(0).max(60_000).optional(),
   status: z.enum(['ACTIVE', 'DEGRADED', 'COMPLETED', 'FAILED']).optional(),
 });
 
