@@ -108,6 +108,10 @@ export const R26MergeSummary = ({ payload }: { payload: Candidate }) => {
   return (
     <section aria-label={t`Merge results`}>
       <h4>{t`Golden records`}</h4>
+      {typeof result.reviewPairCount === 'number' &&
+        result.reviewPairCount > 0 && (
+          <p role="status">{t`Conflicting email addresses or domains were kept separate. Review the flagged pairs in Merge data.`}</p>
+        )}
       {groups.map((group) => {
         const fields = group.fieldProvenance;
         const record = group.goldenRecord;

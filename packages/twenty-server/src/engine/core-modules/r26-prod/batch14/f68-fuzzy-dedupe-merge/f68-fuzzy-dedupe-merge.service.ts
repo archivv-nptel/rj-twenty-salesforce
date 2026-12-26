@@ -41,6 +41,7 @@ export type TrigramPairScore = {
   domainHashExactMatch: boolean;
   combinedScore: number;
   matched: boolean;
+  requiresReview: boolean;
 };
 
 export type GoldenRecordCluster = {
@@ -70,6 +71,7 @@ export type FuzzyDedupeMergeResult = {
   duplicateThreshold: number;
   totalCandidates: number;
   duplicatePairCount: number;
+  reviewPairCount: number;
   clusterCount: number;
   mergedDuplicateCount: number;
   pairScores: TrigramPairScore[];
@@ -382,7 +384,8 @@ export function computeFuzzyDedupeMerge(
     buildPgTrigrams(candidate.name),
   );
   const pairScores: TrigramPairScore[] = [];
-  const dsu = new DisjointSet(input.candidates.map((c) => c.recordId));
+  const ids = input.candidates.map((c) => c.recordId);
+  const possible = new DisjointSet(ids);
   const maxPairByNode = new Map<string, number>();
 
   for (let i = 0; i < input.candidates.length; i += 1) {
@@ -413,20 +416,55 @@ export function computeFuzzyDedupeMerge(
         domainHashExactMatch,
         combinedScore,
         matched,
+        requiresReview: false,
       });
 
       if (matched) {
-        dsu.union(a.recordId, b.recordId);
-        maxPairByNode.set(
-          a.recordId,
-          Math.max(maxPairByNode.get(a.recordId) ?? 0, combinedScore),
-        );
-        maxPairByNode.set(
-          b.recordId,
-          Math.max(maxPairByNode.get(b.recordId) ?? 0, combinedScore),
-        );
+        possible.union(a.recordId, b.recordId);
       }
     }
+  }
+
+  // A row missing an identifier must never bridge two conflicting identities.
+  // Inspect the full connected component before accepting any individual edge.
+  const identity = new Map<string, string>();
+  const byGroup = new Map<string, Set<string>>();
+  for (const candidate of input.candidates) {
+    const key =
+      input.entityType === 'CONTACT'
+        ? candidate.email?.toLowerCase()
+        : domainHashes.get(candidate.recordId);
+    if (!key) {
+      continue;
+    }
+    identity.set(candidate.recordId, key);
+    const root = possible.find(candidate.recordId);
+    const keys = byGroup.get(root) ?? new Set<string>();
+    keys.add(key);
+    byGroup.set(root, keys);
+  }
+
+  const dsu = new DisjointSet(ids);
+  let reviewPairCount = 0;
+  for (const pair of pairScores) {
+    if (!pair.matched) {
+      continue;
+    }
+    const { recordIdA: a, recordIdB: b, combinedScore } = pair;
+    const keys = byGroup.get(possible.find(a));
+    if (
+      keys &&
+      keys.size > 1 &&
+      (!identity.has(a) || identity.get(a) !== identity.get(b))
+    ) {
+      pair.matched = false;
+      pair.requiresReview = true;
+      reviewPairCount++;
+      continue;
+    }
+    dsu.union(a, b);
+    maxPairByNode.set(a, Math.max(maxPairByNode.get(a) ?? 0, combinedScore));
+    maxPairByNode.set(b, Math.max(maxPairByNode.get(b) ?? 0, combinedScore));
   }
 
   const grouped = new Map<string, DedupeCandidateRecord[]>();
@@ -495,13 +533,14 @@ export function computeFuzzyDedupeMerge(
     duplicateThreshold: input.duplicateThreshold,
     totalCandidates: input.candidates.length,
     duplicatePairCount,
+    reviewPairCount,
     clusterCount: clusters.length,
     mergedDuplicateCount,
     pairScores,
     clusters,
     preMergeSnapshots,
     unmergeTokenSha256,
-    reversible: true,
+    reversible: mergedDuplicateCount > 0,
     reverted: false,
     mergeDigestSha256,
     attestationHmac,

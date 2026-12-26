@@ -822,6 +822,43 @@ const run = async () => {
         assert.equal(resource(save.raw).version, 2);
         assert.equal((await call('PATCH', path, edit)).status, 409, code);
         if (code === 'R26-F68') {
+          const ambiguous = await fetch(baseUrl + pair.alias, {
+            method: 'POST',
+            headers: {
+              ...headers,
+              'Content-Type': 'application/json',
+              'Idempotency-Key': randomUUID(),
+            },
+            body: JSON.stringify({
+              entityType: 'CONTACT',
+              candidates: [
+                'lee@east.example',
+                undefined,
+                'lee@west.example',
+              ].map((email, i) => ({
+                email,
+                recordId: String(i),
+                name: 'Lee Smith',
+                updatedAtIso: '2026-01-01T00:00:00Z',
+              })),
+            }),
+          });
+          assert.equal(ambiguous.status, 201);
+          const review = resource(await ambiguous.text());
+          assert.equal(review.payloadJson.activeRecords.length, 3);
+          assert.equal(review.payloadJson.dedupe.reviewPairCount, 3);
+          assert.equal(
+            (
+              await call('POST', pair.primary + '/' + review.id + '/unmerge', {
+                expectedVersion: 1,
+              })
+            ).status,
+            409,
+          );
+          assert.equal(
+            (await call('DELETE', pair.alias + '/' + review.id)).status,
+            200,
+          );
           const search = pair.primary + '/candidates?name=Acme';
           const matches = await call('GET', search);
           assert.equal(matches.status, 200, matches.raw);

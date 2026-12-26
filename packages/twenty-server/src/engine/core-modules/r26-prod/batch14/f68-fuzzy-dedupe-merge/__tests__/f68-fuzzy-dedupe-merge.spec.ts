@@ -101,3 +101,58 @@ it('rejects oversized, nested and blank input', () => {
     }).success,
   ).toBe(false);
 });
+
+it('separates unrelated companies with identical names and conflicting domains', () => {
+  const data = {
+    ...input,
+    candidates: [first, { ...second, domain: 'unrelated.example' }],
+  };
+  const result = run(data);
+  expect(result).toMatchObject({
+    clusterCount: 2,
+    reviewPairCount: 1,
+    reversible: false,
+    duplicatePairCount: 0,
+  });
+  expect(result.pairScores[0]).toMatchObject({
+    requiresReview: true,
+    matched: false,
+  });
+  expect(applyGoldenRecords(data, result).activeRelationships).toEqual(
+    input.relationships,
+  );
+});
+
+it('blocks indirect same-name links without splitting verified email matches', () => {
+  const rows = [
+    {
+      recordId: 'a',
+      name: 'Lee Smith',
+      email: 'lee@east.example',
+      updatedAtIso: first.updatedAtIso,
+    },
+    { recordId: 'b', name: 'Lee Smith', updatedAtIso: first.updatedAtIso },
+    {
+      recordId: 'c',
+      name: 'Lee Smith',
+      email: 'lee@west.example',
+      updatedAtIso: first.updatedAtIso,
+    },
+    {
+      recordId: 'd',
+      name: 'Lee Smith',
+      email: 'LEE@EAST.EXAMPLE',
+      updatedAtIso: first.updatedAtIso,
+    },
+  ];
+  for (const candidates of [rows, [...rows].reverse()]) {
+    const result = run({ ...input, entityType: 'CONTACT', candidates });
+    expect(result.clusters.map((c) => c.mergedRecordIds)).toEqual([
+      ['a', 'd'],
+      ['b'],
+      ['c'],
+    ]);
+    expect(result.reviewPairCount).toBe(5);
+    expect(result.duplicatePairCount).toBe(1);
+  }
+});
