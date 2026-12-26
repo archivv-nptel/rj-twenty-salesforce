@@ -1,3 +1,10 @@
+import {
+  R26WorkspacePermissionGuard,
+  type R26Request,
+  R26_PRINCIPAL,
+} from './security/r26-workspace-permission.guard';
+import { R26F42VisualFormulaDagController } from 'src/engine/core-modules/r26-prod/batch9/f42-visual-formula-dag/f42-visual-formula-dag.controller';
+import { R26F42VisualFormulaDagService } from 'src/engine/core-modules/r26-prod/batch9/f42-visual-formula-dag/f42-visual-formula-dag.service';
 import { R26ReplayInterceptor } from 'src/engine/core-modules/r26-prod/storage/r26-replay.interceptor';
 import { TypeOrmR26Batch1StateRepository } from 'src/engine/core-modules/r26-prod/batch1/repositories/r26-batch1-state.repository';
 import { TypeOrmR26Batch2StateRepository } from 'src/engine/core-modules/r26-prod/batch2/repositories/r26-batch2-state.repository';
@@ -24,9 +31,6 @@ import {
   Req,
   UseGuards,
   UseInterceptors,
-  Injectable,
-  type CanActivate,
-  type ExecutionContext,
   type DynamicModule,
   type ModuleMetadata,
 } from '@nestjs/common';
@@ -34,8 +38,6 @@ import {
   R26ProdAuthGuard,
   R26_API_KEY_LOOKUP_TOKEN,
   R26_MEMBERSHIP_LOOKUP_TOKEN,
-  type R26AuthRequestLike,
-  type R26AuthenticatedPrincipal,
 } from 'src/engine/core-modules/r26-prod/security/r26-prod-auth.guard';
 import {
   TypeOrmR26ApiKeyLookupAdapter,
@@ -47,6 +49,7 @@ import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/securi
 import { R26TenantResilienceGuard } from 'src/engine/core-modules/r26-prod/security/r26-resilience.service';
 
 const PROVIDERS = [
+  R26F42VisualFormulaDagService,
   R26ProdAuthGuard,
   R26ProdEnvService,
   R26TenantRlsSessionService,
@@ -70,25 +73,6 @@ const PROVIDERS = [
   TypeOrmR26Batch16StateRepository,
 ];
 
-const R26_PRINCIPAL = Symbol('r26-principal');
-type R26Request = R26AuthRequestLike & {
-  [R26_PRINCIPAL]: R26AuthenticatedPrincipal;
-};
-
-@Injectable()
-class R26WorkspacePermissionGuard implements CanActivate {
-  constructor(
-    @Inject(R26ProdAuthGuard) private readonly guard: R26ProdAuthGuard,
-  ) {}
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<R26Request>();
-    request[R26_PRINCIPAL] = await this.guard.authenticateRequest(request, {
-      requiredRole: 'viewer',
-    });
-    return true;
-  }
-}
-
 @Controller('api/v2/r26/runtime')
 @UseGuards(R26WorkspacePermissionGuard)
 class R26RuntimeController {
@@ -109,7 +93,10 @@ class R26RuntimeController {
   }
 }
 
-const R26_CONTROLLERS = [R26RuntimeController];
+const R26_CONTROLLERS = [
+  R26F42VisualFormulaDagController,
+  R26RuntimeController,
+];
 
 // Scope response handling to this module. Other Twenty controllers retain their own contracts.
 for (const controller of R26_CONTROLLERS) {

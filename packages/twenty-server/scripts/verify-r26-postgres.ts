@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { strict as assert } from 'node:assert';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -23,6 +23,8 @@ import {
 import { type R26StateRepository } from 'src/engine/core-modules/r26-prod/storage/r26-state.repository';
 
 const run = async () => {
+  process.env.R26_SIGNING_SECRET = randomBytes(32).toString('hex');
+  process.env.R26_ENCRYPTION_KEY = randomBytes(32).toString('hex');
   const url = process.env.R26_TEST_DATABASE_URL;
   if (!url || !['localhost', '127.0.0.1'].includes(new URL(url).hostname)) {
     throw new Error('Use a disposable local PostgreSQL 16 test server');
@@ -628,9 +630,157 @@ const run = async () => {
           'PASS F01 authenticated CRUD, 201 creation, 200 alias replay, 409 mismatch and stale version, stream, delete and 404',
         );
       }
+      const contracts = ['R26-F42'];
+      const foreignKey = randomBytes(32).toString('hex');
+      const foreignId = randomUUID();
+      const foreignTenant = randomUUID();
+      await owner.query(
+        `INSERT INTO core."apiKey" VALUES($1,$2,'second',now()+interval '1 hour',null)`,
+        [foreignId, foreignTenant],
+      );
+      await owner.query(
+        "INSERT INTO core.r26_api_key_grant VALUES ($1,$2,$3,'operator')",
+        [
+          foreignId,
+          foreignTenant,
+          createHash('sha256').update(foreignKey).digest('hex'),
+        ],
+      );
+      for (const code of contracts) {
+        const pair = R26_ENDPOINTS[code];
+        assert.ok(routes.has(pair.primary), code + ' missing controller');
+        const body = JSON.parse(
+          readFileSync(
+            join(
+              process.cwd(),
+              '../twenty-front/src/modules/r26-prod/templates',
+              'batch' + Math.ceil(Number(code.slice(-2)) / 5) + '.json',
+            ),
+            'utf8',
+          ),
+        )[code];
+        const key = randomUUID();
+        const call = async (
+          method: string,
+          path: string,
+          data?: unknown,
+          credentials: Record<string, string> = headers,
+        ) => {
+          const response = await fetch(baseUrl + path, {
+            method,
+            headers: {
+              ...credentials,
+              'Content-Type': 'application/json',
+              'Idempotency-Key': key,
+            },
+            body: data === undefined ? undefined : JSON.stringify(data),
+            signal: AbortSignal.timeout(8000),
+          });
+          return { status: response.status, raw: await response.text() };
+        };
+        await owner.query(
+          'UPDATE core.r26_resilience SET tokens=120 WHERE tenant_id=$1',
+          [other],
+        );
+        assert.equal(
+          (await call('POST', pair.primary, body, {})).status,
+          401,
+          code,
+        );
+        assert.equal(
+          (await call('POST', pair.primary, body)).status,
+          403,
+          code,
+        );
+        await owner.query(
+          "UPDATE core.r26_api_key_grant SET permission='operator' WHERE workspace_id=$1",
+          [other],
+        );
+        assert.equal((await call('POST', pair.alias, {})).status, 400, code);
+        const race = await Promise.all([
+          call('POST', pair.primary, body),
+          call('POST', pair.alias, body),
+        ]);
+        assert.deepEqual(
+          race.map((result) => result.status).sort(),
+          [200, 201],
+          code,
+        );
+        const id = JSON.parse(race[0].raw).record.id;
+        assert.ok(id);
+        assert.equal(JSON.parse(race[1].raw).record.id, id);
+        const path = pair.primary + '/' + id;
+        const alias = pair.alias + '/' + id;
+        const foreign = { 'x-api-key': foreignKey };
+        assert.equal(
+          (await call('GET', alias, undefined, foreign)).status,
+          404,
+          code,
+        );
+        assert.equal(
+          (await call('GET', path + '/stream', undefined, foreign)).status,
+          404,
+          code,
+        );
+        assert.equal(
+          (await call('DELETE', alias, undefined, foreign)).status,
+          404,
+          code,
+        );
+        assert.equal((await call('GET', alias)).status, 200, code);
+        assert.match((await call('GET', path + '/stream')).raw, /event:/);
+        const edit = { ...body, expectedVersion: 1 };
+        const save = await call('PATCH', alias, edit);
+        assert.equal(save.status, 200, code + ' edit');
+        assert.equal(JSON.parse(save.raw).record.version, 2);
+        assert.equal((await call('PATCH', path, edit)).status, 409, code);
+        assert.equal((await call('DELETE', alias)).status, 200, code);
+        assert.equal((await call('GET', path)).status, 404, code);
+        assert.equal(
+          (await call('POST', pair.primary, body)).status,
+          409,
+          code,
+        );
+        await owner.query(
+          "UPDATE core.r26_api_key_grant SET permission='viewer' WHERE workspace_id=$1",
+          [other],
+        );
+        console.log(
+          'PASS',
+          code,
+          'dual-route CRUD, concurrent replay, SSE, isolation, stale edit and tombstone',
+        );
+      }
       await owner.query('UPDATE core."apiKey" SET "revokedAt"=now()');
       assert.equal((await request(headers)).status, 401);
       assert.equal((await request({ cookie: 'fixture=member' })).status, 200);
+      if (process.env.R26_LIVE_BROWSER === '1') {
+        await owner.query(
+          'UPDATE core."role" SET "canDestroyAllObjectRecords"=true, "canUpdateAllSettings"=true WHERE id=$1',
+          [role],
+        );
+        await owner.query(
+          'UPDATE core.r26_resilience SET tokens=120 WHERE tenant_id=$1',
+          [other],
+        );
+        await new Promise<void>((resolve, reject) => {
+          const browser = spawn(
+            process.execPath,
+            [
+              '../twenty-e2e-testing/scripts/verify-r26-live.mjs',
+              baseUrl,
+              ...contracts,
+            ],
+            { stdio: 'inherit' },
+          );
+          browser.on('error', reject);
+          browser.on('exit', (status) =>
+            status === 0
+              ? resolve()
+              : reject(new Error('Live browser check failed')),
+          );
+        });
+      }
       await owner.query('UPDATE core."userWorkspace" SET "deletedAt"=now()');
       assert.equal((await request({ cookie: 'fixture=member' })).status, 401);
       console.log(
@@ -652,6 +802,8 @@ const run = async () => {
           '--runInBand',
           '--no-cache',
           ...process.argv.slice(3),
+          '--testRegex',
+          '.*\\.(pg-spec|spec)\\.ts$',
         ],
         { stdio: 'inherit', env },
       );
