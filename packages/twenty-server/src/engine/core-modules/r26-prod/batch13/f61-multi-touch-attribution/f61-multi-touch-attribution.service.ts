@@ -1,13 +1,13 @@
-import { createHash } from 'node:crypto';
-import { performance } from 'node:perf_hooks';
 import {
+  ConflictException,
   BadRequestException,
   HttpException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-
+import { createHash } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
 import {
   type R26StateRow,
   type R26StateStatus,
@@ -30,7 +30,6 @@ import {
 } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.schema';
 import { TypeOrmR26Batch13StateRepository } from 'src/engine/core-modules/r26-prod/batch13/repositories/r26-batch13-state.repository';
 import { R26ProdEnvService } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
-
 export type AttributedTouchAllocation = {
   touchId: string;
   source: string;
@@ -108,6 +107,9 @@ export function computeMultiTouchAttribution(
   input: CreateMultiTouchAttributionInput,
   signingSecret: string,
 ): MultiTouchAttributionResult {
+  if (!input.consentReceiptId?.trim() || !input.touchpoints.length) {
+    throw new BadRequestException('Require consent evidence and touchpoints');
+  }
   const seen = new Set<string>();
   for (const touch of input.touchpoints) {
     if (seen.has(touch.touchId)) {
@@ -118,21 +120,40 @@ export function computeMultiTouchAttribution(
     seen.add(touch.touchId);
   }
 
-  const ordered = [...input.touchpoints].sort((a, b) =>
-    a.occurredAtIso.localeCompare(b.occurredAtIso),
+  const ordered = [...input.touchpoints].sort(
+    (a, b) =>
+      Date.parse(a.occurredAtIso) - Date.parse(b.occurredAtIso) ||
+      (a.touchId < b.touchId ? -1 : 1),
   );
   const rawWeights = computeWeights(ordered, input.model);
   const weightSum = rawWeights.reduce((acc, w) => acc + w, 0);
   const normalizedWeights = rawWeights.map((w) => w / (weightSum || 1));
 
-  let allocatedTotal = 0;
+  const shares = normalizedWeights.map((weight, index) => {
+    const exact = weight * input.revenueCents;
+    return {
+      index,
+      cents: Math.floor(exact),
+      fraction: exact - Math.floor(exact),
+    };
+  });
+  const remainder =
+    input.revenueCents - shares.reduce((sum, item) => sum + item.cents, 0);
+  for (const share of [...shares]
+    .sort((a, b) => b.fraction - a.fraction || a.index - b.index)
+    .slice(0, remainder)) {
+    share.cents++;
+  }
+  if (
+    shares.some((row) => row.cents < 0) ||
+    shares.reduce((sum, row) => sum + row.cents, 0) !== input.revenueCents
+  ) {
+    throw new BadRequestException('Allocation out of range');
+  }
+
   const channelBreakdownCents: Record<string, number> = {};
   const allocations: AttributedTouchAllocation[] = ordered.map((touch, idx) => {
-    const isLast = idx === ordered.length - 1;
-    const revenueCents = isLast
-      ? input.revenueCents - allocatedTotal
-      : Math.round(input.revenueCents * normalizedWeights[idx]);
-    allocatedTotal += revenueCents;
+    const revenueCents = shares[idx].cents;
 
     const creditPct = Number((normalizedWeights[idx] * 100).toFixed(2));
     channelBreakdownCents[touch.source] =
@@ -160,6 +181,9 @@ export function computeMultiTouchAttribution(
         tenantId,
         dealId: input.dealId,
         accountId: input.accountId,
+        currency: input.currency,
+        consentReceiptId: input.consentReceiptId,
+        touchpoints: ordered,
         revenueCents: input.revenueCents,
         model: input.model,
         allocations: allocations.map((a) => ({
@@ -194,26 +218,21 @@ export function computeMultiTouchAttribution(
 
 @Injectable()
 export class R26F61MultiTouchAttributionService {
-  private readonly resilience = new R26TenantResilienceGuard(
-    5,
-    30_000,
-    120,
-    20,
-  );
-
   constructor(
+    @Inject(R26TenantResilienceGuard)
+    private readonly resilience: R26TenantResilienceGuard,
     @Inject(TypeOrmR26Batch13StateRepository)
     private readonly store: TypeOrmR26Batch13StateRepository,
     @Inject(R26ProdEnvService)
     private readonly envService: R26ProdEnvService,
   ) {}
 
-  public setDegradedMode(tenantId: string, degraded: boolean) {
-    this.resilience.setTenantDegraded(tenantId, degraded);
+  public async setDegradedMode(tenantId: string, degraded: boolean) {
+    await this.resilience.setTenantDegraded(tenantId, degraded);
     return {
       feature: F61_FEATURE_CODE,
       tenantId,
-      degraded: this.resilience.isTenantDegraded(tenantId),
+      degraded: await this.resilience.isTenantDegraded(tenantId),
     };
   }
 
@@ -232,10 +251,10 @@ export class R26F61MultiTouchAttributionService {
     fallback?: R26Ses2FallbackEnvelope;
   }> {
     const startMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
 
     const signingSecret = this.envService.getValidatedConfig().signingSecret;
-    const isDegraded = this.resilience.isTenantDegraded(tenantId);
+    const isDegraded = await this.resilience.isTenantDegraded(tenantId);
     const attribution = computeMultiTouchAttribution(
       tenantId,
       input,
@@ -254,6 +273,7 @@ export class R26F61MultiTouchAttributionService {
     >;
     try {
       idempotentResult = await this.store.createIdempotent(F61_FEATURE_CODE, {
+        requestPayload: { ...input },
         tenantId,
         idempotencyKey,
         actorId,
@@ -266,7 +286,7 @@ export class R26F61MultiTouchAttributionService {
       });
     } catch (error: unknown) {
       if (!(error instanceof HttpException)) {
-        this.resilience.recordFailure(tenantId);
+        await this.resilience.recordFailure(tenantId);
       }
       throw error;
     }
@@ -314,7 +334,7 @@ export class R26F61MultiTouchAttributionService {
   }
 
   public async listAttributionLedgers(tenantId: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const items = await this.store.listByTenant(F61_FEATURE_CODE, tenantId);
     return {
       feature: F61_FEATURE_CODE,
@@ -325,7 +345,7 @@ export class R26F61MultiTouchAttributionService {
   }
 
   public async getAttributionLedger(tenantId: string, id: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const record = await this.store.findById(F61_FEATURE_CODE, tenantId, id);
     if (!record) {
       throw new NotFoundException(`Attribution ledger '${id}' not found`);
@@ -337,7 +357,7 @@ export class R26F61MultiTouchAttributionService {
     tenantId: string,
     id: string,
   ): Promise<string> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const record = await this.store.findById(F61_FEATURE_CODE, tenantId, id);
     if (!record) {
       throw new NotFoundException(`Attribution ledger '${id}' not found`);
@@ -367,7 +387,7 @@ export class R26F61MultiTouchAttributionService {
     input: UpdateMultiTouchAttributionInput,
   ) {
     const startMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const existing = await this.store.findById(F61_FEATURE_CODE, tenantId, id);
     if (!existing) {
       throw new NotFoundException(`Attribution ledger '${id}' not found`);
@@ -375,7 +395,32 @@ export class R26F61MultiTouchAttributionService {
 
     const prev =
       existing.payloadJson as unknown as CreateMultiTouchAttributionInput;
+    if (
+      (input.dealId !== undefined && input.dealId !== prev.dealId) ||
+      (input.accountId !== undefined && input.accountId !== prev.accountId) ||
+      (input.consentReceiptId !== undefined &&
+        input.consentReceiptId !== prev.consentReceiptId)
+    ) {
+      throw new ConflictException(
+        'Deal, account and consent are bound at creation',
+      );
+    }
+    const previousTouches = new Map(
+      prev.touchpoints.map((touch) => [touch.touchId, touch]),
+    );
+    for (const touch of input.touchpoints ?? []) {
+      const match = previousTouches.get(touch.touchId);
+      if (
+        match &&
+        (match.source !== touch.source ||
+          match.occurredAtIso !== touch.occurredAtIso ||
+          match.firstPartyCookieHash !== touch.firstPartyCookieHash)
+      ) {
+        throw new ConflictException('Source identity changed');
+      }
+    }
     const merged: CreateMultiTouchAttributionInput = {
+      consentReceiptId: prev.consentReceiptId,
       dealId: prev.dealId,
       accountId: prev.accountId,
       currency: prev.currency,
@@ -398,8 +443,24 @@ export class R26F61MultiTouchAttributionService {
       status: input.status ?? 'COMPLETED',
       payloadJson: {
         ...merged,
+        adjustments: [
+          ...((existing.payloadJson.adjustments ?? []) as Record<
+            string,
+            unknown
+          >[]),
+          {
+            actorId,
+            version: existing.version + 1,
+            previousModel: prev.model,
+            model: merged.model,
+            previousDigest: (
+              existing.payloadJson.attribution as MultiTouchAttributionResult
+            ).attributionDigestSha256,
+            digest: attribution.attributionDigestSha256,
+          },
+        ],
         attribution,
-        degradedFallbackUsed: this.resilience.isTenantDegraded(tenantId),
+        degradedFallbackUsed: await this.resilience.isTenantDegraded(tenantId),
       },
       stage: `REATTRIBUTED_${merged.model}`,
       actorId,
@@ -419,7 +480,7 @@ export class R26F61MultiTouchAttributionService {
     actorId: string,
     id: string,
   ) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const result = await this.store.deleteCascading(
       F61_FEATURE_CODE,
       tenantId,
@@ -433,7 +494,7 @@ export class R26F61MultiTouchAttributionService {
   }
 
   public async getUsageSummary(tenantId: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const summary = await this.store.getUsageSummary(
       F61_FEATURE_CODE,
       tenantId,

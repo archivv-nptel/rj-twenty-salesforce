@@ -1,0 +1,104 @@
+{
+  "R26-F36": {
+    "homeRegion": "us-east-1",
+    "geoDnsHost": "geo.meridian.example",
+    "replicationMode": "ACTIVE_ACTIVE",
+    "consistencyLevel": "BOUNDED_STALENESS",
+    "shards": [
+      {
+        "region": "us-east-1",
+        "role": "PRIMARY",
+        "weight": 60,
+        "replicationLagMs": 4,
+        "healthy": true
+      },
+      {
+        "region": "eu-central-1",
+        "role": "ACTIVE_REPLICA",
+        "weight": 40,
+        "replicationLagMs": 18,
+        "healthy": true
+      }
+    ],
+    "measuredEdgeTtfbMs": 41,
+    "slaEdgeTtfbMs": 80
+  },
+  "R26-F37": {
+    "peerOrgId": "partner-acme-org",
+    "peerEndpointUrl": "https://fed.acme.example/api/v2/handshake",
+    "sharedCapabilities": ["accounts:read", "marketplace:offer"],
+    "dataClassification": "PARTNER",
+    "handshakeNonce": "nonce-f37-abcdef12",
+    "measuredNegotiationMs": 18,
+    "slaNegotiationMs": 50,
+    "tokenTtlSeconds": 3600
+  },
+  "R26-F38": {
+    "activeRoute": "/forecasts",
+    "ssoMode": "OIDC",
+    "prefsJsonb": {
+      "density": "compact",
+      "pinnedViews": ["q4-pipeline"]
+    },
+    "wcag22AaEnabled": true,
+    "onboardingStep": "IMPORT",
+    "commandPaletteEnabled": true,
+    "measuredLcpMs": 820,
+    "measuredCls": 0.02,
+    "measuredInpMs": 54
+  },
+  "R26-F39": {
+    "deviceId": "macbook-pro-f39-01",
+    "osPlatform": "MACOS",
+    "lastSeq": 5,
+    "pendingOps": [
+      {
+        "opId": "op-a1",
+        "entity": "task:101",
+        "opType": "UPSERT",
+        "seq": 6,
+        "payloadDigest": "aaaa1111"
+      },
+      {
+        "opId": "op-a2",
+        "entity": "task:102",
+        "opType": "DELETE",
+        "seq": 7,
+        "payloadDigest": "bbbb2222"
+      }
+    ],
+    "keychainEnabled": true,
+    "airGappedMode": false,
+    "sqlCipherEnabled": true,
+    "autoUpdaterDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "measuredColdLaunchMs": 880,
+    "measuredIdleRamMb": 124
+  },
+  "R26-F40": {
+    "platformId": "P1_MERIDIAN_REVENUE_OS",
+    "bindingStatus": "ACTIVE",
+    "zedToken": "",
+    "participatingRepos": ["R12", "R18", "R20", "R21", "R22", "R26", "R29"],
+    "workflowEdges": [
+      {
+        "from": "R12",
+        "to": "R29"
+      },
+      {
+        "from": "R29",
+        "to": "R26"
+      },
+      {
+        "from": "R26",
+        "to": "R18"
+      },
+      {
+        "from": "R18",
+        "to": "R20"
+      }
+    ],
+    "standaloneGuaranteeVerified": true,
+    "measuredHopOverheadMs": 9,
+    "slaHopOverheadMs": 25
+  }
+}

@@ -38,7 +38,7 @@ export class CreateR26Batch16Tables1765800076000 implements MigrationInterface {
     for (const spec of BATCH16_STATE_TABLES) {
       await queryRunner.query(`
         CREATE TABLE IF NOT EXISTS "core"."${spec.table}" (
-          "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+          "id" uuid NOT NULL DEFAULT gen_random_uuid(),
           "tenant_id" character varying(128) NOT NULL,
           "idempotency_key" character varying(256) NOT NULL,
           "status" character varying(32) NOT NULL DEFAULT 'ACTIVE',
@@ -70,7 +70,7 @@ export class CreateR26Batch16Tables1765800076000 implements MigrationInterface {
 
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "core"."rj_twenty_salesforce_batch16_usage_ledger" (
-        "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "tenant_id" character varying(128) NOT NULL,
         "feature_code" character varying(16) NOT NULL,
         "resource_id" character varying(128) NOT NULL,
@@ -90,7 +90,7 @@ export class CreateR26Batch16Tables1765800076000 implements MigrationInterface {
 
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "core"."rj_twenty_salesforce_batch16_checkpoints" (
-        "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "tenant_id" character varying(128) NOT NULL,
         "feature_code" character varying(16) NOT NULL,
         "resource_id" character varying(128) NOT NULL,
@@ -120,8 +120,8 @@ export class CreateR26Batch16Tables1765800076000 implements MigrationInterface {
       await queryRunner.query(`
         CREATE POLICY "r26_tenant_isolation_policy"
         ON "core"."${table}"
-        USING ("tenant_id" = current_setting('app.current_tenant_id', true))
-        WITH CHECK ("tenant_id" = current_setting('app.current_tenant_id', true))
+        USING ("tenant_id" = NULLIF(current_setting('app.tenant_id', true), ''))
+        WITH CHECK ("tenant_id" = NULLIF(current_setting('app.tenant_id', true), ''))
       `);
     }
   }
