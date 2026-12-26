@@ -1,0 +1,173 @@
+{
+  "R26-F51": {
+    "accountId": "acct-acme-01",
+    "opportunityId": "opp-acme-2027",
+    "stakeholders": [
+      {
+        "stakeholderId": "st-cfo",
+        "name": "Elena Vance",
+        "title": "CFO",
+        "buyingRole": "ECONOMIC_BUYER",
+        "engagementScore": 82,
+        "emailBounced": false,
+        "titleStaleDays": 10
+      },
+      {
+        "stakeholderId": "st-champ",
+        "name": "Marcus Chen",
+        "title": "VP RevOps",
+        "buyingRole": "CHAMPION",
+        "engagementScore": 91,
+        "emailBounced": false,
+        "titleStaleDays": 5
+      },
+      {
+        "stakeholderId": "st-arch",
+        "name": "Priya Nair",
+        "title": "Principal Architect",
+        "buyingRole": "TECHNICAL_EVALUATOR",
+        "engagementScore": 76,
+        "emailBounced": false,
+        "titleStaleDays": 20
+      }
+    ],
+    "reportingEdges": [
+      {
+        "managerStakeholderId": "st-cfo",
+        "directReportStakeholderId": "st-champ"
+      },
+      {
+        "managerStakeholderId": "st-champ",
+        "directReportStakeholderId": "st-arch"
+      }
+    ]
+  },
+  "R26-F52": {
+    "opportunityId": "opp-acme-2026",
+    "dealRoomTitle": "Acme Corp Enterprise Deal Room",
+    "targetCloseDate": "2027-01-31",
+    "milestones": [
+      {
+        "milestoneId": "m-discovery",
+        "title": "Technical discovery sign-off",
+        "ownerSide": "SELLER",
+        "dueDate": "2027-01-05",
+        "status": "COMPLETED"
+      },
+      {
+        "milestoneId": "m-security",
+        "title": "InfoSec questionnaire approval",
+        "ownerSide": "BUYER",
+        "dueDate": "2027-01-15",
+        "status": "BLOCKED"
+      }
+    ],
+    "dependencies": [
+      {
+        "prerequisiteMilestoneId": "m-discovery",
+        "dependentMilestoneId": "m-security"
+      }
+    ],
+    "guestBuyerEmails": ["cfo@acme.example.com", "security@acme.example.com"],
+    "guestAclScope": "COMMENT_AND_SIGN"
+  },
+  "R26-F53": {
+    "fiscalQuarter": "FY27-Q2",
+    "records": [
+      {
+        "opportunityId": "opp-201",
+        "competitorName": "AcmeCRM",
+        "outcome": "WON",
+        "dealArrUsd": 250000,
+        "objectionCategory": "MIGRATION",
+        "r10TranscriptRef": "r10-tx-201"
+      },
+      {
+        "opportunityId": "opp-202",
+        "competitorName": "AcmeCRM",
+        "outcome": "LOST",
+        "dealArrUsd": 150000,
+        "objectionCategory": "MIGRATION",
+        "r10TranscriptRef": "r10-tx-202"
+      }
+    ]
+  },
+  "R26-F54": {
+    "accountId": "acc-global-99",
+    "halfLifeDays": 14,
+    "personalDomainBlocklist": [
+      "gmail.com",
+      "yahoo.com",
+      "icloud.com",
+      "outlook.example.com"
+    ],
+    "interactions": [
+      {
+        "interactionId": "int-1",
+        "channel": "CALENDAR",
+        "counterpartyEmail": "cfo@globex.example.com",
+        "daysAgo": 1,
+        "replyIntentScore": 0.9
+      },
+      {
+        "interactionId": "int-2",
+        "channel": "EMAIL",
+        "counterpartyEmail": "exec@outlook.example.com",
+        "daysAgo": 0,
+        "replyIntentScore": 1
+      },
+      {
+        "interactionId": "int-3",
+        "channel": "CALL",
+        "counterpartyEmail": "vp@globex.example.com",
+        "daysAgo": 2,
+        "replyIntentScore": 0.8
+      }
+    ],
+    "refreshLagMinutes": 1.5
+  },
+  "R26-F55": {
+    "opportunityId": "opp-cpq-01",
+    "pricebookVersion": "pb-2027-ent-v2",
+    "currency": "USD",
+    "lineItems": [
+      {
+        "sku": "R26-ENT-SEAT",
+        "productName": "Meridian CRM Enterprise Seat",
+        "pricingModel": "GRADUATED",
+        "quantity": 120,
+        "termMonths": 24,
+        "discountPct": 10,
+        "tiers": [
+          {
+            "upToUnits": 50,
+            "unitPriceCents": 5000
+          },
+          {
+            "upToUnits": 100,
+            "unitPriceCents": 4500
+          },
+          {
+            "upToUnits": null,
+            "unitPriceCents": 4000
+          }
+        ]
+      },
+      {
+        "sku": "R26-AI-PACK",
+        "productName": "AI RevOps Copilot Pack",
+        "pricingModel": "FLAT",
+        "quantity": 1,
+        "termMonths": 24,
+        "discountPct": 0,
+        "tiers": [
+          {
+            "upToUnits": null,
+            "unitPriceCents": 100000
+          }
+        ]
+      }
+    ],
+    "quoteDurationSec": 38
+  }
+}

@@ -33,7 +33,7 @@ abstract class R26Batch15BaseStateEntity implements R26StateRow {
   @Column({ type: 'varchar', length: 32, default: 'ACTIVE' })
   status!: R26StateStatus;
 
-  @Column({ name: 'payload_json', type: 'jsonb', default: () => "'{}'::jsonb" })
+  @Column({ name: 'payload_json', type: 'jsonb', default: {} })
   payloadJson!: Record<string, unknown>;
 
   @Column({ name: 'audit_checksum', type: 'varchar', length: 128 })
@@ -56,6 +56,7 @@ abstract class R26Batch15BaseStateEntity implements R26StateRow {
   name: 'rj_twenty_salesforce_sfdc_hubspot_migrator_f71',
   schema: 'core',
 })
+@Index('IDX_GIN_CE_SFDC_HUBSPOT_MIGRATOR_F71', { synchronize: false })
 @Index('IDX_R26_F71_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -66,6 +67,7 @@ export class R26F71SfdcHubspotMigratorStateEntity extends R26Batch15BaseStateEnt
   name: 'rj_twenty_salesforce_r22_rebac_row_field_security_f72',
   schema: 'core',
 })
+@Index('IDX_GIN_REBAC_ROW_FIELD_SECURITY_F72', { synchronize: false })
 @Index('IDX_R26_F72_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -76,6 +78,7 @@ export class R26F72R22RebacRowFieldSecurityStateEntity extends R26Batch15BaseSta
   name: 'rj_twenty_salesforce_revenue_mcp_server_f73',
   schema: 'core',
 })
+@Index('IDX_GIN_FORCE_REVENUE_MCP_SERVER_F73', { synchronize: false })
 @Index('IDX_R26_F73_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -86,6 +89,7 @@ export class R26F73RevenueMcpServerStateEntity extends R26Batch15BaseStateEntity
   name: 'rj_twenty_salesforce_graphql_sql_read_replica_f74',
   schema: 'core',
 })
+@Index('IDX_GIN_GRAPHQL_SQL_READ_REPLICA_F74', { synchronize: false })
 @Index('IDX_R26_F74_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -96,6 +100,7 @@ export class R26F74GraphqlSqlReadReplicaStateEntity extends R26Batch15BaseStateE
   name: 'rj_twenty_salesforce_sovereign_residency_shards_f75',
   schema: 'core',
 })
+@Index('IDX_GIN_VEREIGN_RESIDENCY_SHARDS_F75', { synchronize: false })
 @Index('IDX_R26_F75_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })

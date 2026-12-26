@@ -1,0 +1,81 @@
+import { strict as assert } from 'node:assert';
+import { chromium } from 'playwright';
+import { bundle } from './build-r26-console.mjs';
+
+const [baseUrl, ...codes] = process.argv.slice(2);
+assert.equal(new URL(baseUrl).hostname, '127.0.0.1');
+assert.ok(codes.length);
+const browser = await chromium.launch({
+  executablePath: process.env.R26_CHROMIUM_PATH,
+});
+try {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page
+    .context()
+    .addCookies([{ name: 'fixture', value: 'member', url: baseUrl }]);
+  await page.route(baseUrl + '/r26-prod/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><html><body><div id="root"></div><script src="/bundle.js"></script></body></html>',
+    }),
+  );
+  await page.route(baseUrl + '/bundle.js', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: Buffer.from(bundle),
+    }),
+  );
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  for (const code of codes) {
+    const batch = 'batch' + Math.ceil(Number(code.slice(-2)) / 5);
+    const empty = page.getByTestId('r26-' + batch + '-empty-state');
+    const rowPrefix = 'r26-' + batch + '-record-';
+    await page.goto(baseUrl + '/r26-prod/' + batch + '?feature=' + code);
+    await page
+      .getByRole('tab', { selected: true, name: new RegExp(code) })
+      .waitFor();
+    await empty.waitFor();
+    await button('Create Record').click();
+    await page
+      .getByText(/Created record /)
+      .first()
+      .waitFor();
+    const row = page.locator('[data-testid^="' + rowPrefix + '"]');
+    await row.first().waitFor();
+    assert.equal(await row.count(), 1);
+    const id = (await row.first().getAttribute('data-testid')).slice(
+      rowPrefix.length,
+    );
+    await page.getByTestId('r26-sse-stream-btn-' + id).click();
+    await page
+      .getByText(/checkpoint/i)
+      .first()
+      .waitFor();
+    await button('Edit').click();
+    await button('Save Update').click();
+    await page
+      .getByText(/Updated record .*version 2/)
+      .first()
+      .waitFor();
+    await page.reload();
+    await page.getByTestId('r26-version-badge-' + id).waitFor();
+    await button('Delete').click();
+    await page
+      .getByText(/Deleted record /)
+      .first()
+      .waitFor();
+    await page.reload();
+    await empty.waitFor();
+    assert.deepEqual(errors, []);
+    console.log(
+      'PASS live Playwright',
+      code,
+      'deep link, create, stream, edit, reload, delete and empty state',
+    );
+  }
+} finally {
+  await browser.close();
+}

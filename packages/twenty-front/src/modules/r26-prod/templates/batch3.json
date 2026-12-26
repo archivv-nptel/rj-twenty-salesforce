@@ -1,0 +1,220 @@
+{
+  "R26-F11": {
+    "serviceName": "twenty-crm-api",
+    "windowMinutes": 60,
+    "headSampleRate": 0,
+    "highLatencyThresholdMs": 250,
+    "costAnomalyThresholdMicroUsd": 50000,
+    "sloTargetAvailability": 0.999,
+    "maxCpuOverheadPct": 1.5,
+    "spans": [
+      {
+        "traceId": "trace-err-0001",
+        "spanName": "POST /opportunities",
+        "durationMs": 42,
+        "statusCode": 500,
+        "isError": true,
+        "costMicroUsd": 100,
+        "cpuOverheadPct": 0.4
+      },
+      {
+        "traceId": "trace-slow-0002",
+        "spanName": "GET /hybrid-search",
+        "durationMs": 410,
+        "statusCode": 200,
+        "isError": false,
+        "costMicroUsd": 200,
+        "cpuOverheadPct": 0.5
+      },
+      {
+        "traceId": "trace-cost-0003",
+        "spanName": "POST /ai-router",
+        "durationMs": 90,
+        "statusCode": 200,
+        "isError": false,
+        "costMicroUsd": 85000,
+        "cpuOverheadPct": 0.6
+      },
+      {
+        "traceId": "trace-norm-0004",
+        "spanName": "GET /healthz",
+        "durationMs": 4,
+        "statusCode": 200,
+        "isError": false,
+        "costMicroUsd": 10,
+        "cpuOverheadPct": 0.2
+      }
+    ]
+  },
+  "R26-F12": {
+    "toolName": "crm.contacts.search",
+    "toolVersion": "1.2.0",
+    "requiredScope": "mcp:crm.contacts.read",
+    "riskLevel": "LOW",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "limit": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "includeArchived": {
+          "type": "boolean"
+        },
+        "filters": {
+          "type": "object"
+        },
+        "tags": {
+          "type": "array"
+        }
+      },
+      "required": ["query", "limit"],
+      "additionalProperties": false
+    },
+    "arguments": {
+      "query": "Acme Corp",
+      "limit": 25,
+      "includeArchived": false,
+      "filters": {
+        "region": "NA"
+      },
+      "tags": ["enterprise", "vip"]
+    },
+    "capabilityToken": {
+      "tokenId": "",
+      "subject": "",
+      "tenantId": "",
+      "grantedScopes": ["mcp:crm.contacts.read"],
+      "expiresAtEpochSec": 0,
+      "signatureHex": ""
+    }
+  },
+  "R26-F13": {
+    "workflowName": "Deal Won -> n8n ERP Provisioning Bridge",
+    "eventSubject": "opportunity/opp-9001/closed-won",
+    "workflowSteps": [
+      {
+        "id": "ingest",
+        "name": "Ingest CloudEvent",
+        "adapter": "internal",
+        "timeoutMs": 15000
+      },
+      {
+        "id": "enrich",
+        "name": "Enrich Account Data",
+        "adapter": "n8n",
+        "timeoutMs": 15000
+      },
+      {
+        "id": "invoice",
+        "name": "Provision ERP Invoice",
+        "adapter": "temporal",
+        "timeoutMs": 15000
+      }
+    ],
+    "workflowEdges": [
+      {
+        "from": "ingest",
+        "to": "enrich"
+      },
+      {
+        "from": "enrich",
+        "to": "invoice"
+      }
+    ],
+    "dispatchTarget": {
+      "endpointUrl": "https://n8n.meridian.example.com/webhooks/r03-bridge",
+      "maxAttempts": 3,
+      "baseDelayMs": 500,
+      "maxJitterMs": 200
+    },
+    "eventPayload": {
+      "opportunityId": "opp-9001",
+      "amountCents": 2500000,
+      "currency": "USD"
+    },
+    "correlationId": "corr-r03-9001"
+  },
+  "R26-F14": {
+    "queryText": "enterprise annual contract renewal",
+    "queryEmbedding": [0.9, 0.4, 0.1, -0.2],
+    "documents": [
+      {
+        "recordId": "doc-lexical-leader",
+        "objectType": "opportunity",
+        "title": "Enterprise Renewal Q4",
+        "bm25Score": 24.5,
+        "embedding": [0.1, -0.8, 0.7, 0.5],
+        "deleted": false
+      },
+      {
+        "recordId": "doc-hybrid-best",
+        "objectType": "account",
+        "title": "Acme Enterprise Annual Contract",
+        "bm25Score": 21,
+        "embedding": [0.89, 0.41, 0.09, -0.21],
+        "deleted": false
+      },
+      {
+        "recordId": "doc-vector-only",
+        "objectType": "note",
+        "title": "Semantic Alignment Brief",
+        "bm25Score": 4,
+        "embedding": [0.85, 0.38, 0.12, -0.18],
+        "deleted": false
+      },
+      {
+        "recordId": "doc-tombstoned",
+        "objectType": "contact",
+        "title": "Deleted Lead Record",
+        "bm25Score": 99,
+        "embedding": [0.9, 0.4, 0.1, -0.2],
+        "deleted": true
+      }
+    ],
+    "syncCursor": "cursor-2026-12-18T00:00:00Z#0042",
+    "deletedCount": 2,
+    "rrfK": 60,
+    "topK": 10,
+    "slaBudgetMs": 45
+  },
+  "R26-F15": {
+    "commitSha": "cfb4334e",
+    "branchName": "prod/batch-3-r26-f11-f15",
+    "maxPipelineSeconds": 480,
+    "hermeticFixtures": ["postgres-16", "redis-7"],
+    "contractChecks": [
+      {
+        "contractId": "contracts.crm.graph.graphql.v1",
+        "expectedSemVer": "1.0.0",
+        "observedSemVer": "1.2.0",
+        "breakingFieldsRemoved": 0
+      }
+    ],
+    "loadBenchmarks": [
+      {
+        "suiteName": "hybrid-search-p95",
+        "baselineP95Ms": 40,
+        "observedP95Ms": 42,
+        "maxAllowedRegressionPct": 15,
+        "errorRatePct": 0,
+        "maxErrorRatePct": 0.5
+      }
+    ],
+    "regressionSuites": [
+      {
+        "suiteName": "r26-prod-server",
+        "passedCount": 82,
+        "failedCount": 0,
+        "skippedCount": 0,
+        "durationSeconds": 38.5
+      }
+    ]
+  }
+}

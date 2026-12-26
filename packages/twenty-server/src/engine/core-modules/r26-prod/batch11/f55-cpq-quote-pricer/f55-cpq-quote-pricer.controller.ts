@@ -1,7 +1,9 @@
+import { R26WorkspacePermissionGuard } from 'src/engine/core-modules/r26-prod/security/r26-workspace-permission.guard';
 import {
   BadRequestException,
   Body,
   Controller,
+  UseGuards,
   Delete,
   Get,
   Header,
@@ -13,7 +15,6 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-
 import {
   CreateCpqQuoteSchema,
   F55DegradedModeSchema,
@@ -26,7 +27,7 @@ import {
   R26ProdAuthGuard,
   type R26AuthRequestLike,
 } from 'src/engine/core-modules/r26-prod/security/r26-prod-auth.guard';
-
+@UseGuards(R26WorkspacePermissionGuard)
 @Controller([F55_PRIMARY_ROUTE, F55_ALIAS_ROUTE])
 export class R26F55CpqQuotePricerController {
   constructor(
@@ -43,7 +44,7 @@ export class R26F55CpqQuotePricerController {
     @Body() body: unknown,
   ) {
     const auth = await this.authGuard.authenticateRequest(req, {
-      requiredRole: 'member',
+      requiredRole: 'operator',
     });
     if (!idempotencyKey || idempotencyKey.trim().length < 4) {
       throw new BadRequestException({
@@ -138,7 +139,7 @@ export class R26F55CpqQuotePricerController {
     @Body() body: unknown,
   ) {
     const auth = await this.authGuard.authenticateRequest(req, {
-      requiredRole: 'member',
+      requiredRole: 'operator',
     });
     const parsed = UpdateCpqQuoteSchema.safeParse(body);
     if (!parsed.success) {

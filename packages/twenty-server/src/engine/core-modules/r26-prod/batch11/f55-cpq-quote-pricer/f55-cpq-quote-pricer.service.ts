@@ -1,11 +1,20 @@
-import { createHash } from 'node:crypto';
 import {
+  ConflictException,
+  Inject,
   HttpException,
   BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-
+import {
+  CreateCpqQuoteSchema,
+  F55_EVENT_TYPE,
+  F55_MAX_SELF_SERVE_DISCOUNT_PCT,
+  type CreateCpqQuoteInput,
+  type QuoteLineItem,
+  type UpdateCpqQuoteInput,
+} from './f55-cpq-quote-pricer.schema';
+import { createHash } from 'node:crypto';
 import { type R26StateRow } from 'src/engine/core-modules/r26-prod/batch1/entities/r26-batch1.entities';
 import {
   R26TenantResilienceGuard,
@@ -14,16 +23,8 @@ import {
   computeHmacSha256,
   formatSseStream,
 } from 'src/engine/core-modules/r26-prod/batch1/shared/r26-prod-crypto-resilience';
-import {
-  F55_EVENT_TYPE,
-  F55_MAX_SELF_SERVE_DISCOUNT_PCT,
-  type CreateCpqQuoteInput,
-  type QuoteLineItem,
-  type UpdateCpqQuoteInput,
-} from 'src/engine/core-modules/r26-prod/batch11/f55-cpq-quote-pricer/f55-cpq-quote-pricer.schema';
 import { TypeOrmR26Batch11StateRepository } from 'src/engine/core-modules/r26-prod/batch11/repositories/r26-batch11-state.repository';
 import { R26ProdEnvService } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
-
 const FEATURE_CODE = 'R26-F55' as const;
 
 export type PricedLineResult = {
@@ -53,6 +54,15 @@ export type CpqQuoteManifest = {
 export function priceLineItemDeterministic(
   item: QuoteLineItem,
 ): PricedLineResult {
+  const last = item.tiers[item.tiers.length - 1];
+  if (
+    !last ||
+    item.tiers.slice(0, -1).some((tier) => tier.upToUnits === null) ||
+    (last.upToUnits !== null && last.upToUnits < item.quantity) ||
+    (item.pricingModel === 'FLAT' && item.tiers.length !== 1)
+  ) {
+    throw new BadRequestException('Tier bounds do not cover this quantity');
+  }
   let prevBound = 0;
   for (const tier of item.tiers) {
     if (tier.upToUnits !== null && tier.upToUnits <= prevBound) {
@@ -95,11 +105,24 @@ export function priceLineItemDeterministic(
     }
   }
 
-  const discountMultiplier = (100 - item.discountPct) / 100;
-  const netMonthlyCents = Math.round(grossMonthlyCents * discountMultiplier);
+  if (!Number.isSafeInteger(grossMonthlyCents)) {
+    throw new BadRequestException('Price overflow');
+  }
+  const netMonthlyCents = Number(
+    (BigInt(grossMonthlyCents) *
+      BigInt(10000 - Math.round(item.discountPct * 100)) +
+      BigInt(5000)) /
+      BigInt(10000),
+  );
   const lineTcvCents = netMonthlyCents * item.termMonths;
-  const lineAcvCents = Math.round((lineTcvCents * 12) / item.termMonths);
-
+  const lineAcvCents = netMonthlyCents * 12;
+  if (
+    ![lineAcvCents, lineTcvCents, grossMonthlyCents * item.termMonths].every(
+      Number.isSafeInteger,
+    )
+  ) {
+    throw new BadRequestException('Line total overflow');
+  }
   return {
     sku: item.sku,
     grossMonthlyCents,
@@ -141,6 +164,11 @@ export function buildCpqQuoteManifest(params: {
     netAcvCents += priced.lineAcvCents;
   }
 
+  if (
+    ![subtotalTcvCents, netTcvCents, netAcvCents].every(Number.isSafeInteger)
+  ) {
+    throw new BadRequestException('Quote total overflow');
+  }
   const totalDiscountCents = subtotalTcvCents - netTcvCents;
   const requiresDealDeskApproval = pricedLines.some(
     (l) => l.requiresDealDeskApproval,
@@ -151,6 +179,7 @@ export function buildCpqQuoteManifest(params: {
     opportunityId: params.opportunityId,
     pricebookVersion: params.pricebookVersion,
     currency: params.currency,
+    catalog: params.lineItems,
     pricedLines,
     netTcvCents,
     netAcvCents,
@@ -183,24 +212,19 @@ export function buildCpqQuoteManifest(params: {
 
 @Injectable()
 export class R26F55CpqQuotePricerService {
-  private readonly resilience = new R26TenantResilienceGuard(
-    5,
-    30_000,
-    120,
-    20,
-  );
-
   constructor(
+    @Inject(R26TenantResilienceGuard)
+    private readonly resilience: R26TenantResilienceGuard,
     private readonly repository: TypeOrmR26Batch11StateRepository,
     private readonly envService: R26ProdEnvService,
   ) {}
 
-  public setTenantDegraded(tenantId: string, degraded: boolean) {
-    this.resilience.setTenantDegraded(tenantId, degraded);
+  public async setTenantDegraded(tenantId: string, degraded: boolean) {
+    await this.resilience.setTenantDegraded(tenantId, degraded);
     return {
       featureCode: FEATURE_CODE,
       tenantId,
-      degradedMode: this.resilience.isTenantDegraded(tenantId),
+      degradedMode: await this.resilience.isTenantDegraded(tenantId),
     };
   }
 
@@ -211,16 +235,16 @@ export class R26F55CpqQuotePricerService {
     input: CreateCpqQuoteInput,
   ) {
     const startMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
 
-    if (this.resilience.isTenantDegraded(tenantId)) {
+    if (await this.resilience.isTenantDegraded(tenantId)) {
       return {
         featureCode: FEATURE_CODE,
         record: null,
         replayed: false,
         degradedMode: true,
         fallback: buildSes2FallbackEnvelope(
-          'CPQ catalog service degraded; falling back to locked static pricebook snapshot',
+          'CPQ catalog unavailable. No quote was committed.',
           startMs,
         ),
         event: buildCloudEvent({
@@ -244,7 +268,7 @@ export class R26F55CpqQuotePricerService {
       pricebookVersion: input.pricebookVersion,
       currency: input.currency,
       lineItems: input.lineItems,
-      quoteDurationSec: input.quoteDurationSec,
+      quoteDurationSec: (performance.now() - startMs) / 1000,
       signingSecret: secret,
     });
 
@@ -252,14 +276,16 @@ export class R26F55CpqQuotePricerService {
       opportunityId: input.opportunityId,
       pricebookVersion: input.pricebookVersion,
       currency: input.currency,
-      quoteDurationSec: input.quoteDurationSec,
+      quoteDurationSec: (performance.now() - startMs) / 1000,
       lineItems: input.lineItems,
       manifest,
+      revisions: [],
     };
 
     let result: Awaited<ReturnType<typeof this.repository.createIdempotent>>;
     try {
       result = await this.repository.createIdempotent(FEATURE_CODE, {
+        requestPayload: { ...input },
         tenantId,
         actorId,
         idempotencyKey,
@@ -270,12 +296,12 @@ export class R26F55CpqQuotePricerService {
       });
     } catch (error) {
       if (!(error instanceof HttpException)) {
-        this.resilience.recordFailure(tenantId);
+        await this.resilience.recordFailure(tenantId);
       }
       throw error;
     }
 
-    this.resilience.recordSuccess(tenantId);
+    await this.resilience.recordSuccess(tenantId);
 
     return {
       featureCode: FEATURE_CODE,
@@ -302,7 +328,7 @@ export class R26F55CpqQuotePricerService {
   }
 
   public async listQuotes(tenantId: string, limit = 50) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const items = await this.repository.listByTenant(
       FEATURE_CODE,
       tenantId,
@@ -312,12 +338,12 @@ export class R26F55CpqQuotePricerService {
       featureCode: FEATURE_CODE,
       items,
       total: items.length,
-      degradedMode: this.resilience.isTenantDegraded(tenantId),
+      degradedMode: await this.resilience.isTenantDegraded(tenantId),
     };
   }
 
   public async getQuote(tenantId: string, id: string): Promise<R26StateRow> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const found = await this.repository.findById(FEATURE_CODE, tenantId, id);
     if (!found) {
       throw new NotFoundException({
@@ -334,26 +360,55 @@ export class R26F55CpqQuotePricerService {
     id: string,
     input: UpdateCpqQuoteInput,
   ) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const existing = await this.getQuote(tenantId, id);
     const current = existing.payloadJson;
 
-    const nextItems =
-      input.lineItems ??
-      (current['lineItems'] as QuoteLineItem[] | undefined) ??
-      [];
-
-    const secret = this.envService.getValidatedConfig().signingSecret;
+    if (
+      existing.version !== input.expectedVersion ||
+      existing.status === 'COMPLETED'
+    ) {
+      throw new ConflictException('Stale or approved quote');
+    }
+    const previous = CreateCpqQuoteSchema.parse(current);
+    const nextItems = input.lineItems ?? previous.lineItems;
+    const pricebookVersion =
+      input.pricebookVersion ?? previous.pricebookVersion;
+    const revisions = (current.revisions ?? []) as Record<string, unknown>[];
+    const terms = ({ productName, pricingModel, tiers }: QuoteLineItem) =>
+      JSON.stringify({ productName, pricingModel, tiers });
+    if (pricebookVersion === previous.pricebookVersion) {
+      for (const item of nextItems) {
+        const original = previous.lineItems.find((old) => old.sku === item.sku);
+        if (!original || terms(original) !== terms(item)) {
+          throw new ConflictException(
+            'Publish changed SKU terms under a new pricebook version',
+          );
+        }
+      }
+    } else if (
+      !input.lineItems ||
+      revisions.some((row) => row.pricebookVersion === pricebookVersion)
+    ) {
+      throw new ConflictException(
+        'Supply the new pricebook items and a fresh version',
+      );
+    }
     const manifest = buildCpqQuoteManifest({
       tenantId,
-      opportunityId: String(current['opportunityId'] ?? 'opp-unknown'),
-      pricebookVersion: String(current['pricebookVersion'] ?? 'pb-2027-v1'),
-      currency: String(current['currency'] ?? 'USD'),
+      ...previous,
+      pricebookVersion,
       lineItems: nextItems,
-      quoteDurationSec: Number(current['quoteDurationSec'] ?? 42),
-      signingSecret: secret,
+      signingSecret: this.envService.getValidatedConfig().signingSecret,
     });
-
+    if (input.status === 'COMPLETED' && manifest.requiresDealDeskApproval) {
+      throw new ConflictException('Deal desk approval required');
+    }
+    const snapshot = {
+      ...previous,
+      version: existing.version,
+      manifest: current.manifest,
+    };
     const updated = await this.repository.updateOptimistic(FEATURE_CODE, {
       id,
       tenantId,
@@ -362,10 +417,16 @@ export class R26F55CpqQuotePricerService {
       status: input.status ?? existing.status,
       payloadJson: {
         ...current,
+        pricebookVersion,
+        revisions: [...revisions, snapshot],
+        approvedBy: input.status === 'COMPLETED' ? actorId : null,
         lineItems: nextItems,
         manifest,
       },
-      stage: 'CPQ_QUOTE_REPRICED',
+      stage:
+        input.status === 'COMPLETED'
+          ? 'CPQ_QUOTE_APPROVED'
+          : 'CPQ_QUOTE_REPRICED',
       unitsConsumed: 1,
     });
 
@@ -388,12 +449,12 @@ export class R26F55CpqQuotePricerService {
   }
 
   public async deleteQuote(tenantId: string, actorId: string, id: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     return this.repository.deleteCascading(FEATURE_CODE, tenantId, id, actorId);
   }
 
   public async getUsageSummary(tenantId: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const summary = await this.repository.getUsageSummary(
       FEATURE_CODE,
       tenantId,
@@ -409,7 +470,7 @@ export class R26F55CpqQuotePricerService {
     tenantId: string,
     id: string,
   ): Promise<string> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const existing = await this.getQuote(tenantId, id);
     const checkpoints = await this.repository.listCheckpoints(
       FEATURE_CODE,
