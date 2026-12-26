@@ -1,7 +1,9 @@
+import { R26WorkspacePermissionGuard } from 'src/engine/core-modules/r26-prod/security/r26-workspace-permission.guard';
 import {
   BadRequestException,
   Body,
   Controller,
+  UseGuards,
   Delete,
   Get,
   Header,
@@ -13,7 +15,6 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-
 import {
   CreatePartnerDealRegSchema,
   F66_ALIAS_ROUTE,
@@ -26,7 +27,15 @@ import {
   R26ProdAuthGuard,
   type R26AuthRequestLike,
 } from 'src/engine/core-modules/r26-prod/security/r26-prod-auth.guard';
-
+function partnerOwner(principal: {
+  roles: readonly string[];
+  actorId: string;
+}) {
+  return principal.roles.some((role) => role === 'operator' || role === 'admin')
+    ? null
+    : principal.actorId;
+}
+@UseGuards(R26WorkspacePermissionGuard)
 @Controller([F66_PRIMARY_ROUTE, F66_ALIAS_ROUTE])
 export class R26F66PartnerPrmDealRegController {
   constructor(
@@ -60,7 +69,16 @@ export class R26F66PartnerPrmDealRegController {
       principal.tenantId,
       principal.actorId,
       idempotencyKey.trim(),
-      parsed.data,
+      partnerOwner(principal) === null
+        ? parsed.data
+        : {
+            ...parsed.data,
+            partnerId: principal.actorId,
+            partnerTier: 'REGISTERED',
+            r22PartnerRoleScope: 'partner:deal_reg:isolated',
+            protectionWindowDays: 90,
+            r20PayoutAccountId: undefined,
+          },
     );
   }
 
@@ -70,7 +88,10 @@ export class R26F66PartnerPrmDealRegController {
     const principal = await this.authGuard.authenticateRequest(request, {
       requiredRole: 'viewer',
     });
-    return this.service.listDealRegistrations(principal.tenantId);
+    return this.service.listDealRegistrations(
+      principal.tenantId,
+      partnerOwner(principal),
+    );
   }
 
   @Get('usage')
@@ -111,7 +132,11 @@ export class R26F66PartnerPrmDealRegController {
     const principal = await this.authGuard.authenticateRequest(request, {
       requiredRole: 'viewer',
     });
-    return this.service.getDealRegistration(principal.tenantId, id);
+    return this.service.getDealRegistration(
+      principal.tenantId,
+      id,
+      partnerOwner(principal),
+    );
   }
 
   @Get(':id/stream')
@@ -124,7 +149,11 @@ export class R26F66PartnerPrmDealRegController {
     const principal = await this.authGuard.authenticateRequest(request, {
       requiredRole: 'viewer',
     });
-    return this.service.streamDealRegistration(principal.tenantId, id);
+    return this.service.streamDealRegistration(
+      principal.tenantId,
+      id,
+      partnerOwner(principal),
+    );
   }
 
   @Patch(':id')
@@ -135,7 +164,7 @@ export class R26F66PartnerPrmDealRegController {
     @Body() body: unknown,
   ) {
     const principal = await this.authGuard.authenticateRequest(request, {
-      requiredRole: 'member',
+      requiredRole: 'operator',
     });
     const parsed = UpdatePartnerDealRegSchema.safeParse(body);
     if (!parsed.success) {

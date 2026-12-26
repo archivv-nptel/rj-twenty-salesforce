@@ -1,0 +1,156 @@
+{
+  "R26-F66": {
+    "partnerId": "partner-acme-reseller-01",
+    "partnerOrgName": "Acme Cloud Resellers LLC",
+    "partnerTier": "GOLD",
+    "r22PartnerRoleScope": "partner:deal_reg:isolated",
+    "prospectCompanyName": "Globex Corp",
+    "prospectDomain": "https://www.globex.example.com/enterprise",
+    "estimatedArrUsd": 120000,
+    "currency": "USD",
+    "protectionWindowDays": 90,
+    "registeredAtIso": "2026-12-19T10:00:00.000Z",
+    "existingActiveClaims": [
+      {
+        "claimId": "claim-expired-1",
+        "partnerId": "partner-other",
+        "prospectDomain": "globex.example.com",
+        "protectionExpiresAtIso": "2026-11-01T00:00:00.000Z",
+        "status": "EXPIRED"
+      }
+    ],
+    "r20PayoutAccountId": "r20-acct-9981"
+  },
+  "R26-F67": {
+    "accountId": "ACC-6701",
+    "accountName": "Northstar Logistics",
+    "contractId": "CTR-2027-01",
+    "daysToRenewal": 75,
+    "renewalArrUsd": 240000,
+    "r21SupportHealthScore": 42,
+    "r07ProductUsageScore": 48,
+    "featureAdoptionPct": 55,
+    "execSponsorEngagementScore": 35,
+    "npsScore": -20,
+    "sharedAclRoles": ["CSM", "ACCOUNT_EXECUTIVE", "CS_DIRECTOR"],
+    "playbooksEngaged": true,
+    "timelineNotes": ["Escalated ticket spike in Q4"]
+  },
+  "R26-F68": {
+    "entityType": "COMPANY",
+    "duplicateThreshold": 0.55,
+    "domainMatchBoost": 0.45,
+    "candidates": [
+      {
+        "recordId": "rec-acme-1",
+        "name": "Acme Corporation",
+        "domain": "https://www.acme.example.com/about",
+        "email": "sales@acme.example.com",
+        "phone": "+1-415-555-0101",
+        "updatedAtIso": "2026-12-01T10:00:00.000Z"
+      },
+      {
+        "recordId": "rec-acme-2",
+        "name": "Acme Corp.",
+        "domain": "acme.example.com",
+        "industry": "Enterprise Software",
+        "address": "100 Market St, San Francisco, CA",
+        "updatedAtIso": "2026-12-10T10:00:00.000Z"
+      },
+      {
+        "recordId": "rec-globex-1",
+        "name": "Globex Industries",
+        "domain": "globex.example",
+        "updatedAtIso": "2026-12-05T10:00:00.000Z"
+      }
+    ],
+    "survivorshipStrategy": "COMPLETENESS_THEN_RECENCY"
+  },
+  "R26-F69": {
+    "pipelineName": "rev-etl-accounts-sync",
+    "engine": "SNOWFLAKE",
+    "syncDirection": "BIDIRECTIONAL",
+    "sourceTable": "ANALYTICS.MART.ACCOUNT_SCORES",
+    "targetObject": "company",
+    "watermarkColumn": "updated_at",
+    "lastWatermarkCursor": "2026-12-19T00:00:00.000Z",
+    "estimatedRowCount": 12500,
+    "batchSize": 5000,
+    "columnMappings": [
+      {
+        "sourceColumn": "acct_email_secret",
+        "targetCrmField": "primaryEmail",
+        "transform": "LOWERCASE",
+        "sensitive": true
+      },
+      {
+        "sourceColumn": "arr_cents",
+        "targetCrmField": "annualRevenueCents",
+        "transform": "CAST_NUMERIC",
+        "sensitive": false
+      }
+    ]
+  },
+  "R26-F70": {
+    "accountId": "acct-initech-01",
+    "companyDomain": "https://www.initech.example.com/about",
+    "companyLegalName": "Initech Systems Inc.",
+    "publicBusinessDataOnly": true,
+    "ttlDays": 30,
+    "evaluatedAtIso": "2026-12-19T12:00:00.000Z",
+    "lastRefreshedAtIso": "2026-11-01T12:00:00.000Z",
+    "requiredFirmographicFields": [
+      "industry",
+      "employeeCount",
+      "annualRevenueUsd",
+      "headquartersCountry",
+      "techStack",
+      "filingTicker"
+    ],
+    "signals": [
+      {
+        "source": "SEC_EDGAR_10K",
+        "observedAtIso": "2026-12-18T00:00:00.000Z",
+        "fieldKey": "industry",
+        "value": "Enterprise SaaS",
+        "confidence": 0.96,
+        "sourceUrl": "https://filings.example.com/edgar/initech-10k"
+      },
+      {
+        "source": "SEC_EDGAR_10K",
+        "observedAtIso": "2026-12-18T00:00:00.000Z",
+        "fieldKey": "employeeCount",
+        "value": 1450,
+        "confidence": 0.95
+      },
+      {
+        "source": "SEC_EDGAR_10K",
+        "observedAtIso": "2026-12-18T00:00:00.000Z",
+        "fieldKey": "annualRevenueUsd",
+        "value": 185000000,
+        "confidence": 0.98
+      },
+      {
+        "source": "R15_PUBLIC_CRAWL",
+        "observedAtIso": "2026-12-19T08:00:00.000Z",
+        "fieldKey": "headquartersCountry",
+        "value": "US",
+        "confidence": 0.92
+      },
+      {
+        "source": "PUBLIC_DNS_TECH_STACK",
+        "observedAtIso": "2026-12-19T09:00:00.000Z",
+        "fieldKey": "techStack",
+        "value": "PostgreSQL,Snowflake,Kubernetes",
+        "confidence": 0.91
+      },
+      {
+        "source": "R24_FILING_INDEX",
+        "observedAtIso": "2026-12-18T12:00:00.000Z",
+        "fieldKey": "filingTicker",
+        "value": "INIT",
+        "confidence": 0.99
+      }
+    ]
+  }
+}

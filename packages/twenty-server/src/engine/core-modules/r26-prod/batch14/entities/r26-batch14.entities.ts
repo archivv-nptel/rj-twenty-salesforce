@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Exclusion,
   Index,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
@@ -33,7 +34,7 @@ abstract class R26Batch14BaseStateEntity implements R26StateRow {
   @Column({ type: 'varchar', length: 32, default: 'ACTIVE' })
   status!: R26StateStatus;
 
-  @Column({ name: 'payload_json', type: 'jsonb', default: () => "'{}'::jsonb" })
+  @Column({ name: 'payload_json', type: 'jsonb', default: {} })
   payloadJson!: Record<string, unknown>;
 
   @Column({ name: 'audit_checksum', type: 'varchar', length: 128 })
@@ -56,16 +57,25 @@ abstract class R26Batch14BaseStateEntity implements R26StateRow {
   name: 'rj_twenty_salesforce_partner_prm_deal_reg_f66',
   schema: 'core',
 })
+@Index('IDX_GIN_RCE_PARTNER_PRM_DEAL_REG_F66', { synchronize: false })
 @Index('IDX_R26_F66_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
 @Index('IDX_R26_F66_TENANT_STATUS', ['tenantId', 'status'])
+@Exclusion(
+  'r26_domain_window',
+  `USING gist
+ (tenant_id WITH =, (payload_json #>> '{registration,normalizedProspectDomain}') WITH =,
+ int8range((payload_json->>'protectedFrom')::bigint,(payload_json->>'protectedUntil')::bigint,'[)') WITH &&)
+ WHERE (status <> 'FAILED' AND payload_json ? 'registration')`,
+)
 export class R26F66PartnerPrmDealRegStateEntity extends R26Batch14BaseStateEntity {}
 
 @Entity({
   name: 'rj_twenty_salesforce_cs_renewal_playbooks_f67',
   schema: 'core',
 })
+@Index('IDX_GIN_RCE_CS_RENEWAL_PLAYBOOKS_F67', { synchronize: false })
 @Index('IDX_R26_F67_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -76,6 +86,8 @@ export class R26F67CsRenewalPlaybooksStateEntity extends R26Batch14BaseStateEnti
   name: 'rj_twenty_salesforce_fuzzy_dedupe_merge_f68',
   schema: 'core',
 })
+@Index('IDX_GIN_FORCE_FUZZY_DEDUPE_MERGE_F68', { synchronize: false })
+@Index('IDX_R26_F68_TRGM_PAYLOAD', { synchronize: false })
 @Index('IDX_R26_F68_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -86,6 +98,7 @@ export class R26F68FuzzyDedupeMergeStateEntity extends R26Batch14BaseStateEntity
   name: 'rj_twenty_salesforce_warehouse_reverse_etl_f69',
   schema: 'core',
 })
+@Index('IDX_GIN_CE_WAREHOUSE_REVERSE_ETL_F69', { synchronize: false })
 @Index('IDX_R26_F69_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -96,6 +109,7 @@ export class R26F69WarehouseReverseEtlStateEntity extends R26Batch14BaseStateEnt
   name: 'rj_twenty_salesforce_account_enrichment_worker_f70',
   schema: 'core',
 })
+@Index('IDX_GIN_CCOUNT_ENRICHMENT_WORKER_F70', { synchronize: false })
 @Index('IDX_R26_F70_TENANT_IDEMPOTENCY', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -170,7 +184,7 @@ export class R26Batch14CheckpointEntity {
   @Column({
     name: 'metadata_json',
     type: 'jsonb',
-    default: () => "'{}'::jsonb",
+    default: {},
   })
   metadataJson!: Record<string, unknown>;
 

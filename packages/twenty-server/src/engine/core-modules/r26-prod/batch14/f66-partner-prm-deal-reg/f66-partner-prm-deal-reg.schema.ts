@@ -1,5 +1,4 @@
 import { z } from 'zod';
-
 export const F66_FEATURE_CODE = 'R26-F66' as const;
 export const F66_PRIMARY_ROUTE =
   'api/v2/rj_twenty_salesforce/partner-channel-prm-deal-registration-portal';

@@ -2,7 +2,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
-import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
+export const R26_CONFIG_SOURCE = Symbol('R26_CONFIG_SOURCE');
 
 export type R26ConfigSource = {
   get: (key: string) => string | undefined;
@@ -64,31 +64,12 @@ export class R26ProdEnvService {
 
   constructor(
     @Optional()
-    @Inject(TwentyConfigService)
-    twentyConfigOrSource?: TwentyConfigService | R26ConfigSource,
+    @Inject(R26_CONFIG_SOURCE)
+    twentyConfigOrSource?: R26ConfigSource,
   ) {
-    if (
-      twentyConfigOrSource &&
-      typeof twentyConfigOrSource.get === 'function'
-    ) {
-      this.configSource = {
-        get: (key: string) => {
-          try {
-            const val = (twentyConfigOrSource as R26ConfigSource).get(key);
-            if (typeof val === 'string' && val.trim().length > 0) {
-              return val;
-            }
-          } catch {
-            // Fall through to process.env for non-TwentyConfig keys (R26_SIGNING_SECRET, etc.)
-          }
-          return process.env[key];
-        },
-      };
-    } else {
-      this.configSource = {
-        get: (key: string) => process.env[key],
-      };
-    }
+    this.configSource = twentyConfigOrSource ?? {
+      get: (key) => process.env[key],
+    };
   }
 
   public getValidatedConfig(): ValidatedR26ProdEnv {

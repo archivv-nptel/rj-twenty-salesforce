@@ -9,7 +9,6 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
-
 import {
   type R26StateRow,
   type R26StateStatus,
@@ -33,7 +32,6 @@ import {
 import { TypeOrmR26Batch14StateRepository } from 'src/engine/core-modules/r26-prod/batch14/repositories/r26-batch14-state.repository';
 import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/security/r26-prod-cloudevent-bus.service';
 import { R26ProdEnvService } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
-
 export type PartnerDealRegistrationResult = {
   partnerId: string;
   partnerOrgName: string;
@@ -141,21 +139,33 @@ function extractPersistedDomainClaims(
   return { persistedClaims, persistedClaimsChecked };
 }
 
-export function normalizeProspectDomain(rawDomain: string): string {
-  const cleaned = rawDomain
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, '')
-    .replace(/^www\./, '')
-    .split('/')[0]
-    .split('?')[0]
-    .trim();
-  if (!cleaned || !cleaned.includes('.')) {
-    throw new BadRequestException(
-      `Invalid prospect domain '${rawDomain}' for PRM deal registration`,
-    );
+export function normalizeProspectDomain(raw: string): string {
+  const value = raw.trim().toLowerCase();
+  if (value.includes('@')) {
+    throw new BadRequestException('Invalid prospect host');
   }
-  return cleaned;
+  let url: URL;
+  try {
+    url = new URL(value.includes('://') ? value : 'https://' + value);
+  } catch {
+    throw new BadRequestException('Invalid account host');
+  }
+  const domain = url.hostname.replace(/^www\./, '').replace(/\.$/, '');
+  if (
+    !['https:', 'http:'].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.port ||
+    domain.length > 253 ||
+    !domain.includes('.') ||
+    domain
+      .split('.')
+      .some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) ||
+    /^\d+$/.test(domain.split('.').pop() ?? '')
+  ) {
+    throw new BadRequestException('Invalid account host');
+  }
+  return domain;
 }
 
 export function computePartnerDealRegistration(
@@ -185,7 +195,7 @@ export function computePartnerDealRegistration(
     throw new ConflictException({
       code: 'PARTNER_DEAL_DOMAIN_CONFLICT',
       message: `Duplicate deal claim blocked for domain '${normalizedDomain}' (${conflictingClaims.length} active protected claim(s))`,
-      conflictingClaimIds: conflictingClaims.map((c) => c.claimId),
+
       persistedClaimsChecked,
     });
   }
@@ -251,14 +261,9 @@ export function computePartnerDealRegistration(
 
 @Injectable()
 export class R26F66PartnerPrmDealRegService {
-  private readonly resilience = new R26TenantResilienceGuard(
-    5,
-    30_000,
-    120,
-    20,
-  );
-
   constructor(
+    @Inject(R26TenantResilienceGuard)
+    private readonly resilience: R26TenantResilienceGuard,
     @Inject(TypeOrmR26Batch14StateRepository)
     private readonly repository: TypeOrmR26Batch14StateRepository,
     @Inject(R26ProdEnvService)
@@ -267,12 +272,12 @@ export class R26F66PartnerPrmDealRegService {
     private readonly cloudEventBus?: R26CloudEventBusService,
   ) {}
 
-  public setDegradedMode(tenantId: string, degraded: boolean) {
-    this.resilience.setTenantDegraded(tenantId, degraded);
+  public async setDegradedMode(tenantId: string, degraded: boolean) {
+    await this.resilience.setTenantDegraded(tenantId, degraded);
     return {
       feature: F66_FEATURE_CODE,
       tenantId,
-      degradedMode: this.resilience.isTenantDegraded(tenantId),
+      degradedMode: await this.resilience.isTenantDegraded(tenantId),
     };
   }
 
@@ -294,26 +299,27 @@ export class R26F66PartnerPrmDealRegService {
     | R26Ses2FallbackEnvelope
   > {
     const start = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
 
-    if (this.resilience.isTenantDegraded(tenantId)) {
+    if (await this.resilience.isTenantDegraded(tenantId)) {
       return buildSes2FallbackEnvelope(
         F66_FEATURE_CODE,
         30,
-        'Partner PRM deal registration portal is in tenant-scoped degraded mode; new claims queued for conflict verification.',
+        'Partner PRM deal registration portal is in tenant-scoped degraded mode; no new claim was saved.',
       );
     }
 
     try {
       const { signingSecret } = this.envService.getValidatedConfig();
-      const persistedRecords =
-        typeof this.repository.listByTenant === 'function'
-          ? await this.repository.listByTenant(F66_FEATURE_CODE, tenantId)
-          : [];
+      const persistedRecords = await this.repository.listByTenant(
+        F66_FEATURE_CODE,
+        tenantId,
+        200,
+      );
       const isSameKeyReplay = persistedRecords.some(
         (record) => record.idempotencyKey === idempotencyKey,
       );
-      const registeredMs = Date.parse(input.registeredAtIso);
+      const registeredMs = Date.now();
       const { persistedClaims, persistedClaimsChecked } = isSameKeyReplay
         ? {
             persistedClaims: [] as ExistingClaimInput[],
@@ -338,12 +344,16 @@ export class R26F66PartnerPrmDealRegService {
 
       const registration = computePartnerDealRegistration(
         tenantId,
-        effectiveInput,
+        {
+          ...effectiveInput,
+          registeredAtIso: new Date(registeredMs).toISOString(),
+        },
         signingSecret,
         persistedClaimsChecked,
       );
 
       const upsert = await this.repository.createIdempotent(F66_FEATURE_CODE, {
+        requestPayload: { ...input },
         tenantId,
         actorId,
         idempotencyKey,
@@ -351,12 +361,17 @@ export class R26F66PartnerPrmDealRegService {
         stage: 'DEAL_REGISTERED',
         unitsConsumed: 1,
         payloadJson: {
-          input,
+          input: {
+            ...input,
+            registeredAtIso: new Date(registeredMs).toISOString(),
+          },
+          protectedFrom: registeredMs,
+          protectedUntil: Date.parse(registration.protectionExpiresAtIso),
           registration,
         },
       });
 
-      this.resilience.recordSuccess(tenantId);
+      await this.resilience.recordSuccess(tenantId);
       const latencyMs = Number((performance.now() - start).toFixed(3));
       const cloudEvent = buildCloudEvent({
         eventType: F66_EVENT_TYPE,
@@ -373,46 +388,61 @@ export class R26F66PartnerPrmDealRegService {
           registrationDigestSha256: registration.registrationDigestSha256,
         },
       });
-      this.cloudEventBus?.publish(F66_FEATURE_CODE, cloudEvent);
+      if (!upsert.replayed) {
+        this.cloudEventBus?.publish(F66_FEATURE_CODE, cloudEvent);
+      }
 
       return {
         ...upsert,
-        registration,
+        registration: upsert.record.payloadJson
+          .registration as PartnerDealRegistrationResult,
         persistedClaimsChecked: registration.persistedClaimsChecked,
         cloudEvent,
         latencyMs,
       };
     } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === '23P01') {
+        throw new ConflictException({
+          code: 'PARTNER_DEAL_DOMAIN_CONFLICT',
+          message: 'Domain already protected',
+        });
+      }
       if (!(error instanceof HttpException) || error.getStatus() >= 500) {
-        this.resilience.recordFailure(tenantId);
+        await this.resilience.recordFailure(tenantId);
       }
       throw error;
     }
   }
 
-  public async listDealRegistrations(tenantId: string) {
-    this.resilience.assertRateLimit(tenantId);
+  public async listDealRegistrations(tenantId: string, owner: string | null) {
+    await this.resilience.assertRateLimit(tenantId);
     const items = await this.repository.listByTenant(
       F66_FEATURE_CODE,
       tenantId,
+      50,
+      owner ?? undefined,
     );
     return {
       feature: F66_FEATURE_CODE,
       tenantId,
-      degradedMode: this.resilience.isTenantDegraded(tenantId),
+      degradedMode: await this.resilience.isTenantDegraded(tenantId),
       total: items.length,
       items,
     };
   }
 
-  public async getDealRegistration(tenantId: string, id: string) {
-    this.resilience.assertRateLimit(tenantId);
+  public async getDealRegistration(
+    tenantId: string,
+    id: string,
+    owner: string | null,
+  ) {
+    await this.resilience.assertRateLimit(tenantId);
     const record = await this.repository.findById(
       F66_FEATURE_CODE,
       tenantId,
       id,
     );
-    if (!record) {
+    if (!record || (owner !== null && record.createdBy !== owner)) {
       throw new NotFoundException(
         `${F66_FEATURE_CODE} deal registration ${id} not found`,
       );
@@ -426,7 +456,7 @@ export class R26F66PartnerPrmDealRegService {
       feature: F66_FEATURE_CODE,
       record,
       checkpoints,
-      degradedMode: this.resilience.isTenantDegraded(tenantId),
+      degradedMode: await this.resilience.isTenantDegraded(tenantId),
     };
   }
 
@@ -437,7 +467,7 @@ export class R26F66PartnerPrmDealRegService {
     input: UpdatePartnerDealRegInput,
   ) {
     const start = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
 
     const existing = await this.repository.findById(
       F66_FEATURE_CODE,
@@ -450,6 +480,14 @@ export class R26F66PartnerPrmDealRegService {
       );
     }
 
+    if (
+      input.protectionWindowDays !== undefined &&
+      input.protectionWindowDays !==
+        (existing.payloadJson.input as CreatePartnerDealRegInput)
+          .protectionWindowDays
+    ) {
+      throw new ConflictException('Protection window locked at registration');
+    }
     const existingInput = (existing.payloadJson.input ??
       {}) as CreatePartnerDealRegInput;
     const mergedInput: CreatePartnerDealRegInput = {
@@ -479,6 +517,8 @@ export class R26F66PartnerPrmDealRegService {
       stage: 'DEAL_REG_UPDATED',
       unitsConsumed: 1,
       payloadJson: {
+        protectedFrom: existing.payloadJson.protectedFrom,
+        protectedUntil: Date.parse(registration.protectionExpiresAtIso),
         input: mergedInput,
         registration,
         approvalNote: input.approvalNote ?? null,
@@ -499,7 +539,7 @@ export class R26F66PartnerPrmDealRegService {
     actorId: string,
     id: string,
   ) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     return this.repository.deleteCascading(
       F66_FEATURE_CODE,
       tenantId,
@@ -508,14 +548,18 @@ export class R26F66PartnerPrmDealRegService {
     );
   }
 
-  public async streamDealRegistration(tenantId: string, id: string) {
-    this.resilience.assertRateLimit(tenantId);
+  public async streamDealRegistration(
+    tenantId: string,
+    id: string,
+    owner: string | null,
+  ) {
+    await this.resilience.assertRateLimit(tenantId);
     const record = await this.repository.findById(
       F66_FEATURE_CODE,
       tenantId,
       id,
     );
-    if (!record) {
+    if (!record || (owner !== null && record.createdBy !== owner)) {
       throw new NotFoundException(
         `${F66_FEATURE_CODE} deal registration ${id} not found`,
       );
@@ -540,7 +584,7 @@ export class R26F66PartnerPrmDealRegService {
   }
 
   public async getUsageSummary(tenantId: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const summary = await this.repository.getUsageSummary(
       F66_FEATURE_CODE,
       tenantId,

@@ -81,6 +81,59 @@ export function validatePrBody(body) {
   return { passed: errors.length === 0, errors };
 }
 
+// Lingui writes the entire message dictionary on one line. Compare entries
+// so an unchanged task status in a formula example is not reported as new.
+// Only accept the exact data-only generator output. Never evaluate the diff.
+function parseLinguiDictionary(line) {
+  const start =
+    '/*eslint-disable*/import type{Messages}from"@lingui/core";export const messages=JSON.parse(';
+  const end = ')as Messages;';
+  if (!line.startsWith(start) || !line.endsWith(end)) {
+    return null;
+  }
+  try {
+    const dictionary = JSON.parse(
+      JSON.parse(line.slice(start.length, -end.length)),
+    );
+    if (
+      dictionary &&
+      typeof dictionary === 'object' &&
+      !Array.isArray(dictionary)
+    ) {
+      return dictionary;
+    }
+  } catch {
+    // Reject noncanonical source and let the regular line checks handle it.
+    return null;
+  }
+  return null;
+}
+
+function hasNewMarker(path, added, precedingLine) {
+  if (!FORBIDDEN_TODO_RE.test(added)) {
+    return false;
+  }
+  if (
+    !/^packages\/twenty-front\/src\/locales\/generated\/[a-zA-Z-]+\.ts$/.test(
+      path,
+    ) ||
+    !precedingLine?.startsWith('-')
+  ) {
+    return true;
+  }
+  const oldCatalog = parseLinguiDictionary(precedingLine.slice(1));
+  const nextCatalog = parseLinguiDictionary(added);
+  if (!oldCatalog || !nextCatalog) {
+    return true;
+  }
+  return Object.entries(nextCatalog).some(
+    ([id, message]) =>
+      (!Object.hasOwn(oldCatalog, id) ||
+        JSON.stringify(message) !== JSON.stringify(oldCatalog[id])) &&
+      FORBIDDEN_TODO_RE.test(JSON.stringify([id, message])),
+  );
+}
+
 export function validateDiff(diffText) {
   const errors = [];
   if (typeof diffText !== 'string') {
@@ -128,7 +181,11 @@ export function validateDiff(diffText) {
       );
     }
 
-    if (FORBIDDEN_TODO_RE.test(added)) {
+    const previous =
+      lines[i - 1] === '\\ No newline at end of file'
+        ? lines[i - 2]
+        : lines[i - 1];
+    if (hasNewMarker(currentFile, added, previous)) {
       errors.push(`${currentFile}: Unresolved TODO/FIXME in added source line`);
     }
 

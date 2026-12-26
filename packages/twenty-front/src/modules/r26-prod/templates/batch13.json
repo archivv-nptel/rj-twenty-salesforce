@@ -1,0 +1,189 @@
+{
+  "R26-F61": {
+    "consentReceiptId": "",
+    "dealId": "DEAL-6100",
+    "accountId": "ACC-9001",
+    "revenueCents": 100000,
+    "currency": "USD",
+    "model": "W_SHAPED",
+    "touchpoints": [
+      {
+        "touchId": "t-1",
+        "source": "R12_SOCIAL",
+        "channel": "linkedin",
+        "utmSource": "linkedin",
+        "occurredAtIso": "2026-11-01T10:00:00.000Z",
+        "milestone": "FIRST_TOUCH"
+      },
+      {
+        "touchId": "t-2",
+        "source": "SELF_REPORTED_DARK_SOCIAL",
+        "channel": "podcast",
+        "occurredAtIso": "2026-11-10T10:00:00.000Z",
+        "milestone": "LEAD_CREATION",
+        "selfReportedText": "Heard founder on podcast"
+      },
+      {
+        "touchId": "t-3",
+        "source": "R05_WEB",
+        "channel": "pricing_page",
+        "firstPartyCookieHash": "cookie-sha256-hash-1",
+        "occurredAtIso": "2026-11-20T10:00:00.000Z",
+        "milestone": "OPP_CREATION"
+      },
+      {
+        "touchId": "t-4",
+        "source": "R07_PRODUCT_USAGE",
+        "channel": "pql_trial",
+        "occurredAtIso": "2026-12-01T10:00:00.000Z",
+        "milestone": "CLOSED"
+      }
+    ]
+  },
+  "R26-F62": {
+    "consentReceiptId": "",
+    "accountId": "ACC-9001",
+    "companyDomain": "acme-cloud.example.com",
+    "minIcpScore": 65,
+    "highIntentThreshold": 75,
+    "signals": [
+      {
+        "signalId": "sig-pricing-1",
+        "signalType": "pricing_page_visit",
+        "strength": 92,
+        "icpScore": 88,
+        "source": "first-party-web",
+        "confidence": 0.95,
+        "recencyHours": 2
+      },
+      {
+        "signalId": "sig-funding-1",
+        "signalType": "funding_round",
+        "strength": 85,
+        "icpScore": 82,
+        "source": "crunchbase-feed",
+        "confidence": 0.9,
+        "recencyHours": 10
+      },
+      {
+        "signalId": "sig-noise-1",
+        "signalType": "hiring_spike",
+        "strength": 70,
+        "icpScore": 40,
+        "source": "job-board-scraper",
+        "confidence": 0.7,
+        "recencyHours": 24
+      }
+    ],
+    "feedWindowHours": 168
+  },
+  "R26-F63": {
+    "experimentName": "q4-enterprise-pricing-offer",
+    "metric": "reply_rate",
+    "significanceLevel": 0.05,
+    "targetAccountDomain": "https://www.acmecorp.example.com/pricing",
+    "targetSeatEmails": [
+      "vp.sales@acmecorp.example.com",
+      "revops@acmecorp.example.com"
+    ],
+    "variants": [
+      {
+        "variantId": "control-annual",
+        "label": "Standard Annual List Price",
+        "channel": "pricing_offer",
+        "weight": 50,
+        "isControl": true,
+        "offerPriceCents": 120000,
+        "discountPct": 0,
+        "sent": 500,
+        "conversions": 25
+      },
+      {
+        "variantId": "challenger-ramp",
+        "label": "6-Month Ramp + 15% Discount",
+        "channel": "pricing_offer",
+        "weight": 50,
+        "isControl": false,
+        "offerPriceCents": 102000,
+        "discountPct": 15,
+        "sent": 500,
+        "conversions": 55
+      }
+    ]
+  },
+  "R26-F64": {
+    "hierarchyName": "Acme Global Holdings",
+    "catalogProductLines": ["CRM", "CPQ", "Analytics", "Billing"],
+    "accounts": [
+      {
+        "accountId": "acc-root",
+        "accountName": "Acme Corp HQ",
+        "parentAccountId": null,
+        "annualRecurringRevenueUsd": 500000,
+        "arrVisibilityMasked": false,
+        "adoptedProductLines": ["CRM", "Analytics"],
+        "region": "NA"
+      },
+      {
+        "accountId": "acc-l2",
+        "accountName": "Acme EMEA",
+        "parentAccountId": "acc-root",
+        "annualRecurringRevenueUsd": 300000,
+        "arrVisibilityMasked": false,
+        "adoptedProductLines": ["CRM"],
+        "region": "EMEA"
+      },
+      {
+        "accountId": "acc-l3",
+        "accountName": "Acme DACH",
+        "parentAccountId": "acc-l2",
+        "annualRecurringRevenueUsd": 200000,
+        "arrVisibilityMasked": true,
+        "adoptedProductLines": ["CPQ"],
+        "region": "EMEA"
+      },
+      {
+        "accountId": "acc-l4",
+        "accountName": "Acme Germany GmbH",
+        "parentAccountId": "acc-l3",
+        "annualRecurringRevenueUsd": 100000,
+        "arrVisibilityMasked": false,
+        "adoptedProductLines": ["CRM", "CPQ"],
+        "region": "EMEA"
+      },
+      {
+        "accountId": "acc-l5",
+        "accountName": "Acme Munich Lab",
+        "parentAccountId": "acc-l4",
+        "annualRecurringRevenueUsd": 50000,
+        "arrVisibilityMasked": false,
+        "adoptedProductLines": ["Billing"],
+        "region": "EMEA"
+      }
+    ],
+    "currency": "USD"
+  },
+  "R26-F65": {
+    "accountId": "ACC-6500",
+    "r21OrgId": "r21-org-42",
+    "arrCents": 24000000,
+    "csatScore": 2.1,
+    "slaBudgetMs": 150,
+    "tickets": [
+      {
+        "ticketId": "T-001",
+        "severity": "P0",
+        "status": "ESCALATED",
+        "ageHours": 14,
+        "slaBreached": true
+      },
+      {
+        "ticketId": "T-002",
+        "severity": "P0",
+        "status": "OPEN",
+        "ageHours": 6,
+        "slaBreached": false
+      }
+    ]
+  }
+}
