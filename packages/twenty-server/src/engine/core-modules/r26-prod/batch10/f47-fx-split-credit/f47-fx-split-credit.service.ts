@@ -1,5 +1,20 @@
-import { BadRequestException, Injectable, HttpException } from '@nestjs/common';
-
+import {
+  ConflictException,
+  NotFoundException,
+  Inject,
+  BadRequestException,
+  Injectable,
+  HttpException,
+} from '@nestjs/common';
+import { convertCents, scaledInteger } from './fx-cents';
+import {
+  CreateFxSplitCreditSchema,
+  type CreateFxSplitCreditInput,
+  type FxRateSource,
+  type FxSplitItemInput,
+  type FxSplitRole,
+  type UpdateFxSplitCreditInput,
+} from './f47-fx-split-credit.schema';
 import {
   type R26StateRow,
   type R26StateStatus,
@@ -14,16 +29,8 @@ import {
   type R26CloudEvent,
   type R26Ses2FallbackEnvelope,
 } from 'src/engine/core-modules/r26-prod/batch1/shared/r26-prod-crypto-resilience';
-import {
-  type CreateFxSplitCreditInput,
-  type FxRateSource,
-  type FxSplitItemInput,
-  type FxSplitRole,
-  type UpdateFxSplitCreditInput,
-} from 'src/engine/core-modules/r26-prod/batch10/f47-fx-split-credit/f47-fx-split-credit.schema';
 import { TypeOrmR26Batch10StateRepository } from 'src/engine/core-modules/r26-prod/batch10/repositories/r26-batch10-state.repository';
 import { R26ProdEnvService } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
-
 export const F47_FEATURE_CODE = 'R26-F47' as const;
 export const F47_EVENT_TYPE =
   'com.meridian.r26.multi_currency_fx_normalization_split_credit_attribution.v1';
@@ -116,22 +123,27 @@ export function computeFxSplitAttribution(
 
   const sourceCurrency = params.sourceCurrency.trim().toUpperCase();
   const baseCurrency = params.baseCurrency.trim().toUpperCase();
-  const normalizedBaseCents = Math.round(
-    params.amountSource * params.lockedFxRate * 100,
+  const normalizedBaseCents = convertCents(
+    params.amountSource,
+    params.lockedFxRate,
   );
+  const weights = params.splits.map((split) =>
+    scaledInteger(split.creditPct, 6),
+  );
+  const denominator = weights.reduce((sum, weight) => sum + weight, BigInt(0));
   const normalizedBaseAmount = Number((normalizedBaseCents / 100).toFixed(2));
 
   // Largest-remainder (Hamilton) integer-cent allocation for zero rounding discrepancy
   const provisional = params.splits.map((split, index) => {
-    const exactCents = (normalizedBaseCents * split.creditPct) / 100;
-    const floorCents = Math.floor(exactCents);
+    const numerator = BigInt(normalizedBaseCents) * weights[index];
+    const floorCents = Number(numerator / denominator);
     return {
       index,
       repId: split.repId.trim(),
       role: split.role,
       creditPct: split.creditPct,
       floorCents,
-      remainder: exactCents - floorCents,
+      remainder: Number(numerator % denominator),
     };
   });
 
@@ -142,7 +154,7 @@ export function computeFxSplitAttribution(
     if (b.remainder !== a.remainder) {
       return b.remainder - a.remainder;
     }
-    return a.index - b.index;
+    return a.repId < b.repId ? -1 : a.repId > b.repId ? 1 : 0;
   });
 
   const bonusByIndex = new Map<number, number>();
@@ -207,26 +219,21 @@ export function computeFxSplitAttribution(
 
 @Injectable()
 export class R26F47FxSplitCreditService {
-  private readonly resilience = new R26TenantResilienceGuard(
-    5,
-    30_000,
-    120,
-    20,
-  );
-
   constructor(
+    @Inject(R26TenantResilienceGuard)
+    private readonly resilience: R26TenantResilienceGuard,
     private readonly store: TypeOrmR26Batch10StateRepository,
     private readonly envService: R26ProdEnvService,
   ) {}
 
-  public setTenantDegraded(
+  public async setTenantDegraded(
     tenantId: string,
     degraded: boolean,
-  ): {
+  ): Promise<{
     tenantId: string;
     degraded: boolean;
-  } {
-    this.resilience.setTenantDegraded(tenantId, degraded);
+  }> {
+    await this.resilience.setTenantDegraded(tenantId, degraded);
     return { tenantId, degraded };
   }
 
@@ -237,7 +244,7 @@ export class R26F47FxSplitCreditService {
     input: CreateFxSplitCreditInput,
   ): Promise<F47OperationResponse> {
     const startMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
 
     const signingSecret = this.envService.getValidatedConfig().signingSecret;
     const attribution = computeFxSplitAttribution({
@@ -252,7 +259,7 @@ export class R26F47FxSplitCreditService {
       signingSecret,
     });
 
-    const isDegraded = this.resilience.isTenantDegraded(tenantId);
+    const isDegraded = await this.resilience.isTenantDegraded(tenantId);
     const status: R26StateStatus = isDegraded ? 'DEGRADED' : 'ACTIVE';
 
     const payloadJson: Record<string, unknown> = {
@@ -279,6 +286,7 @@ export class R26F47FxSplitCreditService {
     >;
     try {
       idempotentResult = await this.store.createIdempotent(F47_FEATURE_CODE, {
+        requestPayload: { ...input },
         tenantId,
         idempotencyKey,
         actorId,
@@ -291,7 +299,7 @@ export class R26F47FxSplitCreditService {
       });
     } catch (error: unknown) {
       if (!(error instanceof HttpException)) {
-        this.resilience.recordFailure(tenantId);
+        await this.resilience.recordFailure(tenantId);
       }
       throw error;
     }
@@ -340,7 +348,7 @@ export class R26F47FxSplitCreditService {
     tenantId: string,
     limit = 50,
   ): Promise<R26StateRow[]> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     return this.store.listByTenant(F47_FEATURE_CODE, tenantId, limit);
   }
 
@@ -348,7 +356,7 @@ export class R26F47FxSplitCreditService {
     tenantId: string,
     id: string,
   ): Promise<R26StateRow | null> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     return this.store.findById(F47_FEATURE_CODE, tenantId, id);
   }
 
@@ -359,72 +367,67 @@ export class R26F47FxSplitCreditService {
     input: UpdateFxSplitCreditInput,
   ): Promise<F47OperationResponse> {
     const startMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
 
     const existing = await this.store.findById(F47_FEATURE_CODE, tenantId, id);
-    const existingPayload = existing?.payloadJson ?? {};
-    const splits =
-      input.splits ??
-      (existingPayload.splits as FxSplitItemInput[] | undefined) ??
-      [];
-    const lockedFxRate =
-      input.lockedFxRate ??
-      (typeof existingPayload.lockedFxRate === 'number'
-        ? existingPayload.lockedFxRate
-        : 1);
-    const amountSource =
-      typeof existingPayload.amountSource === 'number'
-        ? existingPayload.amountSource
-        : 0;
-    const dealId =
-      typeof existingPayload.dealId === 'string'
-        ? existingPayload.dealId
-        : 'unknown-deal';
-    const sourceCurrency =
-      typeof existingPayload.sourceCurrency === 'string'
-        ? existingPayload.sourceCurrency
-        : 'USD';
-    const baseCurrency =
-      typeof existingPayload.baseCurrency === 'string'
-        ? existingPayload.baseCurrency
-        : 'USD';
-    const fxRateDate =
-      typeof existingPayload.fxRateDate === 'string'
-        ? existingPayload.fxRateDate
-        : '1970-01-01';
-    const fxRateSource = (
-      typeof existingPayload.fxRateSource === 'string'
-        ? existingPayload.fxRateSource
-        : 'LOCKED_CLOSE_DATE'
-    ) as FxRateSource;
-
-    const signingSecret = this.envService.getValidatedConfig().signingSecret;
+    if (!existing) {
+      throw new NotFoundException('Unknown attribution');
+    }
+    if (existing.version !== input.expectedVersion) {
+      throw new ConflictException('Attribution changed');
+    }
+    const existingPayload = existing.payloadJson;
+    const previous = CreateFxSplitCreditSchema.parse(existingPayload);
+    const closed = existing.status === 'COMPLETED';
+    if (
+      closed &&
+      (!input.reopen ||
+        input.status !== 'ACTIVE' ||
+        input.splits ||
+        input.lockedFxRate !== undefined ||
+        input.fxRateDate ||
+        input.fxRateSource)
+    ) {
+      throw new ConflictException(
+        'Reopen the closed deal before changing the allocation',
+      );
+    }
+    if (!closed && input.reopen) {
+      throw new ConflictException('The deal is not closed');
+    }
+    if (
+      input.fxRateDate &&
+      input.fxRateDate !== previous.fxRateDate &&
+      (input.lockedFxRate === undefined || !input.fxRateSource)
+    ) {
+      throw new BadRequestException(
+        'A new date requires its own rate and source',
+      );
+    }
+    const splits = input.splits ?? previous.splits;
     const attribution = computeFxSplitAttribution({
-      dealId,
-      sourceCurrency,
-      baseCurrency,
-      amountSource: amountSource > 0 ? amountSource : 1,
-      lockedFxRate,
-      fxRateDate,
-      fxRateSource,
-      splits:
-        splits.length > 0
-          ? splits
-          : [{ repId: 'default', role: 'AE', creditPct: 100 }],
-      signingSecret,
-    });
-
-    const nextPayload: Record<string, unknown> = {
-      ...existingPayload,
-      lockedFxRate: attribution.lockedFxRate,
-      normalizedBaseCents: attribution.normalizedBaseCents,
-      normalizedBaseAmount: attribution.normalizedBaseAmount,
-      totalCreditPct: attribution.totalCreditPct,
-      roundingDiscrepancyCents: attribution.roundingDiscrepancyCents,
+      ...previous,
       splits,
-      allocations: attribution.allocations,
-      attributionDigest: attribution.attributionDigest,
-      attestationSignature: attribution.attestationSignature,
+      lockedFxRate: input.lockedFxRate ?? previous.lockedFxRate,
+      fxRateDate: input.fxRateDate ?? previous.fxRateDate,
+      fxRateSource: input.fxRateSource ?? previous.fxRateSource,
+      signingSecret: this.envService.getValidatedConfig().signingSecret,
+    });
+    const revisions = (existingPayload.closeRevisions ?? []) as Record<
+      string,
+      unknown
+    >[];
+    const nextPayload = {
+      ...existingPayload,
+      ...attribution,
+      splits,
+      closeRevisions:
+        input.status === 'COMPLETED'
+          ? [
+              ...revisions,
+              { ...attribution, actorId, version: existing.version + 1 },
+            ]
+          : revisions,
     };
 
     const updated = await this.store.updateOptimistic(F47_FEATURE_CODE, {
@@ -434,7 +437,11 @@ export class R26F47FxSplitCreditService {
       expectedVersion: input.expectedVersion,
       status: input.status,
       payloadJson: nextPayload,
-      stage: 'FX_SPLIT_CREDIT_UPDATED',
+      stage: input.reopen
+        ? 'FX_REOPENED'
+        : input.status === 'COMPLETED'
+          ? 'FX_CLOSED'
+          : 'FX_SPLIT_CREDIT_UPDATED',
       unitsConsumed: 1,
     });
 
@@ -471,7 +478,7 @@ export class R26F47FxSplitCreditService {
     actorId: string,
     id: string,
   ): Promise<{ deleted: true; id: string; checkpointsRemoved: number }> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     return this.store.deleteCascading(F47_FEATURE_CODE, tenantId, id, actorId);
   }
 
@@ -479,7 +486,7 @@ export class R26F47FxSplitCreditService {
     tenantId: string,
     id: string,
   ): Promise<string | null> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const record = await this.store.findById(F47_FEATURE_CODE, tenantId, id);
     if (!record) {
       return null;

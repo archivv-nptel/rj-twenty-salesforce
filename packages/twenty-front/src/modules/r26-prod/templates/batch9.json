@@ -1,0 +1,134 @@
+{
+  "R26-F41": {
+    "objectApiName": "partnerChannel",
+    "polymorphicTargets": ["Company", "Opportunity", "Person"],
+    "rollups": [
+      {
+        "fieldApiName": "pipelineArr",
+        "sourceRelation": "Opportunity",
+        "aggregation": "SUM",
+        "sampleValues": [25000, 75000]
+      },
+      {
+        "fieldApiName": "avgDealSize",
+        "sourceRelation": "Opportunity",
+        "aggregation": "AVG",
+        "sampleValues": [25000, 75000]
+      }
+    ],
+    "onlineTriggerMode": true,
+    "measuredRollupMs": 18,
+    "slaRollupMs": 80
+  },
+  "R26-F42": {
+    "objectApiName": "Invoice",
+    "fields": [
+      {
+        "fieldName": "subtotal",
+        "expression": "amount * quantity",
+        "dependencies": [],
+        "returnType": "CURRENCY"
+      },
+      {
+        "fieldName": "totalWithTax",
+        "expression": "subtotal * 1.1",
+        "dependencies": ["subtotal"],
+        "returnType": "CURRENCY"
+      }
+    ],
+    "sampleBindings": {
+      "amount": 100,
+      "quantity": 2
+    },
+    "measuredEvalMs": 3.2,
+    "slaEvalMs": 15
+  },
+  "R26-F43": {
+    "pipelineId": "pipe-emea-q1",
+    "asOfValidAt": "2026-02-15T00:00:00.000Z",
+    "asOfSystemAt": "2026-02-10T00:00:00.000Z",
+    "slices": [
+      {
+        "recordId": "opp-001",
+        "stage": "QUALIFICATION",
+        "amountUsd": 120000,
+        "validFrom": "2026-01-01T00:00:00.000Z",
+        "validTo": "2026-03-31T23:59:59.000Z",
+        "systemFrom": "2026-01-02T00:00:00.000Z",
+        "systemTo": "2026-06-30T23:59:59.000Z"
+      },
+      {
+        "recordId": "opp-002",
+        "stage": "PROPOSAL",
+        "amountUsd": 80000,
+        "validFrom": "2026-02-01T00:00:00.000Z",
+        "validTo": "2026-04-30T23:59:59.000Z",
+        "systemFrom": "2026-02-01T00:00:00.000Z",
+        "systemTo": "2026-02-20T00:00:00.000Z"
+      },
+      {
+        "recordId": "opp-003",
+        "stage": "PROPOSAL",
+        "amountUsd": 50000,
+        "validFrom": "2026-02-01T00:00:00.000Z",
+        "validTo": "2026-05-01T00:00:00.000Z",
+        "systemFrom": "2026-02-05T00:00:00.000Z",
+        "systemTo": "2026-12-31T23:59:59.000Z"
+      }
+    ],
+    "partitionMonth": "2026-02",
+    "measuredQueryMs": 62,
+    "slaQueryMs": 200
+  },
+  "R26-F44": {
+    "sandboxName": "staging-crm-01",
+    "sourceSchemaVersion": "2026.1.0",
+    "targetSchemaVersion": "2026.2.0",
+    "anonymizePii": true,
+    "schemaChanges": [
+      {
+        "objectName": "Opportunity",
+        "fieldName": "forecastCategory",
+        "operation": "ADD",
+        "breaking": false
+      },
+      {
+        "objectName": "Account",
+        "fieldName": "segmentTier",
+        "operation": "MODIFY",
+        "breaking": false
+      }
+    ],
+    "allowBreakingChanges": false,
+    "measuredCloneSeconds": 12,
+    "slaCloneSeconds": 30
+  },
+  "R26-F45": {
+    "fiscalQuarter": "FY27-Q2",
+    "currency": "USD",
+    "quotaTargetUsd": 2000000,
+    "nodes": [
+      {
+        "nodeId": "team-na",
+        "parentNodeId": null,
+        "ownerRole": "VP",
+        "commitUsd": 1500000,
+        "bestCaseUsd": 1900000,
+        "upsideUsd": 2300000,
+        "repAccuracyScore": 1
+      },
+      {
+        "nodeId": "team-emea",
+        "parentNodeId": null,
+        "ownerRole": "VP",
+        "commitUsd": 500000,
+        "bestCaseUsd": 650000,
+        "upsideUsd": 800000,
+        "repAccuracyScore": 0.98
+      }
+    ],
+    "applyBiasAdjustment": true,
+    "actualClosedUsd": 2000000,
+    "maxVariancePct": 5
+  }
+}

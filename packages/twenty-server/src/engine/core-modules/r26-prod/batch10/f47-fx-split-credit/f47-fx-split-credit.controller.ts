@@ -1,7 +1,9 @@
+import { R26WorkspacePermissionGuard } from 'src/engine/core-modules/r26-prod/security/r26-workspace-permission.guard';
 import {
   BadRequestException,
   Body,
   Controller,
+  UseGuards,
   Delete,
   Get,
   Header,
@@ -15,7 +17,6 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-
 import {
   CreateFxSplitCreditSchema,
   F47DegradedModeSchema,
@@ -31,7 +32,7 @@ import {
   R26ProdAuthGuard,
   type R26AuthRequestLike,
 } from 'src/engine/core-modules/r26-prod/security/r26-prod-auth.guard';
-
+@UseGuards(R26WorkspacePermissionGuard)
 @Controller([F47_PRIMARY_ROUTE, F47_ALIAS_ROUTE])
 export class R26F47FxSplitCreditController {
   constructor(

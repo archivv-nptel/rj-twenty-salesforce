@@ -1,5 +1,4 @@
 import { z } from 'zod';
-
 export const FxSplitRoleSchema = z.enum(['AE', 'SE', 'SDR', 'OVERLAY']);
 
 export const FxRateSourceSchema = z.enum(['ECB', 'FED', 'LOCKED_CLOSE_DATE']);
@@ -19,16 +18,26 @@ export const FxSplitItemSchema = z.object({
 
 export const CreateFxSplitCreditSchema = z.object({
   dealId: z.string().trim().min(1).max(128),
-  sourceCurrency: z.string().trim().length(3),
-  baseCurrency: z.string().trim().length(3).default('USD'),
+  sourceCurrency: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z]{3}$/),
+  baseCurrency: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z]{3}$/)
+    .default('USD'),
   amountSource: z.number().positive(),
   lockedFxRate: z.number().positive(),
-  fxRateDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  fxRateDate: z.iso.date(),
   fxRateSource: FxRateSourceSchema.default('LOCKED_CLOSE_DATE'),
   splits: z.array(FxSplitItemSchema).min(1).max(20),
 });
 
 export const UpdateFxSplitCreditSchema = z.object({
+  reopen: z.boolean().optional(),
+  fxRateDate: z.iso.date().optional(),
+  fxRateSource: FxRateSourceSchema.optional(),
   expectedVersion: z.number().int().min(1),
   splits: z.array(FxSplitItemSchema).min(1).max(20).optional(),
   lockedFxRate: z.number().positive().optional(),

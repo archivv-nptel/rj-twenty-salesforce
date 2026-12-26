@@ -1,0 +1,186 @@
+{
+  "R26-F71": {
+    "jobName": "Enterprise SFDC Exit Q2",
+    "sourceCrm": "SALESFORCE",
+    "sourceOrgId": "00D5g000008XYZ1",
+    "migrationMode": "BULK_API_2_0_RESUMABLE",
+    "transientOAuthToken": "",
+    "targetRecordsPerHour": 1200000,
+    "bulkBatchSize": 10000,
+    "objects": [
+      {
+        "sourceObject": "Account",
+        "targetTable": "sfdc_accounts",
+        "dependsOn": [],
+        "estimatedRowCount": 250000,
+        "fieldMappings": [
+          {
+            "sourceField": "Name",
+            "targetColumn": "company_name",
+            "pgType": "text"
+          },
+          {
+            "sourceField": "AnnualRevenue",
+            "targetColumn": "annual_revenue",
+            "pgType": "numeric(18,2)",
+            "r38FormulaExpr": "COALESCE(AnnualRevenue, 0) * 1.0"
+          }
+        ]
+      },
+      {
+        "sourceObject": "Opportunity",
+        "targetTable": "sfdc_opportunities",
+        "dependsOn": ["Account"],
+        "estimatedRowCount": 750000,
+        "fieldMappings": [
+          {
+            "sourceField": "StageName",
+            "targetColumn": "stage_name",
+            "pgType": "text"
+          },
+          {
+            "sourceField": "Amount",
+            "targetColumn": "amount_usd",
+            "pgType": "numeric(18,2)"
+          }
+        ]
+      }
+    ]
+  },
+  "R26-F72": {
+    "policyName": "soc2_hipaa_territory_guard",
+    "tableName": "crm_accounts",
+    "actorRelations": ["viewer", "editor"],
+    "actorTerritories": ["NA/US"],
+    "rows": [
+      {
+        "rowId": "ROW-001",
+        "territoryPath": "NA/US/WEST",
+        "fields": {
+          "accountName": "Acme Corp",
+          "ssn": "123-45-6789",
+          "salary": 185000,
+          "taxId": "98-7654321",
+          "medicalNotes": "Annual wellness cleared",
+          "bankAccount": "ACCT-99887766"
+        }
+      },
+      {
+        "rowId": "ROW-002",
+        "territoryPath": "EMEA/UK/LONDON",
+        "fields": {
+          "accountName": "Britannia Ltd",
+          "ssn": "999-88-7766",
+          "compensation": 210000
+        }
+      }
+    ],
+    "enforceStrictMasking": true,
+    "requireTerritoryScope": true
+  },
+  "R26-F73": {
+    "jsonrpc": "2.0",
+    "rpcId": "rpc-101",
+    "method": "tools/call",
+    "callerAgent": "P3_KESTREL",
+    "scopes": ["crm:deal:write"],
+    "toolName": "crm.deal.update_stage",
+    "targetRows": [
+      {
+        "recordId": "deal-1",
+        "fields": {
+          "stage": "QUALIFIED"
+        }
+      },
+      {
+        "recordId": "deal-2",
+        "fields": {
+          "stage": "QUALIFIED"
+        }
+      },
+      {
+        "recordId": "deal-3",
+        "fields": {
+          "stage": "QUALIFIED"
+        }
+      },
+      {
+        "recordId": "deal-4",
+        "fields": {
+          "stage": "QUALIFIED"
+        }
+      },
+      {
+        "recordId": "deal-5",
+        "fields": {
+          "stage": "QUALIFIED"
+        }
+      },
+      {
+        "recordId": "deal-6",
+        "fields": {
+          "stage": "QUALIFIED"
+        }
+      },
+      {
+        "recordId": "deal-7",
+        "fields": {
+          "stage": "QUALIFIED"
+        }
+      },
+      {
+        "recordId": "deal-8",
+        "fields": {
+          "stage": "QUALIFIED"
+        }
+      },
+      {
+        "recordId": "deal-9",
+        "fields": {
+          "stage": "QUALIFIED"
+        }
+      },
+      {
+        "recordId": "deal-10",
+        "fields": {
+          "stage": "QUALIFIED"
+        }
+      }
+    ]
+  },
+  "R26-F74": {
+    "queryName": "revops-r37-arr-cohort-join",
+    "mode": "SQL",
+    "queryText": "SELECT a.id, SUM(o.amount_cents) FROM revops_r37_analytics_v a JOIN opportunities_v o ON o.account_id = a.id GROUP BY a.id",
+    "rlsView": "revops_r37_analytics_v",
+    "statementTimeoutMs": 5000,
+    "estimatedJoinCount": 2,
+    "expectedRowLimit": 500,
+    "replicaPool": "ANALYTICS_RO_REPLICA"
+  },
+  "R26-F75": {
+    "shardName": "India DPDP Sovereign Shard",
+    "primaryRegion": "IN_MUMBAI",
+    "complianceProfile": "DPDP_INDIA",
+    "airGappedMode": true,
+    "r38LocalLlmEndpoint": "https://llm.example.internal",
+    "pgShardDsnHost": "pg.example.com",
+    "helmChartVersion": "2.15.0-sovereign",
+    "egressAllowedRegions": ["IN_MUMBAI"],
+    "globalRollupFields": [
+      {
+        "fieldName": "arr_usd",
+        "containsPii": false,
+        "aggregationType": "SUM",
+        "kAnonymityCohortSize": 42
+      },
+      {
+        "fieldName": "active_opportunities",
+        "containsPii": false,
+        "aggregationType": "COUNT",
+        "kAnonymityCohortSize": 42
+      }
+    ],
+    "minimumKAnonymity": 15
+  }
+}
