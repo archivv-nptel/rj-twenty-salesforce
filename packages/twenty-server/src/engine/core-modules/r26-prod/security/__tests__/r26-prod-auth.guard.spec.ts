@@ -244,4 +244,51 @@ describe('R26ProdAuthGuard & R26ProdEnvService (Fail-Closed Security)', () => {
       }),
     ).rejects.toThrow(ForbiddenException);
   });
+
+  it('enforces the signed role ceiling and rejects a conflicting body even with an expected tenant', async () => {
+    const cfg = envService.getValidatedConfig();
+    const token = signR26Token(
+      {
+        sub: 'user-admin',
+        workspaceId: 'tenant-alpha',
+        roles: ['viewer'],
+        iss: cfg.issuer,
+        aud: cfg.audience,
+        exp: Math.floor(Date.now() / 1000) + 60,
+      },
+      cfg.signingSecret,
+    );
+    const headers = { authorization: 'Bearer ' + token };
+    await expect(
+      guard.authenticateRequest({ headers }, { requiredRole: 'member' }),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      guard.authenticateRequest(
+        { headers, body: { tenantId: 'tenant-beta' } },
+        { expectedTenantId: 'tenant-alpha' },
+      ),
+    ).rejects.toThrow(ForbiddenException);
+  });
+  it('requires a custom header for cookie writes and refuses an invalid bearer instead of trying another identity', async () => {
+    const sessionGuard = new R26ProdAuthGuard(
+      envService,
+      apiKeyLookup,
+      membershipLookup,
+      async () => ({ userId: 'user-admin', workspaceId: 'tenant-alpha' }),
+    );
+    await expect(
+      sessionGuard.authenticateRequest({ headers: {}, method: 'POST' }),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      sessionGuard.authenticateRequest({
+        headers: { 'x-r26-request': '1' },
+        method: 'POST',
+      }),
+    ).resolves.toMatchObject({ authMethod: 'session_cookie' });
+    await expect(
+      sessionGuard.authenticateRequest({
+        headers: { authorization: 'Bearer invalid' },
+      }),
+    ).rejects.toThrow(UnauthorizedException);
+  });
 });

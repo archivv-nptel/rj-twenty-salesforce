@@ -1,0 +1,100 @@
+{
+  "R26-F16": {
+    "clientName": "Acme TS SDK",
+    "protocol": "OPENAPI_3_1",
+    "sdkLanguage": "TYPESCRIPT",
+    "requestedVersion": "1.0.0",
+    "baselineVersion": "1.0.0",
+    "requiredFields": ["id", "tenantId"],
+    "candidateFields": ["id", "tenantId", "etag"],
+    "scopes": ["crm:read", "crm:write"],
+    "rateLimitPerMinute": 1200,
+    "expiresInDays": 90,
+    "slaBudgetMs": 15
+  },
+  "R26-F17": {
+    "schemaName": "core",
+    "tableName": "crm_activity_events",
+    "hashModulus": 16,
+    "rangePartitionKey": "2026-12",
+    "objectStoreBucket": "meridian-prod-pg-backups",
+    "walLsn": "0/4A12F80",
+    "encryptionMode": "AES-256-GCM",
+    "snapshotAgeDays": 2,
+    "actualRpoMinutes": 5,
+    "objects": [
+      {
+        "objectKey": "wal/00000001000000000000004A.zst",
+        "sizeBytes": 16384,
+        "sha256Hex": "d98b64fe6692a8d3fc314dabe0560d30b62c36976ffa3ecf27163e6b08713c55",
+        "compression": "zstd"
+      },
+      {
+        "objectKey": "base/segment-001.tar.zst",
+        "sizeBytes": 1048576,
+        "sha256Hex": "327ff127eaefd3a95c691293a2cfe7f50f5544187adca1eb2eb766343df5a848",
+        "compression": "zstd"
+      }
+    ],
+    "expectedManifestChecksum": "333e69e5749db0c9d30250987306ec3536e9d64cbd0bf3f38573985ad65ceb4a",
+    "retentionPolicy": {
+      "hotDays": 7,
+      "warmDays": 30,
+      "coldDays": 90,
+      "archiveRetentionDays": 365,
+      "targetRpoMinutes": 15,
+      "targetRtoSeconds": 300
+    }
+  },
+  "R26-F18": {
+    "vaultKeyName": "crm/contacts/notes",
+    "sensitivityTier": "ZERO_KNOWLEDGE",
+    "plaintextSecret": "",
+    "keyVersion": 1,
+    "requiredTuples": ["vault:custodian"],
+    "metadata": {
+      "classification": "PII-TIER-0"
+    }
+  },
+  "R26-F19": {
+    "templateId": "b2b-saas-crm",
+    "importName": "Q4 Enterprise Contacts Migration",
+    "sourceColumns": [
+      "Work Email",
+      "Contact Name",
+      "Company",
+      "Title",
+      "Notes"
+    ],
+    "fieldMappings": {},
+    "sampleRows": [
+      {
+        "Work Email": "alice@acme.example.com",
+        "Contact Name": "Alice Rivera",
+        "Company": "Acme Corp",
+        "Title": "VP Sales",
+        "Notes": "VIP"
+      },
+      {
+        "Work Email": "bob@globex.example.com",
+        "Contact Name": "Bob Chen",
+        "Company": "Globex Inc",
+        "Title": "CRO",
+        "Notes": "Warm lead"
+      }
+    ],
+    "dedupeKeyField": "email",
+    "correlationId": "corr-f19-9001"
+  },
+  "R26-F20": {
+    "planTier": "PRO",
+    "meterName": "api_calls",
+    "billingPeriod": "2026-12",
+    "includedUnits": 1000,
+    "consumedUnits": 900,
+    "hardCapUnits": 1200,
+    "overageUnitPriceCents": 10,
+    "basePriceCents": 4900,
+    "slaBudgetMs": 10
+  }
+}

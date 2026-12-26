@@ -1,7 +1,9 @@
+import { R26WorkspacePermissionGuard } from 'src/engine/core-modules/r26-prod/security/r26-workspace-permission.guard';
 import {
   BadRequestException,
   Body,
   Controller,
+  UseGuards,
   Delete,
   Get,
   Header,
@@ -13,7 +15,6 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-
 import {
   CreateBuyingIntentFeedSchema,
   F62_ALIAS_ROUTE,
@@ -26,7 +27,7 @@ import {
   R26ProdAuthGuard,
   type R26AuthRequestLike,
 } from 'src/engine/core-modules/r26-prod/security/r26-prod-auth.guard';
-
+@UseGuards(R26WorkspacePermissionGuard)
 @Controller([F62_PRIMARY_ROUTE, F62_ALIAS_ROUTE])
 export class R26F62BuyingIntentFeedController {
   constructor(

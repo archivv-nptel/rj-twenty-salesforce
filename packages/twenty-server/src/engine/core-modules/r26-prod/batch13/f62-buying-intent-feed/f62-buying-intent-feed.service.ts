@@ -7,7 +7,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-
 import {
   type R26StateRow,
   type R26StateStatus,
@@ -30,7 +29,6 @@ import {
 } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/f62-buying-intent-feed.schema';
 import { TypeOrmR26Batch13StateRepository } from 'src/engine/core-modules/r26-prod/batch13/repositories/r26-batch13-state.repository';
 import { R26ProdEnvService } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
-
 const SIGNAL_TYPE_WEIGHTS: Record<BuyingIntentSignalType, number> = {
   pricing_page_visit: 1.35,
   competitor_churn: 1.3,
@@ -55,7 +53,8 @@ export type BuyingIntentFeedEvaluation = {
   highIntentThreshold: number;
   compositeIntentScore: number;
   intentTier: 'HIGH_INTENT' | 'MEDIUM_INTENT' | 'LOW_INTENT';
-  replyRateLiftMultiplier: number;
+  replyRateLiftMultiplier: number | null;
+  expiredSignalIds: string[];
   triggerRecommended: boolean;
   qualifiedSignals: QualifiedIntentSignal[];
   filteredSignalIds: string[];
@@ -67,7 +66,12 @@ export function evaluateBuyingIntentFeed(
   tenantId: string,
   input: CreateBuyingIntentFeedInput,
   signingSecret: string,
+  now = Date.now(),
 ): BuyingIntentFeedEvaluation {
+  if (!input.consentReceiptId?.trim()) {
+    throw new BadRequestException('Require consent evidence');
+  }
+  const expiredSignalIds: string[] = [];
   const seenIds = new Set<string>();
   for (const signal of input.signals) {
     if (seenIds.has(signal.signalId)) {
@@ -82,6 +86,17 @@ export function evaluateBuyingIntentFeed(
   const filteredSignalIds: string[] = [];
 
   for (const signal of input.signals) {
+    const age = signal.occurredAt
+      ? (now - Date.parse(signal.occurredAt)) / 3600000
+      : signal.recencyHours;
+    if (!Number.isFinite(age) || age < 0) {
+      throw new BadRequestException('Invalid signal time');
+    }
+    if (age >= input.feedWindowHours) {
+      expiredSignalIds.push(signal.signalId);
+      filteredSignalIds.push(signal.signalId);
+      continue;
+    }
     if (signal.icpScore < input.minIcpScore) {
       filteredSignalIds.push(signal.signalId);
       continue;
@@ -90,9 +105,7 @@ export function evaluateBuyingIntentFeed(
     const typeWeight = SIGNAL_TYPE_WEIGHTS[signal.signalType];
     const recencyDecay = Math.max(
       0.35,
-      Number(
-        (1 - signal.recencyHours / (input.feedWindowHours * 1.5)).toFixed(4),
-      ),
+      Number((1 - age / (input.feedWindowHours * 1.5)).toFixed(4)),
     );
     const rawWeighted =
       signal.strength * typeWeight * signal.confidence * recencyDecay;
@@ -100,6 +113,7 @@ export function evaluateBuyingIntentFeed(
 
     qualifiedSignals.push({
       ...signal,
+      recencyHours: age,
       recencyDecay,
       weightedScore,
     });
@@ -125,19 +139,24 @@ export function evaluateBuyingIntentFeed(
   }
 
   const intentTier: BuyingIntentFeedEvaluation['intentTier'] =
+    qualifiedSignals.length > 0 &&
     compositeIntentScore >= input.highIntentThreshold
       ? 'HIGH_INTENT'
       : compositeIntentScore >= 45
         ? 'MEDIUM_INTENT'
         : 'LOW_INTENT';
 
+  const samples = input.replySample;
   const replyRateLiftMultiplier =
-    intentTier === 'HIGH_INTENT'
-      ? 2.5
-      : intentTier === 'MEDIUM_INTENT'
-        ? 1.5
-        : 1.0;
-
+    samples && samples.baseline.replies > 0
+      ? Number(
+          (
+            samples.exposed.replies /
+            samples.exposed.sent /
+            (samples.baseline.replies / samples.baseline.sent)
+          ).toFixed(4),
+        )
+      : null;
   const normalizedDomain = input.companyDomain.toLowerCase();
   const feedDigestSha256 = createHash('sha256')
     .update(
@@ -147,7 +166,8 @@ export function evaluateBuyingIntentFeed(
         companyDomain: normalizedDomain,
         minIcpScore: input.minIcpScore,
         highIntentThreshold: input.highIntentThreshold,
-        qualifiedSignalIds: qualifiedSignals.map((s) => s.signalId),
+        qualifiedSignals,
+        consentReceiptId: input.consentReceiptId,
         filteredSignalIds: [...filteredSignalIds].sort(),
         compositeIntentScore,
         intentTier,
@@ -165,6 +185,7 @@ export function evaluateBuyingIntentFeed(
   return {
     accountId: input.accountId,
     companyDomain: normalizedDomain,
+    expiredSignalIds,
     totalSignalsReceived: input.signals.length,
     qualifiedSignalCount: qualifiedSignals.length,
     filteredNoiseCount: filteredSignalIds.length,
@@ -183,29 +204,61 @@ export function evaluateBuyingIntentFeed(
 
 @Injectable()
 export class R26F62BuyingIntentFeedService {
-  private readonly resilience = new R26TenantResilienceGuard(
-    5,
-    30_000,
-    120,
-    20,
-  );
-
   constructor(
+    @Inject(R26TenantResilienceGuard)
+    private readonly resilience: R26TenantResilienceGuard,
     @Inject(TypeOrmR26Batch13StateRepository)
     private readonly store: TypeOrmR26Batch13StateRepository,
     @Inject(R26ProdEnvService)
     private readonly envService: R26ProdEnvService,
   ) {}
 
-  public setDegradedMode(tenantId: string, degraded: boolean) {
-    this.resilience.setTenantDegraded(tenantId, degraded);
+  public async setDegradedMode(tenantId: string, degraded: boolean) {
+    await this.resilience.setTenantDegraded(tenantId, degraded);
     return {
       feature: F62_FEATURE_CODE,
       tenantId,
-      degraded: this.resilience.isTenantDegraded(tenantId),
+      degraded: await this.resilience.isTenantDegraded(tenantId),
     };
   }
 
+  private anchor(
+    signals: BuyingIntentSignal[],
+    previous: BuyingIntentSignal[] = [],
+  ) {
+    const known = new Map(previous.map((signal) => [signal.signalId, signal]));
+    const now = Date.now();
+    return signals.map((signal) => {
+      const old = known.get(signal.signalId);
+      if (
+        old &&
+        (old.source !== signal.source ||
+          old.signalType !== signal.signalType ||
+          (signal.occurredAt && signal.occurredAt !== old.occurredAt))
+      ) {
+        throw new BadRequestException('Signal identity is immutable');
+      }
+      return {
+        ...signal,
+        occurredAt:
+          old?.occurredAt ??
+          signal.occurredAt ??
+          new Date(now - signal.recencyHours * 3600000).toISOString(),
+      };
+    });
+  }
+  private currentScore(tenantId: string, record: R26StateRow) {
+    const payload =
+      record.payloadJson as unknown as CreateBuyingIntentFeedInput;
+    return {
+      ...record,
+      currentEvaluation: evaluateBuyingIntentFeed(
+        tenantId,
+        payload,
+        this.envService.getValidatedConfig().signingSecret,
+      ),
+    };
+  }
   public async ingestFeed(
     tenantId: string,
     actorId: string,
@@ -221,16 +274,22 @@ export class R26F62BuyingIntentFeedService {
     fallback?: R26Ses2FallbackEnvelope;
   }> {
     const startMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
 
     const signingSecret = this.envService.getValidatedConfig().signingSecret;
-    const isDegraded = this.resilience.isTenantDegraded(tenantId);
-    const evaluation = evaluateBuyingIntentFeed(tenantId, input, signingSecret);
+    const isDegraded = await this.resilience.isTenantDegraded(tenantId);
+    const signals = this.anchor(input.signals);
+    const score = evaluateBuyingIntentFeed(
+      tenantId,
+      { ...input, signals },
+      signingSecret,
+    );
 
     const status: R26StateStatus = isDegraded ? 'DEGRADED' : 'COMPLETED';
     const payloadJson: Record<string, unknown> = {
       ...input,
-      evaluation,
+      signals,
+      evaluation: score,
       degradedFallbackUsed: isDegraded,
     };
 
@@ -239,6 +298,7 @@ export class R26F62BuyingIntentFeedService {
     >;
     try {
       idempotentResult = await this.store.createIdempotent(F62_FEATURE_CODE, {
+        requestPayload: { ...input },
         tenantId,
         idempotencyKey,
         actorId,
@@ -246,17 +306,18 @@ export class R26F62BuyingIntentFeedService {
         payloadJson,
         stage: isDegraded
           ? 'DEGRADED_CACHED_INTENT_FEED'
-          : `EVALUATED_${evaluation.intentTier}`,
+          : `EVALUATED_${score.intentTier}`,
         unitsConsumed: 1,
       });
     } catch (error: unknown) {
       if (!(error instanceof HttpException)) {
-        this.resilience.recordFailure(tenantId);
+        await this.resilience.recordFailure(tenantId);
       }
       throw error;
     }
 
     const { record, replayed } = idempotentResult;
+    const evaluation = this.currentScore(tenantId, record).currentEvaluation;
     const measuredLatencyMs = Number((performance.now() - startMs).toFixed(3));
 
     const cloudEvent = buildCloudEvent({
@@ -303,27 +364,30 @@ export class R26F62BuyingIntentFeedService {
   }
 
   public async listFeeds(tenantId: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const items = await this.store.listByTenant(F62_FEATURE_CODE, tenantId);
     return {
       feature: F62_FEATURE_CODE,
       tenantId,
       count: items.length,
-      items,
+      items: items.map((item) => this.currentScore(tenantId, item)),
     };
   }
 
   public async getFeed(tenantId: string, id: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const record = await this.store.findById(F62_FEATURE_CODE, tenantId, id);
     if (!record) {
       throw new NotFoundException(`Buying-intent feed '${id}' not found`);
     }
-    return { feature: F62_FEATURE_CODE, record };
+    return {
+      feature: F62_FEATURE_CODE,
+      record: this.currentScore(tenantId, record),
+    };
   }
 
   public async streamFeed(tenantId: string, id: string): Promise<string> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const record = await this.store.findById(F62_FEATURE_CODE, tenantId, id);
     if (!record) {
       throw new NotFoundException(`Buying-intent feed '${id}' not found`);
@@ -357,20 +421,28 @@ export class R26F62BuyingIntentFeedService {
     input: UpdateBuyingIntentFeedInput,
   ) {
     const startMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const existing = await this.store.findById(F62_FEATURE_CODE, tenantId, id);
     if (!existing) {
       throw new NotFoundException(`Buying-intent feed '${id}' not found`);
     }
 
     const prev = existing.payloadJson as unknown as CreateBuyingIntentFeedInput;
+    if (
+      input.consentReceiptId !== undefined &&
+      input.consentReceiptId !== prev.consentReceiptId
+    ) {
+      throw new BadRequestException('Cannot replace consent on a saved feed');
+    }
     const merged: CreateBuyingIntentFeedInput = {
+      consentReceiptId: prev.consentReceiptId,
+      replySample: prev.replySample,
       accountId: prev.accountId,
       companyDomain: prev.companyDomain,
       minIcpScore: input.minIcpScore ?? prev.minIcpScore,
       highIntentThreshold:
         input.highIntentThreshold ?? prev.highIntentThreshold,
-      signals: (input.signals ?? prev.signals) as BuyingIntentSignal[],
+      signals: this.anchor(input.signals ?? prev.signals, prev.signals),
       feedWindowHours: prev.feedWindowHours,
     };
 
@@ -389,7 +461,7 @@ export class R26F62BuyingIntentFeedService {
       payloadJson: {
         ...merged,
         evaluation,
-        degradedFallbackUsed: this.resilience.isTenantDegraded(tenantId),
+        degradedFallbackUsed: await this.resilience.isTenantDegraded(tenantId),
       },
       stage: `RE_EVALUATED_${evaluation.intentTier}`,
       actorId,
@@ -405,7 +477,7 @@ export class R26F62BuyingIntentFeedService {
   }
 
   public async deleteFeed(tenantId: string, actorId: string, id: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const result = await this.store.deleteCascading(
       F62_FEATURE_CODE,
       tenantId,
@@ -419,7 +491,7 @@ export class R26F62BuyingIntentFeedService {
   }
 
   public async getUsageSummary(tenantId: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const summary = await this.store.getUsageSummary(
       F62_FEATURE_CODE,
       tenantId,

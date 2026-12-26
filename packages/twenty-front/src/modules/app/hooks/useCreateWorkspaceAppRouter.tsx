@@ -1,3 +1,4 @@
+import { REACT_APP_SERVER_BASE_URL } from '~/config';
 import { lazy, useMemo } from 'react';
 
 import { createBrowserRouter } from 'react-router-dom';
@@ -238,7 +239,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch1',
                           element: (
                             <LazyRoute>
-                              <R26Batch1ConsolePage />
+                              <R26Batch1ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -246,7 +249,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch2',
                           element: (
                             <LazyRoute>
-                              <R26Batch2ConsolePage />
+                              <R26Batch2ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -254,7 +259,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch3',
                           element: (
                             <LazyRoute>
-                              <R26Batch3ConsolePage />
+                              <R26Batch3ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -262,7 +269,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch4',
                           element: (
                             <LazyRoute>
-                              <R26Batch4ConsolePage />
+                              <R26Batch4ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -270,7 +279,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch5',
                           element: (
                             <LazyRoute>
-                              <R26Batch5ConsolePage />
+                              <R26Batch5ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -278,7 +289,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch6',
                           element: (
                             <LazyRoute>
-                              <R26Batch6ConsolePage />
+                              <R26Batch6ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -286,7 +299,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch7',
                           element: (
                             <LazyRoute>
-                              <R26Batch7ConsolePage />
+                              <R26Batch7ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -294,7 +309,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch8',
                           element: (
                             <LazyRoute>
-                              <R26Batch8ConsolePage />
+                              <R26Batch8ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -302,7 +319,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch9',
                           element: (
                             <LazyRoute>
-                              <R26Batch9ConsolePage />
+                              <R26Batch9ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -310,7 +329,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch10',
                           element: (
                             <LazyRoute>
-                              <R26Batch10ConsolePage />
+                              <R26Batch10ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -318,7 +339,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch11',
                           element: (
                             <LazyRoute>
-                              <R26Batch11ConsolePage />
+                              <R26Batch11ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -326,7 +349,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch12',
                           element: (
                             <LazyRoute>
-                              <R26Batch12ConsolePage />
+                              <R26Batch12ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -334,7 +359,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch13',
                           element: (
                             <LazyRoute>
-                              <R26Batch13ConsolePage />
+                              <R26Batch13ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -342,7 +369,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch14',
                           element: (
                             <LazyRoute>
-                              <R26Batch14ConsolePage />
+                              <R26Batch14ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -350,7 +379,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch15',
                           element: (
                             <LazyRoute>
-                              <R26Batch15ConsolePage />
+                              <R26Batch15ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },
@@ -358,7 +389,9 @@ const createWorkspaceAppRouter = ({
                           path: '/r26-prod/batch16',
                           element: (
                             <LazyRoute>
-                              <R26Batch16ConsolePage />
+                              <R26Batch16ConsolePage
+                                baseUrl={REACT_APP_SERVER_BASE_URL}
+                              />
                             </LazyRoute>
                           ),
                         },

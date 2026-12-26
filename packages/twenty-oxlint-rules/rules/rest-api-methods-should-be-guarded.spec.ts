@@ -14,6 +14,14 @@ const ruleTester = new RuleTester();
 ruleTester.run(RULE_NAME, rule, {
   valid: [
     {
+      code: `@UseGuards(R26WorkspacePermissionGuard)
+        class RuntimeController {
+          @Get()
+          getRuntime() {}
+        }`,
+      filename: 'runtime.ts',
+    },
+    {
       code: `
         @UseGuards(JwtAuthGuard)
         class TestController {

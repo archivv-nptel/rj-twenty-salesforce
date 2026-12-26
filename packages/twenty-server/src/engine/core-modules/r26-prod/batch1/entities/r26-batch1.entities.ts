@@ -48,7 +48,7 @@ abstract class BaseR26FeatureStateEntity implements R26StateRow {
   @Column({ name: 'status', type: 'varchar', length: 32, default: 'ACTIVE' })
   status!: R26StateStatus;
 
-  @Column({ name: 'payload_json', type: 'jsonb', default: () => "'{}'::jsonb" })
+  @Column({ name: 'payload_json', type: 'jsonb', default: {} })
   payloadJson!: Record<string, unknown>;
 
   @Column({ name: 'audit_checksum', type: 'varchar', length: 128 })
@@ -68,6 +68,7 @@ abstract class BaseR26FeatureStateEntity implements R26StateRow {
 }
 
 @Entity({ name: 'rj_twenty_salesforce_core_f01_state_f01', schema: 'core' })
+@Index('IDX_GIN_ALESFORCE_CORE_F01_STATE_F01', { synchronize: false })
 @Index('IDX_r26_f01_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -75,6 +76,7 @@ abstract class BaseR26FeatureStateEntity implements R26StateRow {
 export class R26F01TerritoryRebacStateEntity extends BaseR26FeatureStateEntity {}
 
 @Entity({ name: 'rj_twenty_salesforce_core_f02_state_f02', schema: 'core' })
+@Index('IDX_GIN_ALESFORCE_CORE_F02_STATE_F02', { synchronize: false })
 @Index('IDX_r26_f02_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -82,6 +84,7 @@ export class R26F01TerritoryRebacStateEntity extends BaseR26FeatureStateEntity {
 export class R26F02DealToCashStateEntity extends BaseR26FeatureStateEntity {}
 
 @Entity({ name: 'rj_twenty_salesforce_core_f03_state_f03', schema: 'core' })
+@Index('IDX_GIN_ALESFORCE_CORE_F03_STATE_F03', { synchronize: false })
 @Index('IDX_r26_f03_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -89,6 +92,7 @@ export class R26F02DealToCashStateEntity extends BaseR26FeatureStateEntity {}
 export class R26F03AccountResearchStateEntity extends BaseR26FeatureStateEntity {}
 
 @Entity({ name: 'rj_twenty_salesforce_core_f04_state_f04', schema: 'core' })
+@Index('IDX_GIN_ALESFORCE_CORE_F04_STATE_F04', { synchronize: false })
 @Index('IDX_r26_f04_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -96,6 +100,7 @@ export class R26F03AccountResearchStateEntity extends BaseR26FeatureStateEntity 
 export class R26F04EmailEdgeSyncStateEntity extends BaseR26FeatureStateEntity {}
 
 @Entity({ name: 'rj_twenty_salesforce_core_f05_state_f05', schema: 'core' })
+@Index('IDX_GIN_ALESFORCE_CORE_F05_STATE_F05', { synchronize: false })
 @Index('IDX_r26_f05_tenant_idempotency', ['tenantId', 'idempotencyKey'], {
   unique: true,
 })
@@ -161,7 +166,7 @@ export class R26Batch1CheckpointEntity {
   @Column({
     name: 'metadata_json',
     type: 'jsonb',
-    default: () => "'{}'::jsonb",
+    default: {},
   })
   metadataJson!: Record<string, unknown>;
 

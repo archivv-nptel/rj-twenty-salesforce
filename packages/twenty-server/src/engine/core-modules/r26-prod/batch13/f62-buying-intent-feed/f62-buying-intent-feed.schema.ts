@@ -1,5 +1,4 @@
 import { z } from 'zod';
-
 export const F62_FEATURE_CODE = 'R26-F62' as const;
 export const F62_PRIMARY_ROUTE =
   'api/v2/rj_twenty_salesforce/signal-based-buying-intent-trigger-feed' as const;
@@ -25,10 +24,20 @@ export const BuyingIntentSignalSchema = z.object({
   confidence: z.number().min(0).max(1).default(0.85),
   recencyHours: z.number().min(0).max(720).default(12),
   summary: z.string().min(2).max(500).optional(),
-  occurredAt: z.string().min(4).max(64).optional(),
+  occurredAt: z.iso.datetime().optional(),
 });
 
+const ReplySample = z
+  .object({
+    sent: z.number().int().positive(),
+    replies: z.number().int().nonnegative(),
+  })
+  .refine((row) => row.replies <= row.sent);
 export const CreateBuyingIntentFeedSchema = z.object({
+  consentReceiptId: z.string().trim().min(8).max(128),
+  replySample: z
+    .object({ baseline: ReplySample, exposed: ReplySample })
+    .optional(),
   accountId: z.string().min(2).max(120),
   companyDomain: z.string().min(3).max(160),
   minIcpScore: z.number().min(0).max(100).default(65),
@@ -38,6 +47,7 @@ export const CreateBuyingIntentFeedSchema = z.object({
 });
 
 export const UpdateBuyingIntentFeedSchema = z.object({
+  consentReceiptId: z.string().optional(),
   expectedVersion: z.number().int().min(1),
   minIcpScore: z.number().min(0).max(100).optional(),
   highIntentThreshold: z.number().min(0).max(100).optional(),
