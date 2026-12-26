@@ -1,0 +1,11 @@
+# Protected engineering standards, CI gates, and fail-closed security controls
+/.github/workflows/ @archivv-nptel
+/.github/pull_request_template.md @archivv-nptel
+/.github/CODEOWNERS @archivv-nptel
+/scripts/ci/ @archivv-nptel
+/ci/ @archivv-nptel
+/docs/engineering/ @archivv-nptel
+/packages/twenty-server/src/engine/core-modules/r26-prod/security/ @archivv-nptel
+/AGENTS.md @archivv-nptel
+/CLAUDE.md @archivv-nptel
+/CONTRIBUTING.md @archivv-nptel

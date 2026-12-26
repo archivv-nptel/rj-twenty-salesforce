@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "strictNullChecks": true,
+    "noImplicitAny": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": false
+  },
+  "include": [
+    "src/engine/core-modules/r26-prod/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

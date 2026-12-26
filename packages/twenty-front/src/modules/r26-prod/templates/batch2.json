@@ -1,0 +1,250 @@
+{
+  "R26-F06": {
+    "queryText": "enterprise renewal acme",
+    "objectTypes": ["opportunity", "account"],
+    "filters": [
+      {
+        "field": "region",
+        "operator": "eq",
+        "value": "EMEA",
+        "estimatedSelectivity": 0.4
+      },
+      {
+        "field": "arrUsd",
+        "operator": "gte",
+        "value": 50000,
+        "estimatedSelectivity": 0.1
+      }
+    ],
+    "rrfK": 60,
+    "topK": 10,
+    "allowedRebacBits": [1, 2],
+    "candidates": [
+      {
+        "recordId": "opp-1",
+        "objectType": "opportunity",
+        "title": "Acme EMEA Renewal",
+        "bm25Score": 18.5,
+        "vectorScore": 0.91,
+        "rebacBitIndex": 1,
+        "attributes": {
+          "region": "EMEA",
+          "arrUsd": 120000
+        }
+      },
+      {
+        "recordId": "opp-2",
+        "objectType": "opportunity",
+        "title": "Acme Expansion",
+        "bm25Score": 12,
+        "vectorScore": 0.96,
+        "rebacBitIndex": 2,
+        "attributes": {
+          "region": "EMEA",
+          "arrUsd": 80000
+        }
+      },
+      {
+        "recordId": "opp-forbidden",
+        "objectType": "opportunity",
+        "title": "Restricted Secret Deal",
+        "bm25Score": 99,
+        "vectorScore": 0.99,
+        "rebacBitIndex": 99,
+        "attributes": {
+          "region": "EMEA",
+          "arrUsd": 900000
+        }
+      },
+      {
+        "recordId": "opp-small",
+        "objectType": "opportunity",
+        "title": "Small SMB Deal",
+        "bm25Score": 15,
+        "vectorScore": 0.85,
+        "rebacBitIndex": 1,
+        "attributes": {
+          "region": "EMEA",
+          "arrUsd": 10000
+        }
+      }
+    ],
+    "sloBudgetMs": 250
+  },
+  "R26-F07": {
+    "sessionLabel": "Enterprise Discovery Call",
+    "direction": "OUTBOUND",
+    "callerNumber": "+14155550101",
+    "calleeNumber": "+14155550199",
+    "sipTargetUri": "sips:sales-edge@sip.meridian.example.com",
+    "iceServers": [
+      {
+        "urls": "stun:stun.meridian.example.com:3478"
+      },
+      {
+        "urls": "turns:turn.meridian.example.com:5349",
+        "username": "r27-turn-user",
+        "credentialType": "password"
+      }
+    ],
+    "recordingConsent": {
+      "granted": false,
+      "dualPartyRequired": true,
+      "jurisdiction": "US-CA"
+    },
+    "webhookTarget": {
+      "url": "https://crm.meridian.example.com/webhooks/webrtc",
+      "maxAttempts": 4,
+      "baseDelayMs": 500,
+      "maxJitterMs": 200,
+      "consecutiveFailures": 0
+    },
+    "crmContactId": "contact-acme-001"
+  },
+  "R26-F08": {
+    "migrationName": "Salesforce Enterprise Q4 Cutover",
+    "sourceProvider": "salesforce",
+    "abiLens": "sf-v58-to-twenty-v2",
+    "isolateCapabilities": [
+      "crm:read",
+      "abi:transform",
+      "checksum:verify",
+      "twenty:write"
+    ],
+    "objects": [
+      {
+        "id": "Account",
+        "sourceObject": "Account",
+        "targetObject": "Company"
+      },
+      {
+        "id": "Contact",
+        "sourceObject": "Contact",
+        "targetObject": "Person"
+      },
+      {
+        "id": "Opportunity",
+        "sourceObject": "Opportunity",
+        "targetObject": "Opportunity"
+      }
+    ],
+    "dependencies": [
+      {
+        "from": "Account",
+        "to": "Contact"
+      },
+      {
+        "from": "Account",
+        "to": "Opportunity"
+      }
+    ],
+    "fieldMappings": [
+      {
+        "sourceField": "IndustryCode__c",
+        "targetField": "industryCode",
+        "coercion": "string",
+        "required": false,
+        "maxLength": 6
+      }
+    ],
+    "records": [
+      {
+        "externalId": "003SF000001",
+        "objectType": "Contact",
+        "fields": {
+          "FirstName": "Ada",
+          "LastName": "Lovelace",
+          "Email": "ADA@EXAMPLE.COM",
+          "LegacyBadge__c": "GOLD-TIER"
+        }
+      },
+      {
+        "externalId": "001SF000001",
+        "objectType": "Account",
+        "fields": {
+          "Name": "Analytical Engines Ltd",
+          "AnnualRevenue": 250000.5,
+          "Website": "https://engines.example",
+          "NumberOfEmployees": "42",
+          "IndustryCode__c": "AEROSPACE_DEFENSE"
+        }
+      }
+    ]
+  },
+  "R26-F09": {
+    "policyName": "EMEA Enterprise Deal Isolation",
+    "namespace": "crm/opportunity",
+    "tuples": [
+      {
+        "objectType": "team",
+        "objectId": "emea-sales",
+        "relation": "member",
+        "subjectType": "user",
+        "subjectId": "rep-42",
+        "tenantId": "ws-alpha"
+      },
+      {
+        "objectType": "folder",
+        "objectId": "q4-deals",
+        "relation": "editor",
+        "subjectType": "team",
+        "subjectId": "emea-sales",
+        "subjectRelation": "member",
+        "tenantId": "ws-alpha"
+      }
+    ],
+    "namespaceRules": [
+      {
+        "from": "folder:q4-deals#editor",
+        "to": "deal:opp-900#viewer",
+        "tenantId": "ws-alpha",
+        "description": "Folder editors inherit viewer access on child deals"
+      }
+    ],
+    "checkPermission": {
+      "objectType": "deal",
+      "objectId": "opp-900",
+      "relation": "viewer",
+      "subjectType": "user",
+      "subjectId": "rep-42"
+    }
+  },
+  "R26-F10": {
+    "workflowName": "deal-summary",
+    "promptText": "Summarize the renewal opportunity and list action items.",
+    "estimatedTokens": 2000,
+    "maxCostUsd": 0.05,
+    "maxLatencyMs": 1000,
+    "minQualityScore": 0.8,
+    "dlpMode": "REDACT",
+    "candidates": [
+      {
+        "provider": "google",
+        "modelId": "gemini-2.5-flash",
+        "costPer1kTokensUsd": 0.0005,
+        "p95LatencyMs": 420,
+        "qualityScore": 0.91,
+        "supportsStructuredOutput": true,
+        "maxContextTokens": 1000000
+      },
+      {
+        "provider": "openai",
+        "modelId": "expensive-slow-model",
+        "costPer1kTokensUsd": 0.08,
+        "p95LatencyMs": 3200,
+        "qualityScore": 0.89,
+        "supportsStructuredOutput": true,
+        "maxContextTokens": 128000
+      },
+      {
+        "provider": "local-vllm",
+        "modelId": "qwen-32b-instruct",
+        "costPer1kTokensUsd": 0.0001,
+        "p95LatencyMs": 350,
+        "qualityScore": 0.82,
+        "supportsStructuredOutput": true,
+        "maxContextTokens": 64000
+      }
+    ]
+  }
+}

@@ -1,0 +1,141 @@
+import { R26ReplayInterceptor } from 'src/engine/core-modules/r26-prod/storage/r26-replay.interceptor';
+import { TypeOrmR26Batch1StateRepository } from 'src/engine/core-modules/r26-prod/batch1/repositories/r26-batch1-state.repository';
+import { TypeOrmR26Batch2StateRepository } from 'src/engine/core-modules/r26-prod/batch2/repositories/r26-batch2-state.repository';
+import { TypeOrmR26Batch3StateRepository } from 'src/engine/core-modules/r26-prod/batch3/repositories/r26-batch3-state.repository';
+import { TypeOrmR26Batch4StateRepository } from 'src/engine/core-modules/r26-prod/batch4/repositories/r26-batch4-state.repository';
+import { TypeOrmR26Batch5StateRepository } from 'src/engine/core-modules/r26-prod/batch5/repositories/r26-batch5-state.repository';
+import { TypeOrmR26Batch6StateRepository } from 'src/engine/core-modules/r26-prod/batch6/repositories/r26-batch6-state.repository';
+import { TypeOrmR26Batch7StateRepository } from 'src/engine/core-modules/r26-prod/batch7/repositories/r26-batch7-state.repository';
+import { TypeOrmR26Batch8StateRepository } from 'src/engine/core-modules/r26-prod/batch8/repositories/r26-batch8-state.repository';
+import { TypeOrmR26Batch9StateRepository } from 'src/engine/core-modules/r26-prod/batch9/repositories/r26-batch9-state.repository';
+import { TypeOrmR26Batch10StateRepository } from 'src/engine/core-modules/r26-prod/batch10/repositories/r26-batch10-state.repository';
+import { TypeOrmR26Batch11StateRepository } from 'src/engine/core-modules/r26-prod/batch11/repositories/r26-batch11-state.repository';
+import { TypeOrmR26Batch12StateRepository } from 'src/engine/core-modules/r26-prod/batch12/repositories/r26-batch12-state.repository';
+import { TypeOrmR26Batch13StateRepository } from 'src/engine/core-modules/r26-prod/batch13/repositories/r26-batch13-state.repository';
+import { TypeOrmR26Batch14StateRepository } from 'src/engine/core-modules/r26-prod/batch14/repositories/r26-batch14-state.repository';
+import { TypeOrmR26Batch15StateRepository } from 'src/engine/core-modules/r26-prod/batch15/repositories/r26-batch15-state.repository';
+import { TypeOrmR26Batch16StateRepository } from 'src/engine/core-modules/r26-prod/batch16/repositories/r26-batch16-state.repository';
+import {
+  Controller,
+  Get,
+  Header,
+  Inject,
+  Module,
+  Req,
+  UseGuards,
+  UseInterceptors,
+  Injectable,
+  type CanActivate,
+  type ExecutionContext,
+  type DynamicModule,
+  type ModuleMetadata,
+} from '@nestjs/common';
+import {
+  R26ProdAuthGuard,
+  R26_API_KEY_LOOKUP_TOKEN,
+  R26_MEMBERSHIP_LOOKUP_TOKEN,
+  type R26AuthRequestLike,
+  type R26AuthenticatedPrincipal,
+} from 'src/engine/core-modules/r26-prod/security/r26-prod-auth.guard';
+import {
+  TypeOrmR26ApiKeyLookupAdapter,
+  TypeOrmR26MembershipLookupAdapter,
+} from 'src/engine/core-modules/r26-prod/security/r26-prod-auth-typeorm.adapters';
+import { R26ProdEnvService } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
+import { R26TenantRlsSessionService } from 'src/engine/core-modules/r26-prod/security/r26-prod-rls-session.service';
+import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/security/r26-prod-cloudevent-bus.service';
+import { R26TenantResilienceGuard } from 'src/engine/core-modules/r26-prod/security/r26-resilience.service';
+
+const PROVIDERS = [
+  R26ProdAuthGuard,
+  R26ProdEnvService,
+  R26TenantRlsSessionService,
+  R26CloudEventBusService,
+  R26TenantResilienceGuard,
+  TypeOrmR26Batch1StateRepository,
+  TypeOrmR26Batch2StateRepository,
+  TypeOrmR26Batch3StateRepository,
+  TypeOrmR26Batch4StateRepository,
+  TypeOrmR26Batch5StateRepository,
+  TypeOrmR26Batch6StateRepository,
+  TypeOrmR26Batch7StateRepository,
+  TypeOrmR26Batch8StateRepository,
+  TypeOrmR26Batch9StateRepository,
+  TypeOrmR26Batch10StateRepository,
+  TypeOrmR26Batch11StateRepository,
+  TypeOrmR26Batch12StateRepository,
+  TypeOrmR26Batch13StateRepository,
+  TypeOrmR26Batch14StateRepository,
+  TypeOrmR26Batch15StateRepository,
+  TypeOrmR26Batch16StateRepository,
+];
+
+const R26_PRINCIPAL = Symbol('r26-principal');
+type R26Request = R26AuthRequestLike & {
+  [R26_PRINCIPAL]: R26AuthenticatedPrincipal;
+};
+
+@Injectable()
+class R26WorkspacePermissionGuard implements CanActivate {
+  constructor(
+    @Inject(R26ProdAuthGuard) private readonly guard: R26ProdAuthGuard,
+  ) {}
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<R26Request>();
+    request[R26_PRINCIPAL] = await this.guard.authenticateRequest(request, {
+      requiredRole: 'viewer',
+    });
+    return true;
+  }
+}
+
+@Controller('api/v2/r26/runtime')
+@UseGuards(R26WorkspacePermissionGuard)
+class R26RuntimeController {
+  constructor(
+    @Inject(R26TenantResilienceGuard)
+    private readonly resilience: R26TenantResilienceGuard,
+  ) {}
+
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  async getRuntime(@Req() request: R26Request) {
+    const principal = request[R26_PRINCIPAL];
+    const degraded = await this.resilience.assertRateLimit(principal.tenantId);
+    return {
+      roles: principal.roles,
+      degraded,
+    };
+  }
+}
+
+const R26_CONTROLLERS = [R26RuntimeController];
+
+// Scope response handling to this module. Other Twenty controllers retain their own contracts.
+for (const controller of R26_CONTROLLERS) {
+  UseInterceptors(R26ReplayInterceptor)(controller);
+}
+
+@Module({
+  controllers: R26_CONTROLLERS,
+  providers: [
+    {
+      provide: R26_API_KEY_LOOKUP_TOKEN,
+      useClass: TypeOrmR26ApiKeyLookupAdapter,
+    },
+    {
+      provide: R26_MEMBERSHIP_LOOKUP_TOKEN,
+      useClass: TypeOrmR26MembershipLookupAdapter,
+    },
+    ...PROVIDERS,
+  ],
+  exports: PROVIDERS,
+})
+export class R26FoundationModule {
+  static register({
+    imports,
+    providers,
+  }: Pick<ModuleMetadata, 'imports' | 'providers'>): DynamicModule {
+    return { module: R26FoundationModule, imports, providers };
+  }
+}

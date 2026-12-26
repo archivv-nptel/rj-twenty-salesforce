@@ -47,10 +47,12 @@ export const typeORMCoreModuleOptions: TypeOrmModuleOptions = {
     process.env.IS_BILLING_ENABLED === 'true'
       ? [
           `${isJest ? 'src/' : 'dist/'}engine/core-modules/**/*.entity{.ts,.js}`,
+          `${isJest ? 'src/' : 'dist/'}engine/core-modules/r26-prod/**/*.entities{.ts,.js}`,
           `${isJest ? 'src/' : 'dist/'}engine/metadata-modules/**/*.entity{.ts,.js}`,
         ]
       : [
           `${isJest ? 'src/' : 'dist/'}engine/core-modules/**/!(billing-*).entity.{ts,js}`,
+          `${isJest ? 'src/' : 'dist/'}engine/core-modules/r26-prod/**/*.entities{.ts,.js}`,
           `${isJest ? 'src/' : 'dist/'}engine/metadata-modules/**/*.entity{.ts,.js}`,
         ],
   synchronize: false,
