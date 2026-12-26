@@ -32,3 +32,32 @@ node scripts/ci/verify-pr-evidence.mjs --test-report /tmp/r26-front.json
 ```
 
 Record counts, negative cases, exact head and workflow outcomes in the PR. Retarget to main before publishing the reviewed head. Merge only after its prerequisite has landed and the current head passes CI. Recheck for base or head movement. Roll back by reverting the individual merge and preserving tenant data. Never reverse the shared foundation migration to remove a single controller. Configure APP_SECRET or the separate signing and encryption keys through deployment secrets before enabling writes.
+
+## Reference changes for the next feature
+
+| Problem | Example to inspect | Acceptance test |
+| --- | --- | --- |
+| Unsafe expression input | #46, F42 formula plan | Hidden edges, cycles, calls and non-finite results fail before saving. |
+| Double credits | #50 and #51, F46 and F47 | Reverse a credit at its original rate. Reconcile every minor unit after splitting. |
+| Untrusted pricing | #59, F55 | Reject stale catalog revisions and require approval for high discounts. |
+| Marketing data ownership | #65 and #66, F61 and F62 | Require the source receipt and prevent duplicate allocation or stale signals. Verify consent with the source before live ingestion. |
+| Experiment contamination | #67, F63 | Keep a normalized account in one arm and reject invalid cumulative samples. |
+| Concurrent graph edits | #68, F64 | Run two saves at one version and attempt a direct database cycle. Keep masked amounts out of saved inputs. |
+| Partner claims | #70, F66 | Race two independent idempotency keys on the same normalized hostname. A different member cannot read the winner. |
+| Merge and undo | #72, F68 | Verify the index under the restricted role, compare record sources, race two undo requests, then reload and verify the original links. |
+
+### Deploy and reverse the 2.72 changes
+
+Run the registered instance commands before turning on writes. The original installer creates the state tables and pg_trgm. The next three commands install the hierarchy trigger, the partner exclusion constraint with btree_gist, and the tenant and candidate name GiST index. Check extension availability on the target database, rehearse timings and locks on a restored copy and back up before applying the commands. Resolve pre-existing overlapping claims before installing the constraint. A duplicate or invalid interval must abort the upgrade. The runtime role needs tenant grants and cannot be a superuser or bypass RLS.
+
+For F68 import at least two records with unique IDs, names and ISO update timestamps. Supply any links as `relationships`, each with a unique `relationshipId` and an input `recordId`. Inspect `activeRecords`, `activeRelationships` and field sources before consuming the result. Undo in the console or POST the current `expectedVersion` to the record's `/unmerge` path. An overlapping edit returns 409. Reload before retrying. Undo affects the saved batch and its imported links. Do not apply irreversible mutations to upstream CRM records based on this preview.
+
+The authenticated `GET /api/v2/r26/f68/fuzzy-dedupe-merge/candidates?name=Acme` lookup ranks the nearest 100 workspace batches, then returns at most 25 candidate rows. The index test uses temporary data in a disposable database. Test recall, false positives and end-to-end p95 on representative customer inputs before rollout.
+
+Pause writers before rollback. Revert dependent code first. For a failed F68 rollout, run the index command's down path with migration privileges. It removes the expression index before the function. Retain the shared extensions, state, receipts and history. Only reverse the partner or hierarchy controls if the corresponding feature has been disabled. Rehearse recovery and re-run the tenant isolation checks before re-enabling traffic.
+
+### Publish the next existing PR
+
+The reference verification workflow installs Chromium before the PG16 runner and sets `R26_LIVE_BROWSER=1`. Keep the installed feature list in the HTTP runner in sync with the registered providers. The browser uses a fixture session on a real Nest server and a disposable database. A staging login, upstream provider verification and representative load tests remain independent release checks.
+
+Preserve both parent histories. Verify the PR head, latest main, merge preview and test evidence refer to the intended file tree. Confirm all applicable workflows on the final head and inspect conditional skips. Land the reviewed change with a merge commit and read back its parents and tree. Recompute the preview for the next PR. Keep the original foundation branch while any sibling targets it.

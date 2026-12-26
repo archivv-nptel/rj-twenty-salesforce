@@ -38270,3 +38270,68 @@ msgstr "Zero-Knowledge E2EE Vault"
 #: src/modules/r26-prod/components/R26ProdHubPage.tsx
 msgid "Zero-Loss CRM Migrator"
 msgstr "Zero-Loss CRM Migrator"
+
+#. js-lingui-id: 9AQUSq
+#: src/modules/r26-prod/components/R26CandidateEditor.tsx
+msgid "Add candidate"
+msgstr "Add candidate"
+
+#. js-lingui-id: lN1bhf
+#: src/modules/r26-prod/components/R26CandidateEditor.tsx
+msgid "Compare records"
+msgstr "Compare records"
+
+#. js-lingui-id: WyRG17
+#: src/modules/r26-prod/components/R26CandidateEditor.tsx
+msgid "Conflicting email addresses or domains were kept separate. Review the flagged pairs in Merge data."
+msgstr "Conflicting email addresses or domains were kept separate. Review the flagged pairs in Merge data."
+
+#. js-lingui-id: XoA8Hg
+#: src/modules/r26-prod/components/R26CandidateEditor.tsx
+msgid "Golden records"
+msgstr "Golden records"
+
+#. js-lingui-id: LpBTna
+#: src/modules/r26-prod/components/R26CandidateEditor.tsx
+msgid "Keep the original record IDs and update times. Review the field sources after merging."
+msgstr "Keep the original record IDs and update times. Review the field sources after merging."
+
+#. js-lingui-id: FIKS9R
+#: src/modules/r26-prod/components/R26CandidateEditor.tsx
+msgid "Last updated (ISO)"
+msgstr "Last updated (ISO)"
+
+#. js-lingui-id: MZ+In5
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Merge data"
+msgstr "Merge data"
+
+#. js-lingui-id: U6Xhb8
+#: src/modules/r26-prod/components/R26CandidateEditor.tsx
+msgid "Merge results"
+msgstr "Merge results"
+
+#. js-lingui-id: hfshh/
+#: src/modules/r26-prod/components/R26CandidateEditor.tsx
+msgid "Original records and relationships restored."
+msgstr "Original records and relationships restored."
+
+#. js-lingui-id: sitvPc
+#: src/modules/r26-prod/components/R26CandidateEditor.tsx
+msgid "Remove candidate"
+msgstr "Remove candidate"
+
+#. js-lingui-id: AB9Ytf
+#: src/modules/r26-prod/components/R26CandidateEditor.tsx
+msgid "Source record"
+msgstr "Source record"
+
+#. js-lingui-id: OwiweV
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Undo merge"
+msgstr "Undo merge"
+
+#. js-lingui-id: Tb6Y8f
+#: src/modules/r26-prod/components/R26CandidateEditor.tsx
+msgid "Use Advanced JSON to supply a candidates array."
+msgstr "Use Advanced JSON to supply a candidates array."

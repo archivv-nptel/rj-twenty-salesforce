@@ -92,6 +92,7 @@ export class R26F67CsRenewalPlaybooksStateEntity extends R26Batch14BaseStateEnti
   unique: true,
 })
 @Index('IDX_R26_F68_TENANT_STATUS', ['tenantId', 'status'])
+@Index('IDX_R26_F68_NAME_LOOKUP', { synchronize: false })
 export class R26F68FuzzyDedupeMergeStateEntity extends R26Batch14BaseStateEntity {}
 
 @Entity({

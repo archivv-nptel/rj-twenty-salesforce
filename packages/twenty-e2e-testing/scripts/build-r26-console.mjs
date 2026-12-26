@@ -44,7 +44,12 @@ const { outputFiles } = await build({
                 parser: { syntax: 'typescript', tsx: path.endsWith('.tsx') },
                 transform: { react: { runtime: 'automatic' } },
                 experimental: {
-                  plugins: [[frontRequire.resolve('@lingui/swc-plugin'), {}]],
+                  plugins: [
+                    [
+                      frontRequire.resolve('@lingui/swc-plugin'),
+                      { stripNonEssentialFields: true },
+                    ],
+                  ],
                 },
               },
             });

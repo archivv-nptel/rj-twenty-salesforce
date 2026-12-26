@@ -198,3 +198,40 @@ describe('R26FeatureControlPanel', () => {
     expect(emptyHtml).toContain('r26-f73-empty');
   });
 });
+
+it('offers undo only for a reversible candidate merge', () => {
+  const render = (featureKey: string, reversible: boolean) =>
+    renderToStaticMarkup(
+      createElement(R26FeatureControlPanel, {
+        featureKey,
+        fields: [],
+        records: [{ ...TEST_RECORDS[0], payload: { dedupe: { reversible } } }],
+        onUpdate: jest.fn(),
+      }),
+    );
+  expect(render('R26-F68', true)).toContain('Undo merge');
+  expect(render('R26-F68', false)).not.toContain('Undo merge');
+  expect(render('R26-F66', true)).not.toContain('Undo merge');
+});
+
+it('shows a conflict warning without offering to undo a rejected merge', () => {
+  const html = renderToStaticMarkup(
+    createElement(R26FeatureControlPanel, {
+      featureKey: 'R26-F68',
+      fields: [],
+      records: [
+        {
+          ...TEST_RECORDS[0],
+          payload: {
+            dedupe: { reversible: false, reviewPairCount: 1, clusters: [] },
+          },
+        },
+      ],
+      onUpdate: jest.fn(),
+    }),
+  );
+  expect(html).toContain(
+    'Conflicting email addresses or domains were kept separate.',
+  );
+  expect(html).not.toContain('Undo merge');
+});

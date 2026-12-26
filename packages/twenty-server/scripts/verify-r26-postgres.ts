@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { CANDIDATE_LOOKUP_SQL } from 'src/engine/core-modules/r26-prod/batch14/repositories/r26-batch14-state.repository';
 import { format } from 'node:util';
 import { verifyR26Upgrade } from './__tests__/r26-upgrade.assertions';
 import { MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
@@ -605,6 +606,7 @@ const run = async () => {
         'R26-F63',
         'R26-F64',
         'R26-F66',
+        'R26-F68',
       ];
       const foreignKey = randomBytes(32).toString('hex');
       const foreignId = randomUUID();
@@ -634,6 +636,12 @@ const run = async () => {
             'utf8',
           ),
         )[code];
+        if (code === 'R26-F68') {
+          body.relationships = [
+            { relationshipId: 'deal-a', recordId: 'rec-acme-1' },
+            { relationshipId: 'deal-b', recordId: 'rec-acme-2' },
+          ];
+        }
         if (code === 'R26-F61') {
           body.consentReceiptId = randomUUID();
         }
@@ -813,6 +821,134 @@ const run = async () => {
         assert.equal(save.status, 200, code + ' edit');
         assert.equal(resource(save.raw).version, 2);
         assert.equal((await call('PATCH', path, edit)).status, 409, code);
+        if (code === 'R26-F68') {
+          const ambiguous = await fetch(baseUrl + pair.alias, {
+            method: 'POST',
+            headers: {
+              ...headers,
+              'Content-Type': 'application/json',
+              'Idempotency-Key': randomUUID(),
+            },
+            body: JSON.stringify({
+              entityType: 'CONTACT',
+              candidates: [
+                'lee@east.example',
+                undefined,
+                'lee@west.example',
+              ].map((email, i) => ({
+                email,
+                recordId: String(i),
+                name: 'Lee Smith',
+                updatedAtIso: '2026-01-01T00:00:00Z',
+              })),
+            }),
+          });
+          assert.equal(ambiguous.status, 201);
+          const review = resource(await ambiguous.text());
+          assert.equal(review.payloadJson.activeRecords.length, 3);
+          assert.equal(review.payloadJson.dedupe.reviewPairCount, 3);
+          assert.equal(
+            (
+              await call('POST', pair.primary + '/' + review.id + '/unmerge', {
+                expectedVersion: 1,
+              })
+            ).status,
+            409,
+          );
+          assert.equal(
+            (await call('DELETE', pair.alias + '/' + review.id)).status,
+            200,
+          );
+          const search = pair.primary + '/candidates?name=Acme';
+          const matches = await call('GET', search);
+          assert.equal(matches.status, 200, matches.raw);
+          assert.deepEqual(
+            JSON.parse(matches.raw)
+              .items.map((m: { recordId: string }) => m.recordId)
+              .sort(),
+            ['rec-acme-1', 'rec-acme-2'],
+          );
+          assert.deepEqual(
+            JSON.parse((await call('GET', search, undefined, foreign)).raw)
+              .items,
+            [],
+          );
+          assert.equal(
+            (await call('GET', pair.alias + '/candidates?name=%20')).status,
+            400,
+          );
+          await owner.transaction(async (manager) => {
+            await manager.query(
+              `INSERT INTO core.rj_twenty_salesforce_fuzzy_dedupe_merge_f68
+            (id, tenant_id, idempotency_key, status, payload_json, audit_checksum, created_by, version)
+            SELECT gen_random_uuid(),$1,'plan-'||i,'ACTIVE',
+              jsonb_build_object('candidates',jsonb_build_array(jsonb_build_object('recordId',i,'name','Customer '||i))),
+              'plan','query-plan',1 FROM generate_series(1,3000) AS i`,
+              [other],
+            );
+            await manager.query(
+              'ANALYZE core.rj_twenty_salesforce_fuzzy_dedupe_merge_f68',
+            );
+            await manager.query(`SET LOCAL ROLE ${name}`);
+            await manager.query("SELECT set_config('app.tenant_id',$1,true)", [
+              other,
+            ]);
+            await manager.query(
+              'SET LOCAL pg_trgm.word_similarity_threshold = 0.45',
+            );
+            const plan = await manager.query(
+              'EXPLAIN (ANALYZE, FORMAT JSON) ' + CANDIDATE_LOOKUP_SQL,
+              [other, 'Acme'],
+            );
+            assert.match(JSON.stringify(plan), /IDX_R26_F68_NAME_LOOKUP/);
+            assert.equal(plan[0]['QUERY PLAN'][0].Plan['Actual Rows'], 2);
+            report(
+              'PASS restricted PG16 candidate query used index across 3000 background rows, ms',
+              plan[0]['QUERY PLAN'][0]['Execution Time'],
+            );
+            await manager.query('RESET ROLE');
+            await manager.query(
+              "DELETE FROM core.rj_twenty_salesforce_fuzzy_dedupe_merge_f68 WHERE tenant_id=$1 AND created_by='query-plan'",
+              [other],
+            );
+          });
+          const edited = resource(save.raw).payloadJson;
+          assert.equal(edited.activeRecords.length, 2);
+          assert.equal(
+            edited.activeRelationships[0].recordId,
+            edited.activeRelationships[1].recordId,
+          );
+          assert.equal(
+            (
+              await call('PATCH', path, {
+                expectedVersion: 2,
+                revertMerge: true,
+                unmergeTokenSha256: '0'.repeat(64),
+              })
+            ).status,
+            400,
+          );
+          const restore = await Promise.all([
+            call('POST', alias + '/unmerge', { expectedVersion: 2 }),
+            call('PATCH', path, { expectedVersion: 2, revertMerge: true }),
+          ]);
+          assert.deepEqual(restore.map((row) => row.status).sort(), [200, 409]);
+          const restored = resource((await call('GET', path)).raw);
+          assert.equal(restored.version, 3);
+          assert.deepEqual(
+            restored.payloadJson.activeRelationships,
+            body.relationships,
+          );
+          assert.deepEqual(restored.payloadJson.activeRecords, body.candidates);
+          assert.equal(
+            (await call('POST', path + '/unmerge', { expectedVersion: 3 }))
+              .status,
+            409,
+          );
+          report(
+            'PASS PG16 trigram lookup, tenant lookup and concurrent undo with restored relationships',
+          );
+        }
         assert.equal((await call('DELETE', alias)).status, 200, code);
         assert.equal((await call('GET', path)).status, 404, code);
         assert.equal(

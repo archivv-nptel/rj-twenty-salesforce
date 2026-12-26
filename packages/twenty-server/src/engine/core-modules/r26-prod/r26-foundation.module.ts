@@ -1,3 +1,5 @@
+import { R26F68FuzzyDedupeMergeController } from 'src/engine/core-modules/r26-prod/batch14/f68-fuzzy-dedupe-merge/f68-fuzzy-dedupe-merge.controller';
+import { R26F68FuzzyDedupeMergeService } from 'src/engine/core-modules/r26-prod/batch14/f68-fuzzy-dedupe-merge/f68-fuzzy-dedupe-merge.service';
 import { R26F66PartnerPrmDealRegController } from 'src/engine/core-modules/r26-prod/batch14/f66-partner-prm-deal-reg/f66-partner-prm-deal-reg.controller';
 import { R26F66PartnerPrmDealRegService } from 'src/engine/core-modules/r26-prod/batch14/f66-partner-prm-deal-reg/f66-partner-prm-deal-reg.service';
 import { R26F64AccountHierarchyWhitespaceController } from 'src/engine/core-modules/r26-prod/batch13/f64-account-hierarchy-whitespace/f64-account-hierarchy-whitespace.controller';
@@ -65,6 +67,7 @@ import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/securi
 import { R26TenantResilienceGuard } from 'src/engine/core-modules/r26-prod/security/r26-resilience.service';
 
 const PROVIDERS = [
+  R26F68FuzzyDedupeMergeService,
   R26F66PartnerPrmDealRegService,
   R26F64AccountHierarchyWhitespaceService,
   R26F63OutboundAbTestingService,
@@ -118,6 +121,7 @@ class R26RuntimeController {
 }
 
 const R26_CONTROLLERS = [
+  R26F68FuzzyDedupeMergeController,
   R26F66PartnerPrmDealRegController,
   R26F64AccountHierarchyWhitespaceController,
   R26F63OutboundAbTestingController,
