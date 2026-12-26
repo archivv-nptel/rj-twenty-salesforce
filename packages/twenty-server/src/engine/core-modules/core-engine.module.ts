@@ -1,4 +1,11 @@
-import { Module } from '@nestjs/common';
+import { Module, UnauthorizedException } from '@nestjs/common';
+import { type Request } from 'express';
+import { R26FoundationModule } from 'src/engine/core-modules/r26-prod/r26-foundation.module';
+import { R26_WORKSPACE_SESSION } from 'src/engine/core-modules/r26-prod/security/r26-prod-auth.guard';
+import { R26_CONFIG_SOURCE } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
+import { TokenModule } from 'src/engine/core-modules/auth/token/token.module';
+import { AccessTokenService } from 'src/engine/core-modules/auth/token/services/access-token.service';
+import { AuthException } from 'src/engine/core-modules/auth/auth.exception';
 import { APP_FILTER, HttpAdapterHost } from '@nestjs/core';
 import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
 
@@ -95,6 +102,55 @@ import { StoredFormulaFieldModule } from 'src/engine/core-modules/stored-formula
 
 @Module({
   imports: [
+    R26FoundationModule.register({
+      imports: [TokenModule],
+      providers: [
+        {
+          provide: R26_CONFIG_SOURCE,
+          inject: [TwentyConfigService],
+          useFactory: (config: TwentyConfigService) => ({
+            get: (key: string) =>
+              key === 'APP_SECRET'
+                ? config.get('APP_SECRET')
+                : process.env[key],
+          }),
+        },
+        {
+          provide: R26_WORKSPACE_SESSION,
+          inject: [AccessTokenService],
+          useFactory:
+            (access: AccessTokenService) => async (request: Request) => {
+              if (!request.headers.cookie) {
+                return null;
+              }
+              try {
+                const session = await access.validateTokenByRequest(request);
+                if (
+                  !session.user?.id ||
+                  !session.workspace?.id ||
+                  !session.userWorkspaceId ||
+                  !session.workspaceMemberId ||
+                  session.impersonationContext ||
+                  session.apiKey ||
+                  session.application ||
+                  session.agentId
+                ) {
+                  return null;
+                }
+                return {
+                  userId: session.user.id,
+                  workspaceId: session.workspace.id,
+                };
+              } catch (error) {
+                if (error instanceof AuthException) {
+                  throw new UnauthorizedException();
+                }
+                throw error;
+              }
+            },
+        },
+      ],
+    }),
     EnvironmentModule,
     TwentyConfigModule.forRoot(),
     HealthModule,

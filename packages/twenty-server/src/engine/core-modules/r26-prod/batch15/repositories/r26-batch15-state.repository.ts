@@ -1,357 +1,38 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { R26TenantRlsSessionService } from 'src/engine/core-modules/r26-prod/security/r26-prod-rls-session.service';
+import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/security/r26-prod-cloudevent-bus.service';
+import { R26StateRepository } from 'src/engine/core-modules/r26-prod/storage/r26-state.repository';
 import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { type Repository } from 'typeorm';
-
-import { type R26StateRow } from 'src/engine/core-modules/r26-prod/batch1/entities/r26-batch1.entities';
-import {
-  type CreateStateInput,
-  type UpdateStateInput,
-  type UpsertStateResult,
-} from 'src/engine/core-modules/r26-prod/batch1/repositories/r26-batch1-state.repository';
-import {
-  computeSha256AuditChecksum,
-  normalizeForIdempotencyChecksum,
-} from 'src/engine/core-modules/r26-prod/batch1/shared/r26-prod-crypto-resilience';
-import {
-  R26Batch15CheckpointEntity,
-  R26Batch15UsageLedgerEntity,
   R26F71SfdcHubspotMigratorStateEntity,
   R26F72R22RebacRowFieldSecurityStateEntity,
   R26F73RevenueMcpServerStateEntity,
   R26F74GraphqlSqlReadReplicaStateEntity,
   R26F75SovereignResidencyShardsStateEntity,
+  R26Batch15CheckpointEntity,
+  R26Batch15UsageLedgerEntity,
   type R26Batch15FeatureCode,
 } from 'src/engine/core-modules/r26-prod/batch15/entities/r26-batch15.entities';
 
-/**
- * Live TypeORM repository layer for Batch 15 (R26-F71..R26-F75).
- * Persists directly to PostgreSQL via injected TypeORM Repositories:
- * - Zero in-memory Map/array domain storage
- * - Composite (tenant_id, idempotency_key) deduplication with 409 payload conflict check
- * - Optimistic locking via expectedVersion -> 409 ConflictException
- * - Cascading checkpoint deletion on DELETE
- * - Immutable append-only usage ledger (DELETE never refunds consumed units)
- */
 @Injectable()
-export class TypeOrmR26Batch15StateRepository {
+export class TypeOrmR26Batch15StateRepository extends R26StateRepository<
+  R26Batch15FeatureCode,
+  R26Batch15CheckpointEntity
+> {
   constructor(
-    @InjectRepository(R26F71SfdcHubspotMigratorStateEntity)
-    private readonly f71Repo: Repository<R26F71SfdcHubspotMigratorStateEntity>,
-    @InjectRepository(R26F72R22RebacRowFieldSecurityStateEntity)
-    private readonly f72Repo: Repository<R26F72R22RebacRowFieldSecurityStateEntity>,
-    @InjectRepository(R26F73RevenueMcpServerStateEntity)
-    private readonly f73Repo: Repository<R26F73RevenueMcpServerStateEntity>,
-    @InjectRepository(R26F74GraphqlSqlReadReplicaStateEntity)
-    private readonly f74Repo: Repository<R26F74GraphqlSqlReadReplicaStateEntity>,
-    @InjectRepository(R26F75SovereignResidencyShardsStateEntity)
-    private readonly f75Repo: Repository<R26F75SovereignResidencyShardsStateEntity>,
-    @InjectRepository(R26Batch15UsageLedgerEntity)
-    private readonly ledgerRepo: Repository<R26Batch15UsageLedgerEntity>,
-    @InjectRepository(R26Batch15CheckpointEntity)
-    private readonly checkpointRepo: Repository<R26Batch15CheckpointEntity>,
-  ) {}
-
-  private getFeatureRepo(
-    featureCode: R26Batch15FeatureCode,
-  ): Repository<R26StateRow> {
-    switch (featureCode) {
-      case 'R26-F71':
-        return this.f71Repo as unknown as Repository<R26StateRow>;
-      case 'R26-F72':
-        return this.f72Repo as unknown as Repository<R26StateRow>;
-      case 'R26-F73':
-        return this.f73Repo as unknown as Repository<R26StateRow>;
-      case 'R26-F74':
-        return this.f74Repo as unknown as Repository<R26StateRow>;
-      case 'R26-F75':
-        return this.f75Repo as unknown as Repository<R26StateRow>;
-    }
-  }
-
-  public async createIdempotent(
-    featureCode: R26Batch15FeatureCode,
-    input: CreateStateInput,
-  ): Promise<UpsertStateResult> {
-    const repo = this.getFeatureRepo(featureCode);
-    const auditChecksum = computeSha256AuditChecksum({
-      featureCode,
-      tenantId: input.tenantId,
-      idempotencyKey: input.idempotencyKey,
-      status: input.status,
-      payloadJson: normalizeForIdempotencyChecksum(input.payloadJson),
-    });
-
-    const existing = await repo.findOne({
-      where: {
-        tenantId: input.tenantId,
-        idempotencyKey: input.idempotencyKey,
+    @Inject(R26TenantRlsSessionService) sessions: R26TenantRlsSessionService,
+    @Inject(R26CloudEventBusService) events: R26CloudEventBusService,
+  ) {
+    super(sessions, events, {
+      states: {
+        'R26-F71': R26F71SfdcHubspotMigratorStateEntity,
+        'R26-F72': R26F72R22RebacRowFieldSecurityStateEntity,
+        'R26-F73': R26F73RevenueMcpServerStateEntity,
+        'R26-F74': R26F74GraphqlSqlReadReplicaStateEntity,
+        'R26-F75': R26F75SovereignResidencyShardsStateEntity,
       },
+      ledger: R26Batch15UsageLedgerEntity,
+      checkpoints: R26Batch15CheckpointEntity,
+      parentKey: 'resourceId',
     });
-    if (existing) {
-      if (existing.auditChecksum !== auditChecksum) {
-        throw new ConflictException({
-          code: 'IDEMPOTENCY_PAYLOAD_CONFLICT',
-          message: `Idempotency-Key '${input.idempotencyKey}' already used with a different payload`,
-        });
-      }
-      return {
-        record: existing,
-        replayed: true,
-        checkpointId: null,
-      };
-    }
-
-    const created = repo.create({
-      tenantId: input.tenantId,
-      idempotencyKey: input.idempotencyKey,
-      status: input.status,
-      payloadJson: input.payloadJson,
-      auditChecksum,
-      createdBy: input.actorId,
-    });
-    const saved = await repo.save(created);
-
-    const checkpoint = await this.checkpointRepo.save(
-      this.checkpointRepo.create({
-        tenantId: input.tenantId,
-        featureCode,
-        resourceId: saved.id,
-        sequenceNo: 1,
-        stage: input.stage ?? 'CREATED',
-        digestSha256: auditChecksum,
-      }),
-    );
-
-    const units = Math.max(1, Math.trunc(input.unitsConsumed ?? 1));
-    await this.ledgerRepo.save(
-      this.ledgerRepo.create({
-        tenantId: input.tenantId,
-        featureCode,
-        resourceId: saved.id,
-        operation: 'CREATE',
-        unitsConsumed: units,
-        actorId: input.actorId,
-        entryChecksum: computeSha256AuditChecksum({
-          op: 'CREATE',
-          featureCode,
-          resourceId: saved.id,
-          units,
-          auditChecksum,
-        }),
-      }),
-    );
-
-    return {
-      record: saved,
-      replayed: false,
-      checkpointId: checkpoint.id,
-    };
-  }
-
-  public async listByTenant(
-    featureCode: R26Batch15FeatureCode,
-    tenantId: string,
-  ): Promise<R26StateRow[]> {
-    const repo = this.getFeatureRepo(featureCode);
-    return repo.find({
-      where: { tenantId },
-      order: { createdAt: 'DESC' },
-    });
-  }
-
-  public async findById(
-    featureCode: R26Batch15FeatureCode,
-    tenantId: string,
-    id: string,
-  ): Promise<R26StateRow | null> {
-    const repo = this.getFeatureRepo(featureCode);
-    return repo.findOne({
-      where: { id, tenantId },
-    });
-  }
-
-  public async updateOptimistic(
-    featureCode: R26Batch15FeatureCode,
-    input: UpdateStateInput,
-  ): Promise<R26StateRow> {
-    const repo = this.getFeatureRepo(featureCode);
-    const existing = await repo.findOne({
-      where: { id: input.id, tenantId: input.tenantId },
-    });
-
-    if (!existing) {
-      throw new NotFoundException(
-        `${featureCode} record ${input.id} not found for tenant ${input.tenantId}`,
-      );
-    }
-
-    if (existing.version !== input.expectedVersion) {
-      throw new ConflictException({
-        code: 'OPTIMISTIC_LOCK_CONFLICT',
-        message: `Expected version ${input.expectedVersion}, found ${existing.version}`,
-        currentVersion: existing.version,
-      });
-    }
-
-    const nextVersion = existing.version + 1;
-    const nextStatus = input.status ?? existing.status;
-    const nextChecksum = computeSha256AuditChecksum({
-      featureCode,
-      tenantId: input.tenantId,
-      id: existing.id,
-      version: nextVersion,
-      status: nextStatus,
-      payloadJson: input.payloadJson,
-    });
-
-    const result = await repo.update(
-      {
-        id: existing.id,
-        tenantId: input.tenantId,
-        version: input.expectedVersion,
-      },
-      {
-        status: nextStatus,
-        payloadJson: input.payloadJson as never,
-        auditChecksum: nextChecksum,
-        version: nextVersion,
-      },
-    );
-
-    if (!result.affected || result.affected < 1) {
-      throw new ConflictException({
-        code: 'OPTIMISTIC_LOCK_CONFLICT',
-        message: `Concurrent modification detected for ${featureCode} record ${input.id}`,
-      });
-    }
-
-    const refreshed = await repo.findOne({
-      where: { id: existing.id, tenantId: input.tenantId },
-    });
-    const updatedRow: R26StateRow = refreshed ?? {
-      ...existing,
-      status: nextStatus,
-      payloadJson: input.payloadJson,
-      auditChecksum: nextChecksum,
-      version: nextVersion,
-      updatedAt: new Date(),
-    };
-
-    const existingCheckpoints = await this.checkpointRepo.find({
-      where: {
-        tenantId: input.tenantId,
-        featureCode,
-        resourceId: existing.id,
-      },
-    });
-
-    await this.checkpointRepo.save(
-      this.checkpointRepo.create({
-        tenantId: input.tenantId,
-        featureCode,
-        resourceId: existing.id,
-        sequenceNo: existingCheckpoints.length + 1,
-        stage: input.stage ?? 'UPDATED',
-        digestSha256: nextChecksum,
-      }),
-    );
-
-    const units = Math.max(1, Math.trunc(input.unitsConsumed ?? 1));
-    await this.ledgerRepo.save(
-      this.ledgerRepo.create({
-        tenantId: input.tenantId,
-        featureCode,
-        resourceId: existing.id,
-        operation: 'UPDATE',
-        unitsConsumed: units,
-        actorId: input.actorId,
-        entryChecksum: computeSha256AuditChecksum({
-          op: 'UPDATE',
-          featureCode,
-          resourceId: existing.id,
-          version: nextVersion,
-          units,
-        }),
-      }),
-    );
-
-    return updatedRow;
-  }
-
-  public async deleteCascading(
-    featureCode: R26Batch15FeatureCode,
-    tenantId: string,
-    id: string,
-    actorId: string,
-  ): Promise<{ deleted: true; id: string; checkpointsRemoved: number }> {
-    const repo = this.getFeatureRepo(featureCode);
-    const existing = await repo.findOne({
-      where: { id, tenantId },
-    });
-
-    if (!existing) {
-      throw new NotFoundException(
-        `${featureCode} record ${id} not found for tenant ${tenantId}`,
-      );
-    }
-
-    const cpResult = await this.checkpointRepo.delete({
-      tenantId,
-      featureCode,
-      resourceId: id,
-    });
-    await repo.delete({ id, tenantId });
-
-    // Immutable audit ledger: DELETE records a 0-unit audit entry and NEVER refunds prior units.
-    await this.ledgerRepo.save(
-      this.ledgerRepo.create({
-        tenantId,
-        featureCode,
-        resourceId: id,
-        operation: 'DELETE',
-        unitsConsumed: 0,
-        actorId,
-        entryChecksum: computeSha256AuditChecksum({
-          op: 'DELETE',
-          featureCode,
-          resourceId: id,
-          tenantId,
-        }),
-      }),
-    );
-
-    return {
-      deleted: true,
-      id,
-      checkpointsRemoved: cpResult.affected ?? 0,
-    };
-  }
-
-  public async listCheckpoints(
-    featureCode: R26Batch15FeatureCode,
-    tenantId: string,
-    resourceId: string,
-  ): Promise<R26Batch15CheckpointEntity[]> {
-    return this.checkpointRepo.find({
-      where: { tenantId, featureCode, resourceId },
-      order: { sequenceNo: 'ASC' },
-    });
-  }
-
-  public async getUsageSummary(
-    featureCode: R26Batch15FeatureCode,
-    tenantId: string,
-  ): Promise<{ totalUnits: number; totalEvents: number }> {
-    const entries = await this.ledgerRepo.find({
-      where: { tenantId, featureCode },
-    });
-    return {
-      totalUnits: entries.reduce((sum, entry) => sum + entry.unitsConsumed, 0),
-      totalEvents: entries.length,
-    };
   }
 }

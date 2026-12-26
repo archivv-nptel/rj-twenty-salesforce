@@ -1,7 +1,10 @@
+import { type LedgerEntry, postCredit } from './quota-posting';
+
 import { createHash } from 'node:crypto';
 import {
   HttpException,
   BadRequestException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -122,6 +125,7 @@ export function buildTerritoryQuotaManifest(params: {
   sampleLeadGeo: string;
   sampleLeadSegment: string;
   signingSecret: string;
+  history?: LedgerEntry[];
 }): TerritoryQuotaManifest {
   const priorityOrder = validateTerritoryPriorityDag(
     params.rules,
@@ -146,7 +150,14 @@ export function buildTerritoryQuotaManifest(params: {
     params.rules.reduce((sum, r) => sum + r.quotaUsd, 0).toFixed(2),
   );
   const totalAttainedUsd = Number(
-    params.rules.reduce((sum, r) => sum + r.attainedUsd, 0).toFixed(2),
+    (
+      (params.rules.reduce(
+        (sum, r) => sum + Math.round(r.attainedUsd * 100),
+        0,
+      ) +
+        (params.history ?? []).reduce((sum, entry) => sum + entry.cents, 0)) /
+      100
+    ).toFixed(2),
   );
   const attainmentPct =
     totalQuotaUsd > 0
@@ -156,6 +167,10 @@ export function buildTerritoryQuotaManifest(params: {
   const canonical = JSON.stringify({
     fiscalQuarter: params.fiscalQuarter.toUpperCase(),
     priorityOrder,
+    rules: params.rules,
+    edges: params.precedenceEdges,
+    history: params.history ?? [],
+    owner: matchedRule?.ownerRepId ?? null,
     totalQuotaUsd,
     totalAttainedUsd,
   });
@@ -184,24 +199,19 @@ export function buildTerritoryQuotaManifest(params: {
 
 @Injectable()
 export class R26F46TerritoryQuotaLedgerService {
-  private readonly resilience = new R26TenantResilienceGuard(
-    5,
-    30_000,
-    120,
-    20,
-  );
-
   constructor(
+    @Inject(R26TenantResilienceGuard)
+    private readonly resilience: R26TenantResilienceGuard,
     private readonly repository: TypeOrmR26Batch10StateRepository,
     private readonly envService: R26ProdEnvService,
   ) {}
 
-  public setTenantDegraded(tenantId: string, degraded: boolean) {
-    this.resilience.setTenantDegraded(tenantId, degraded);
+  public async setTenantDegraded(tenantId: string, degraded: boolean) {
+    await this.resilience.setTenantDegraded(tenantId, degraded);
     return {
       featureCode: FEATURE_CODE,
       tenantId,
-      degradedMode: this.resilience.isTenantDegraded(tenantId),
+      degradedMode: await this.resilience.isTenantDegraded(tenantId),
     };
   }
 
@@ -212,16 +222,16 @@ export class R26F46TerritoryQuotaLedgerService {
     input: CreateTerritoryQuotaInput,
   ) {
     const startMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
 
-    if (this.resilience.isTenantDegraded(tenantId)) {
+    if (await this.resilience.isTenantDegraded(tenantId)) {
       return {
         featureCode: FEATURE_CODE,
         record: null,
         replayed: false,
         degradedMode: true,
         fallback: buildSes2FallbackEnvelope(
-          'Territory routing cache degraded; falling back to default round-robin owner assignment',
+          'Territory routing unavailable. No assignment was committed.',
           startMs,
         ),
         event: buildCloudEvent({
@@ -250,6 +260,7 @@ export class R26F46TerritoryQuotaLedgerService {
     });
 
     const payloadJson = {
+      history: [],
       fiscalQuarter: manifest.fiscalQuarter,
       rules: input.rules,
       precedenceEdges: input.precedenceEdges,
@@ -261,6 +272,7 @@ export class R26F46TerritoryQuotaLedgerService {
     let result: Awaited<ReturnType<typeof this.repository.createIdempotent>>;
     try {
       result = await this.repository.createIdempotent(FEATURE_CODE, {
+        requestPayload: { ...input },
         tenantId,
         actorId,
         idempotencyKey,
@@ -271,12 +283,12 @@ export class R26F46TerritoryQuotaLedgerService {
       });
     } catch (error) {
       if (!(error instanceof HttpException)) {
-        this.resilience.recordFailure(tenantId);
+        await this.resilience.recordFailure(tenantId);
       }
       throw error;
     }
 
-    this.resilience.recordSuccess(tenantId);
+    await this.resilience.recordSuccess(tenantId);
 
     return {
       featureCode: FEATURE_CODE,
@@ -302,7 +314,7 @@ export class R26F46TerritoryQuotaLedgerService {
   }
 
   public async listLedgers(tenantId: string, limit = 50) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const items = await this.repository.listByTenant(
       FEATURE_CODE,
       tenantId,
@@ -312,12 +324,12 @@ export class R26F46TerritoryQuotaLedgerService {
       featureCode: FEATURE_CODE,
       items,
       total: items.length,
-      degradedMode: this.resilience.isTenantDegraded(tenantId),
+      degradedMode: await this.resilience.isTenantDegraded(tenantId),
     };
   }
 
   public async getLedger(tenantId: string, id: string): Promise<R26StateRow> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const found = await this.repository.findById(FEATURE_CODE, tenantId, id);
     if (!found) {
       throw new NotFoundException({
@@ -334,7 +346,7 @@ export class R26F46TerritoryQuotaLedgerService {
     id: string,
     input: UpdateTerritoryQuotaInput,
   ) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const existing = await this.getLedger(tenantId, id);
     const current = existing.payloadJson;
 
@@ -345,16 +357,57 @@ export class R26F46TerritoryQuotaLedgerService {
       (current['precedenceEdges'] as RulePrecedenceEdge[] | undefined) ??
       [];
 
-    const secret = this.envService.getValidatedConfig().signingSecret;
-    const manifest = buildTerritoryQuotaManifest({
+    const previousRules = current.rules as TerritoryRule[];
+    for (const original of previousRules) {
+      const replacement = nextRules.find(
+        (rule) => rule.ruleId === original.ruleId,
+      );
+      if ((replacement?.attainedUsd ?? 0) !== original.attainedUsd) {
+        throw new BadRequestException('Opening balances are immutable');
+      }
+    }
+    if (
+      nextRules.some(
+        (rule) =>
+          rule.attainedUsd > 0 &&
+          !previousRules.some((old) => old.ruleId === rule.ruleId),
+      )
+    ) {
+      throw new BadRequestException('Post new attainment as a credit');
+    }
+    const history = (current.history as LedgerEntry[]) ?? [];
+    const posting = input.posting;
+    const sampleLeadGeo =
+      posting?.kind === 'CREDIT'
+        ? posting.leadGeo
+        : String(current.sampleLeadGeo);
+    const sampleLeadSegment =
+      posting?.kind === 'CREDIT'
+        ? posting.leadSegment
+        : String(current.sampleLeadSegment);
+    const params = {
       tenantId,
-      fiscalQuarter: String(current['fiscalQuarter'] ?? 'FY27-Q2'),
+      fiscalQuarter: String(current.fiscalQuarter),
       rules: nextRules,
       precedenceEdges: nextEdges,
-      sampleLeadGeo: String(current['sampleLeadGeo'] ?? 'US-WEST'),
-      sampleLeadSegment: String(current['sampleLeadSegment'] ?? 'ENTERPRISE'),
-      signingSecret: secret,
-    });
+      sampleLeadGeo,
+      sampleLeadSegment,
+      signingSecret: this.envService.getValidatedConfig().signingSecret,
+      history,
+    };
+    const routing = buildTerritoryQuotaManifest(params);
+    const nextHistory = posting
+      ? postCredit(
+          history,
+          posting,
+          nextRules.find((rule) => rule.ruleId === routing.matchedRuleId),
+          actorId,
+          existing.version + 1,
+        )
+      : history;
+    const manifest = posting
+      ? buildTerritoryQuotaManifest({ ...params, history: nextHistory })
+      : routing;
 
     const updated = await this.repository.updateOptimistic(FEATURE_CODE, {
       id,
@@ -364,11 +417,14 @@ export class R26F46TerritoryQuotaLedgerService {
       status: input.status ?? existing.status,
       payloadJson: {
         ...current,
+        history: nextHistory,
+        sampleLeadGeo,
+        sampleLeadSegment,
         rules: nextRules,
         precedenceEdges: nextEdges,
         manifest,
       },
-      stage: 'TERRITORY_LEDGER_UPDATED',
+      stage: posting ? 'TERRITORY_' + posting.kind : 'TERRITORY_LEDGER_UPDATED',
       unitsConsumed: 1,
     });
 
@@ -391,12 +447,12 @@ export class R26F46TerritoryQuotaLedgerService {
   }
 
   public async deleteLedger(tenantId: string, actorId: string, id: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     return this.repository.deleteCascading(FEATURE_CODE, tenantId, id, actorId);
   }
 
   public async getUsageSummary(tenantId: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const summary = await this.repository.getUsageSummary(
       FEATURE_CODE,
       tenantId,
@@ -412,7 +468,7 @@ export class R26F46TerritoryQuotaLedgerService {
     tenantId: string,
     id: string,
   ): Promise<string> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const existing = await this.getLedger(tenantId, id);
     const checkpoints = await this.repository.listCheckpoints(
       FEATURE_CODE,

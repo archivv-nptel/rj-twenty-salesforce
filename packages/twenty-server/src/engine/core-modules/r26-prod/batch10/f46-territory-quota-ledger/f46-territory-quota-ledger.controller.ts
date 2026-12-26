@@ -1,7 +1,9 @@
+import { R26WorkspacePermissionGuard } from 'src/engine/core-modules/r26-prod/security/r26-workspace-permission.guard';
 import {
   BadRequestException,
   Body,
   Controller,
+  UseGuards,
   Delete,
   Get,
   Header,
@@ -27,6 +29,7 @@ import {
   type R26AuthRequestLike,
 } from 'src/engine/core-modules/r26-prod/security/r26-prod-auth.guard';
 
+@UseGuards(R26WorkspacePermissionGuard)
 @Controller([F46_PRIMARY_ROUTE, F46_ALIAS_ROUTE])
 export class R26F46TerritoryQuotaLedgerController {
   constructor(

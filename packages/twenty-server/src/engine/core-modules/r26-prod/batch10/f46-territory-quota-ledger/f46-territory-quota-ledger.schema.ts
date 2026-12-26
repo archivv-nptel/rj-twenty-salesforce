@@ -14,8 +14,8 @@ export const TerritoryRuleSchema = z.object({
   geoMatch: z.string().min(2).max(32),
   segment: z.enum(['SMB', 'MID_MARKET', 'ENTERPRISE', 'STRATEGIC']),
   ownerRepId: z.string().min(2).max(64),
-  quotaUsd: z.number().positive().max(1_000_000_000),
-  attainedUsd: z.number().min(0).max(1_000_000_000).default(0),
+  quotaUsd: z.number().positive().max(1_000_000_000).multipleOf(0.01),
+  attainedUsd: z.number().min(0).max(1_000_000_000).multipleOf(0.01).default(0),
 });
 
 export const RulePrecedenceEdgeSchema = z.object({
@@ -35,7 +35,23 @@ export const CreateTerritoryQuotaSchema = z.object({
     .default('ENTERPRISE'),
 });
 
+const entryId = z.string().trim().min(1).max(100);
+const PostingSchema = z.discriminatedUnion('kind', [
+  z
+    .object({
+      kind: z.literal('CREDIT'),
+      entryId,
+      sourceId: entryId,
+      cents: z.number().int().positive().max(100000000000),
+      leadGeo: z.string().trim().min(2).max(32),
+      leadSegment: TerritoryRuleSchema.shape.segment,
+    })
+    .strict(),
+  z.object({ kind: z.literal('REVERSE'), entryId, reverses: entryId }).strict(),
+]);
+export type QuotaPosting = z.infer<typeof PostingSchema>;
 export const UpdateTerritoryQuotaSchema = z.object({
+  posting: PostingSchema.optional(),
   expectedVersion: z.number().int().min(1),
   rules: z.array(TerritoryRuleSchema).min(1).max(100).optional(),
   precedenceEdges: z.array(RulePrecedenceEdgeSchema).max(200).optional(),

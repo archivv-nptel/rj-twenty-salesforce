@@ -1,3 +1,6 @@
+import { useLingui } from '@lingui/react/macro';
+import { IconAddressBook } from 'twenty-ui/icon';
+import { NavigationDrawerItem } from '@/ui/navigation/navigation-drawer/components/NavigationDrawerItem';
 import { GettingStartedOpenedSection } from '@/getting-started/components/GettingStartedOpenedSection';
 import { MainNavigationDrawerEmptyState } from '@/navigation/components/MainNavigationDrawerEmptyState';
 import { useMainNavigationDrawerEmptyState } from '@/navigation/hooks/useMainNavigationDrawerEmptyState';
@@ -43,6 +46,14 @@ const StyledScrollableItemsContainer = styled.div<{ isFullHeight: boolean }>`
 `;
 
 export const MainNavigationDrawerScrollableItems = () => {
+  const { t } = useLingui();
+  const revenueConsole = (
+    <NavigationDrawerItem
+      to="/r26-prod"
+      label={t`Revenue console`}
+      Icon={IconAddressBook}
+    />
+  );
   const { activeNavigationMenuTab, emptyStateReason, isEditingEmptyTab } =
     useMainNavigationDrawerEmptyState();
   const isCustomizableSidebarEnabled = useIsFeatureEnabled(
@@ -63,6 +74,7 @@ export const MainNavigationDrawerScrollableItems = () => {
       <StyledScrollableItemsContainer isFullHeight={isEmptyStateShown}>
         <NavigationDrawerOpenedSection />
         <GettingStartedOpenedSection />
+        {revenueConsole}
         {isNavigationContentShown && (
           <Suspense
             fallback={<NavigationDrawerWorkspaceSectionSkeletonLoader />}
@@ -82,6 +94,7 @@ export const MainNavigationDrawerScrollableItems = () => {
     <StyledScrollableItemsContainer isFullHeight={isEmptyStateShown}>
       <NavigationDrawerOpenedSection />
       <GettingStartedOpenedSection />
+      {revenueConsole}
       {isNavigationContentShown && (
         <Suspense fallback={<NavigationDrawerWorkspaceSectionSkeletonLoader />}>
           {!isCustomizableSidebarEnabled && <FavoritesSectionDispatcher />}

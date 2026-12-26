@@ -1,3 +1,4 @@
+/** @jest-environment node */
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -111,8 +112,9 @@ describe('R26Batch15ConsolePage & r26Batch15Client (Layer 4 UI & Authenticated F
     expect(html).toContain('r26-toggle-json-mode');
     expect(html).toContain('Advanced JSON');
     expect(html).toContain('Source CRM');
-    expect(html).toContain('Migration Wave');
-    expect(html).toContain('Batch Size');
+    expect(html).toContain('Migration Mode');
+    expect(html).toContain('Bulk Batch Size');
+    expect(html).not.toContain('Migration Wave');
     expect(html).toContain('r26-record-search');
     expect(html).toContain('r26-status-filter');
     expect(html).toContain('COMPLETED');
@@ -243,6 +245,7 @@ describe('R26Batch15ConsolePage & r26Batch15Client (Layer 4 UI & Authenticated F
         expect(headers['cache-control']).toBe('no-store');
 
         if (url.endsWith('/stream')) {
+          expect(url).toMatch(/\/selected%2Frecord\/stream$/);
           expect(headers['accept']).toBe('text/event-stream');
           return new Response(
             ': heartbeat\n\nid: 7001\nevent: state\ndata: {"feature":"R26-F71","ok":true}\n\nid: 7002\nevent: audit\ndata: {"cutoverMode":"ZERO_DOWNTIME_DUAL_WRITE"}\n\n',
@@ -252,7 +255,7 @@ describe('R26Batch15ConsolePage & r26Batch15Client (Layer 4 UI & Authenticated F
             },
           );
         }
-        if (url.endsWith('/degraded-mode')) {
+        if (url.endsWith('/degraded')) {
           expect(headers['idempotency-key']).toBeTruthy();
           return new Response(
             JSON.stringify({
@@ -358,7 +361,11 @@ describe('R26Batch15ConsolePage & r26Batch15Client (Layer 4 UI & Authenticated F
     const degraded = await toggleR26Batch15DegradedMode('R26-F71', true, opts);
     expect(degraded.degradedMode).toBe(true);
 
-    const sse = await fetchR26Batch15SseSnapshot('R26-F71', opts);
+    const sse = await fetchR26Batch15SseSnapshot(
+      'R26-F71',
+      'selected/record',
+      opts,
+    );
     expect(sse.status).toBe(200);
     expect(sse.events.length).toBe(2);
     expect(sse.events[0]).toEqual({
