@@ -1,11 +1,12 @@
-import { createHash } from 'node:crypto';
 import {
+  ConflictException,
+  Inject,
   BadRequestException,
   HttpException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-
+import { createHash } from 'node:crypto';
 import {
   type R26StateRow,
   type R26StateStatus,
@@ -26,12 +27,12 @@ import {
 } from 'src/engine/core-modules/r26-prod/batch13/f63-outbound-ab-testing/f63-outbound-ab-testing.schema';
 import { TypeOrmR26Batch13StateRepository } from 'src/engine/core-modules/r26-prod/batch13/repositories/r26-batch13-state.repository';
 import { R26ProdEnvService } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
-
 const FEATURE_CODE = F63_FEATURE_CODE;
 
 export type VariantComparisonStats = {
   controlVariantId: string;
   challengerVariantId: string;
+  sampleComplete: boolean;
   controlRate: number;
   challengerRate: number;
   absoluteLift: number;
@@ -51,6 +52,7 @@ export type SeatDomainAssignment = {
 };
 
 export type OutboundAbTestEvaluation = {
+  sampleSizePerArm: number;
   experimentName: string;
   metric: 'reply_rate' | 'win_rate';
   significanceLevel: number;
@@ -93,24 +95,40 @@ function normalCdf(z: number): number {
 }
 
 export function normalizeAccountDomain(raw: string): string {
-  const trimmed = raw.trim().toLowerCase();
-  const afterAt = trimmed.includes('@')
-    ? trimmed.slice(trimmed.lastIndexOf('@') + 1)
-    : trimmed;
-  const withoutProtocol = afterAt.replace(/^https?:\/\//, '');
-  const hostOnly = withoutProtocol.split('/')[0] ?? withoutProtocol;
-  const stripped = hostOnly.replace(/^www\./, '').trim();
-  if (!stripped || stripped.length < 3 || !stripped.includes('.')) {
-    throw new BadRequestException({
-      code: 'INVALID_ACCOUNT_DOMAIN',
-      message: `Account domain '${raw}' must be a valid domain name`,
-    });
+  let value = raw.trim().toLowerCase();
+  if (value.includes('@') && !value.includes('://')) {
+    if (!/^[^@\s/]+@[^@\s/]+$/.test(value)) {
+      throw new BadRequestException('Invalid seat');
+    }
+    value = value.slice(value.indexOf('@') + 1);
   }
-  return stripped;
+  let url: URL;
+  try {
+    url = new URL(value.includes('://') ? value : 'https://' + value);
+  } catch {
+    throw new BadRequestException('Invalid account host');
+  }
+  const domain = url.hostname.replace(/^www\./, '').replace(/\.$/, '');
+  if (
+    !['https:', 'http:'].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.port ||
+    domain.length > 253 ||
+    !domain.includes('.') ||
+    domain
+      .split('.')
+      .some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) ||
+    /^\d+$/.test(domain.split('.').pop() ?? '')
+  ) {
+    throw new BadRequestException('Invalid account host');
+  }
+  return domain;
 }
 
 export function computeTwoProportionZTest(params: {
   controlVariantId: string;
+  sampleSizePerArm?: number;
   controlSent: number;
   controlConversions: number;
   challengerVariantId: string;
@@ -156,7 +174,18 @@ export function computeTwoProportionZTest(params: {
     }
   }
 
-  const statisticallySignificant = pValue < params.significanceLevel;
+  const target = params.sampleSizePerArm ?? 500;
+  const sampleComplete =
+    params.controlSent === target && params.challengerSent === target;
+  const enoughOutcomes =
+    Math.min(
+      params.controlConversions,
+      params.challengerConversions,
+      params.controlSent - params.controlConversions,
+      params.challengerSent - params.challengerConversions,
+    ) >= 5;
+  const statisticallySignificant =
+    sampleComplete && enoughOutcomes && pValue < params.significanceLevel;
   let winnerVariantId: string | null = null;
   if (statisticallySignificant) {
     winnerVariantId =
@@ -170,6 +199,7 @@ export function computeTwoProportionZTest(params: {
   return {
     controlVariantId: params.controlVariantId,
     challengerVariantId: params.challengerVariantId,
+    sampleComplete,
     controlRate: Number(controlRate.toFixed(6)),
     challengerRate: Number(challengerRate.toFixed(6)),
     absoluteLift: Number(absoluteLift.toFixed(6)),
@@ -223,6 +253,7 @@ export function evaluateOutboundAbTest(params: {
   experimentName: string;
   metric: 'reply_rate' | 'win_rate';
   significanceLevel: number;
+  sampleSizePerArm?: number;
   targetAccountDomain: string;
   targetSeatEmails?: readonly string[];
   variants: readonly AbVariantInput[];
@@ -235,6 +266,17 @@ export function evaluateOutboundAbTest(params: {
     });
   }
 
+  const sampleSizePerArm = params.sampleSizePerArm ?? 500;
+  if (
+    params.variants.filter((variant) => variant.isControl).length !== 1 ||
+    params.variants.some(
+      (variant) => variant.weight <= 0 || variant.sent > sampleSizePerArm,
+    )
+  ) {
+    throw new BadRequestException(
+      'Require one control, positive weights and at most the planned exposures',
+    );
+  }
   const seenIds = new Set<string>();
   let totalWeight = 0;
   for (const variant of params.variants) {
@@ -275,6 +317,9 @@ export function evaluateOutboundAbTest(params: {
     params.targetSeatEmails ?? []
   ).map((email) => {
     const seatDomain = normalizeAccountDomain(email);
+    if (seatDomain !== normalizedDomain) {
+      throw new BadRequestException('Seat outside the assigned account');
+    }
     const assignment = assignDomainToVariant({
       tenantId: params.tenantId,
       experimentName: params.experimentName,
@@ -314,7 +359,8 @@ export function evaluateOutboundAbTest(params: {
       challengerVariantId: challenger.variantId,
       challengerSent: challenger.sent,
       challengerConversions: challenger.conversions,
-      significanceLevel: params.significanceLevel,
+      sampleSizePerArm,
+      significanceLevel: params.significanceLevel / challengers.length,
     }),
   );
 
@@ -330,6 +376,7 @@ export function evaluateOutboundAbTest(params: {
   }));
 
   const canonical = JSON.stringify({
+    sampleSizePerArm,
     experimentName: params.experimentName,
     metric: params.metric,
     significanceLevel: params.significanceLevel,
@@ -356,6 +403,7 @@ export function evaluateOutboundAbTest(params: {
   );
 
   return {
+    sampleSizePerArm,
     experimentName: params.experimentName,
     metric: params.metric,
     significanceLevel: params.significanceLevel,
@@ -378,18 +426,18 @@ export function evaluateOutboundAbTest(params: {
 
 @Injectable()
 export class R26F63OutboundAbTestingService {
-  private readonly resilience = new R26TenantResilienceGuard();
-
   constructor(
+    @Inject(R26TenantResilienceGuard)
+    private readonly resilience: R26TenantResilienceGuard,
     private readonly store: TypeOrmR26Batch13StateRepository,
     private readonly envService: R26ProdEnvService,
   ) {}
 
-  public setTenantDegraded(
+  public async setTenantDegraded(
     tenantId: string,
     degraded: boolean,
-  ): { tenantId: string; degraded: boolean } {
-    this.resilience.setTenantDegraded(tenantId, degraded);
+  ): Promise<{ tenantId: string; degraded: boolean }> {
+    await this.resilience.setTenantDegraded(tenantId, degraded);
     return { tenantId, degraded };
   }
 
@@ -400,9 +448,9 @@ export class R26F63OutboundAbTestingService {
     input: CreateOutboundAbTestInput,
   ) {
     const startedAtMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
 
-    if (this.resilience.isTenantDegraded(tenantId)) {
+    if (await this.resilience.isTenantDegraded(tenantId)) {
       return {
         status: 'DEGRADED' as const,
         fallback: buildSes2FallbackEnvelope(
@@ -416,6 +464,7 @@ export class R26F63OutboundAbTestingService {
     const { signingSecret } = this.envService.getValidatedConfig();
     const evaluation = evaluateOutboundAbTest({
       tenantId,
+      sampleSizePerArm: input.sampleSizePerArm,
       experimentName: input.experimentName,
       metric: input.metric,
       significanceLevel: input.significanceLevel,
@@ -445,6 +494,7 @@ export class R26F63OutboundAbTestingService {
 
     try {
       const result = await this.store.createIdempotent(FEATURE_CODE, {
+        requestPayload: { ...input },
         tenantId,
         idempotencyKey,
         actorId,
@@ -453,9 +503,10 @@ export class R26F63OutboundAbTestingService {
         stage: 'EXPERIMENT_EVALUATED',
         unitsConsumed: input.variants.length,
       });
-      this.resilience.recordSuccess(tenantId);
+      await this.resilience.recordSuccess(tenantId);
 
       return {
+        record: result.record,
         id: result.record.id,
         tenantId: result.record.tenantId,
         version: result.record.version,
@@ -469,7 +520,7 @@ export class R26F63OutboundAbTestingService {
       };
     } catch (error) {
       if (!(error instanceof HttpException)) {
-        this.resilience.recordFailure(tenantId);
+        await this.resilience.recordFailure(tenantId);
       }
       throw error;
     }
@@ -479,6 +530,7 @@ export class R26F63OutboundAbTestingService {
     tenantId: string,
     limit = 50,
   ): Promise<{ items: R26StateRow[]; count: number }> {
+    await this.resilience.assertRateLimit(tenantId);
     const items = await this.store.listByTenant(FEATURE_CODE, tenantId, limit);
     return { items, count: items.length };
   }
@@ -505,6 +557,49 @@ export class R26F63OutboundAbTestingService {
   ): Promise<R26StateRow> {
     const existing = await this.getExperiment(tenantId, id);
     const prevPayload = existing.payloadJson as Record<string, unknown>;
+    if (
+      existing.version !== input.expectedVersion ||
+      existing.status === 'COMPLETED'
+    ) {
+      throw new ConflictException('Stale or completed experiment');
+    }
+    const prior = prevPayload.variants as AbVariantInput[];
+    const updatedArms = input.variants ?? prior;
+    if (
+      (input.targetAccountDomain !== undefined &&
+        normalizeAccountDomain(input.targetAccountDomain) !==
+          prevPayload.normalizedDomain) ||
+      (input.experimentName !== undefined &&
+        input.experimentName !== prevPayload.experimentName) ||
+      (input.metric !== undefined && input.metric !== prevPayload.metric) ||
+      (input.significanceLevel !== undefined &&
+        input.significanceLevel !== prevPayload.significanceLevel) ||
+      prior.length !== updatedArms.length
+    ) {
+      throw new ConflictException('Experiment design is locked');
+    }
+    for (const [index, variant] of updatedArms.entries()) {
+      const old = prior[index];
+      if (
+        variant.variantId !== old.variantId ||
+        variant.weight !== old.weight ||
+        variant.isControl !== old.isControl ||
+        variant.channel !== old.channel ||
+        variant.subjectLine !== old.subjectLine ||
+        variant.discountPct !== old.discountPct ||
+        variant.offerPriceCents !== old.offerPriceCents ||
+        variant.sent < old.sent ||
+        variant.conversions < old.conversions
+      ) {
+        throw new ConflictException('Inconsistent exposure or arm change');
+      }
+    }
+    if (
+      input.status === 'COMPLETED' &&
+      updatedArms.some((arm) => arm.sent !== prevPayload.sampleSizePerArm)
+    ) {
+      throw new ConflictException('Complete every arm before stopping');
+    }
 
     const { signingSecret } = this.envService.getValidatedConfig();
     const shouldRecompute =
@@ -523,6 +618,7 @@ export class R26F63OutboundAbTestingService {
         input.variants ?? (prevPayload.variants as AbVariantInput[]);
       const evaluation = evaluateOutboundAbTest({
         tenantId,
+        sampleSizePerArm: Number(prevPayload.sampleSizePerArm),
         experimentName:
           input.experimentName ?? (prevPayload.experimentName as string),
         metric:

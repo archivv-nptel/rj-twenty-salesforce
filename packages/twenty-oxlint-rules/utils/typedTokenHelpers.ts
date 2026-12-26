@@ -1,6 +1,8 @@
-// Guards that authenticate the request themselves (URL tokens) or mark it public.
+// Guards that verify credentials directly or mark an endpoint public.
 const AUTH_GUARD_NAMES = [
   'PublicEndpointGuard',
+  // Verifies a live workspace session, scoped bearer or hashed key grant and requires the viewer role.
+  'R26WorkspacePermissionGuard',
   'FilePathGuard',
   'FileByIdGuard',
   'FileUploadTokenGuard',

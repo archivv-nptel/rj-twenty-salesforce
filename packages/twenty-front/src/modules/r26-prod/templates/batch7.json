@@ -1,0 +1,112 @@
+{
+  "R26-F31": {
+    "releaseVersion": "v2.4.0-sovereign.1",
+    "chartName": "rj-twenty-salesforce-sovereign",
+    "internalRegistryHost": "registry.example.com.internal",
+    "airGappedEgressLocked": true,
+    "images": [
+      {
+        "component": "twenty-server",
+        "repository": "registry.example.com.internal/meridian/twenty-server",
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "helmValuesOverrides": {},
+    "measuredColdBootSeconds": 54,
+    "slaColdBootSeconds": 90
+  },
+  "R26-F32": {
+    "pluginKey": "meridian.revenue-guard",
+    "pluginVersion": "2.0.1",
+    "hookEvent": "opportunity.stage_changed",
+    "entrypoint": "dist/hook.js",
+    "bundleContentBase64": "ZXhwb3J0IGZ1bmN0aW9uIGhhbmRsZSgpIHsgcmV0dXJuIHRydWU7IH0=",
+    "grantedCapabilities": ["crm:read", "audit:append"],
+    "requestedCapabilities": ["crm:read"],
+    "cpuMs": 120,
+    "memoryMb": 64,
+    "coldStartSlaMs": 20
+  },
+  "R26-F33": {
+    "locale": "ar-SA",
+    "namespace": "crm-shell",
+    "regionCode": "MEA",
+    "complianceProfiles": ["PDPL_SA", "GDPR"],
+    "messages": {
+      "welcome": "مرحبا {name}",
+      "dealCount": "{count, plural, one {صفقة واحدة} other {# صفقات}}"
+    },
+    "maxGzipBytes": 15360
+  },
+  "R26-F34": {
+    "deviceId": "ios-pwa-001",
+    "storageBackend": "OPFS",
+    "lastCursor": 5,
+    "mutations": [
+      {
+        "mutationId": "mut-a1",
+        "entityKey": "task:101",
+        "operation": "UPSERT",
+        "clientSeq": 6,
+        "clientTimestampMs": 5000,
+        "patch": {
+          "status": "DONE"
+        }
+      },
+      {
+        "mutationId": "mut-a2",
+        "entityKey": "task:102",
+        "operation": "PATCH",
+        "clientSeq": 7,
+        "clientTimestampMs": 5100,
+        "patch": {
+          "title": "Follow up"
+        }
+      }
+    ],
+    "pushAlert": {
+      "endpoint": "https://push.example.com/sub/tenant-a",
+      "title": "Sync Complete",
+      "body": "2 offline edits merged",
+      "data": {},
+      "urgency": "high"
+    },
+    "lighthouseMetrics": {
+      "performance": 97,
+      "accessibility": 99,
+      "bestPractices": 96,
+      "seo": 98,
+      "installable": true,
+      "offlineCapable": true,
+      "serviceWorkerRegistered": true
+    }
+  },
+  "R26-F35": {
+    "objective": "Clean stale Q4 pipeline deals and flag renewal risks",
+    "domainProfile": "pipeline-hygiene",
+    "maxSteps": 8,
+    "maxTokenBudget": 12000,
+    "steps": [
+      {
+        "id": "step-1",
+        "action": "plan",
+        "dependsOn": [],
+        "estimatedTokens": 600
+      },
+      {
+        "id": "step-2",
+        "action": "tool_call",
+        "toolName": "query_deals",
+        "dependsOn": ["step-1"],
+        "estimatedTokens": 1800
+      },
+      {
+        "id": "step-3",
+        "action": "finalize",
+        "dependsOn": ["step-2"],
+        "estimatedTokens": 500
+      }
+    ],
+    "slaSpinupMs": 1500
+  }
+}

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-
 export const F63_FEATURE_CODE = 'R26-F63' as const;
 export const F63_PRIMARY_ROUTE =
   'api/v2/rj_twenty_salesforce/r16-outbound-sequence-pricing-offer-ab-testing';
@@ -40,14 +39,12 @@ export const AbTestStatusSchema = z.enum([
 ]);
 
 export const CreateOutboundAbTestSchema = z.object({
+  sampleSizePerArm: z.number().int().min(30).max(10000000).default(500),
   experimentName: z.string().trim().min(1).max(200),
   metric: AbTestMetricSchema.default('reply_rate'),
   significanceLevel: z.number().finite().gt(0).lt(1).default(0.05),
   targetAccountDomain: z.string().trim().min(3).max(255),
-  targetSeatEmails: z
-    .array(z.string().trim().min(3).max(255))
-    .max(100)
-    .optional(),
+  targetSeatEmails: z.array(z.email().max(255)).max(100).optional(),
   variants: z.array(AbVariantSchema).min(2).max(10),
 });
 
@@ -62,10 +59,7 @@ export const UpdateOutboundAbTestSchema = z.object({
   metric: AbTestMetricSchema.optional(),
   significanceLevel: z.number().finite().gt(0).lt(1).optional(),
   targetAccountDomain: z.string().trim().min(3).max(255).optional(),
-  targetSeatEmails: z
-    .array(z.string().trim().min(3).max(255))
-    .max(100)
-    .optional(),
+  targetSeatEmails: z.array(z.email().max(255)).max(100).optional(),
   variants: z.array(AbVariantSchema).min(2).max(10).optional(),
 });
 
