@@ -2,11 +2,10 @@ import { type EventEmitter2 } from '@nestjs/event-emitter';
 import { type DataSource, type QueryRunner } from 'typeorm';
 
 import { buildCloudEvent } from 'src/engine/core-modules/r26-prod/batch1/shared/r26-prod-crypto-resilience';
-import { HardenR26Batches1To15RlsTrgmGin1765800075500 } from 'src/engine/core-modules/r26-prod/batch15/migrations/1765800075500-harden-r26-batches1-15-rls-trgm-gin.migration';
+import { HardenR26Batches1To15RlsTrgmGin1766100017000 } from 'src/engine/core-modules/r26-prod/batch15/migrations/1766100017000-harden-r26-batches1-15-rls-trgm-gin.migration';
 import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/security/r26-prod-cloudevent-bus.service';
 import { R26ProdEnvService } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
 import { R26TenantRlsSessionService } from 'src/engine/core-modules/r26-prod/security/r26-prod-rls-session.service';
-import { type TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 
 describe('R26 Production Hardening Foundation (TwentyConfigService, EventEmitter2, RLS Session, 105-Table RLS/GIN/pg_trgm Migration)', () => {
   describe('R26ProdEnvService with TwentyConfigService', () => {
@@ -17,7 +16,7 @@ describe('R26 Production Hardening Foundation (TwentyConfigService, EventEmitter
             ? 'twenty-config-super-secret-value-at-least-32-chars'
             : undefined,
         ),
-      } as unknown as TwentyConfigService;
+      };
 
       const envService = new R26ProdEnvService(mockConfig);
       expect(envService.getValidatedConfig().signingSecret).toBe(
@@ -103,8 +102,11 @@ describe('R26 Production Hardening Foundation (TwentyConfigService, EventEmitter
         connect: jest.fn(async () => undefined),
         query: jest.fn(async (sql: string, params?: unknown[]) => {
           executedQueries.push({ sql, params });
-          if (sql.startsWith('SELECT id, amount')) {
-            return [{ id: 'deal-1', amount: 42000 }];
+          if (sql.includes('pg_roles')) {
+            return [{ safe: true }];
+          }
+          if (sql.includes('SELECT id, version')) {
+            return [{ id: 'deal-1', version: 3 }];
           }
           return [];
         }),
@@ -118,7 +120,7 @@ describe('R26 Production Hardening Foundation (TwentyConfigService, EventEmitter
       const service = new R26TenantRlsSessionService(mockDataSource);
       const result = await service.executeReadOnlyTenantQuery({
         tenantId: 'tenant-rls-123',
-        sql: 'SELECT id, amount FROM core.r26_f74_graphql_sql_read_replica LIMIT 10',
+        sql: 'SELECT id, version FROM core.rj_twenty_salesforce_graphql_sql_read_replica_f74 LIMIT 10',
         statementTimeoutMs: 45_000,
       });
 
@@ -127,7 +129,7 @@ describe('R26 Production Hardening Foundation (TwentyConfigService, EventEmitter
       expect(result.appliedStatementTimeoutMs).toBe(10_000);
       expect(result.tenantRlsContext).toBe('tenant-rls-123');
       expect(result.rowCount).toBe(1);
-      expect(result.rows).toEqual([{ id: 'deal-1', amount: 42000 }]);
+      expect(result.rows).toEqual([{ id: 'deal-1', version: 3 }]);
       expect(executedQueries[0].sql).toBe('BEGIN TRANSACTION READ ONLY');
       expect(executedQueries[1].sql).toBe(
         `SET LOCAL statement_timeout = '10000ms'`,
@@ -136,8 +138,29 @@ describe('R26 Production Hardening Foundation (TwentyConfigService, EventEmitter
         sql: `SELECT set_config('app.tenant_id', $1, true)`,
         params: ['tenant-rls-123'],
       });
-      expect(executedQueries[4].sql).toBe('COMMIT');
+      expect(executedQueries[5].sql).toBe('COMMIT');
       expect(mockQueryRunner.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects arbitrary projections, missing tenants and non-finite timeouts before using a connection', async () => {
+      const service = new R26TenantRlsSessionService({} as DataSource);
+      const sql = 'SELECT id FROM core.rj_twenty_salesforce_core_f01_state_f01';
+      await expect(
+        service.executeReadOnlyTenantQuery({
+          tenantId: 'a',
+          sql: 'SELECT id FROM core.r26_api_key_grant',
+        }),
+      ).rejects.toThrow('Unsupported');
+      await expect(
+        service.executeReadOnlyTenantQuery({ tenantId: '', sql }),
+      ).rejects.toThrow('Invalid workspace');
+      await expect(
+        service.executeReadOnlyTenantQuery({
+          tenantId: 'a',
+          sql,
+          statementTimeoutMs: NaN,
+        }),
+      ).rejects.toThrow('Invalid timeout');
     });
 
     it('rolls back and releases queryRunner if query throws', async () => {
@@ -146,7 +169,10 @@ describe('R26 Production Hardening Foundation (TwentyConfigService, EventEmitter
         connect: jest.fn(async () => undefined),
         query: jest.fn(async (sql: string) => {
           executedSql.push(sql);
-          if (sql.startsWith('SELECT broken')) {
+          if (sql.includes('pg_roles')) {
+            return [{ safe: true }];
+          }
+          if (sql.includes('missing_table')) {
             throw new Error('syntax error');
           }
           return [];
@@ -162,7 +188,7 @@ describe('R26 Production Hardening Foundation (TwentyConfigService, EventEmitter
       await expect(
         service.executeReadOnlyTenantQuery({
           tenantId: 'tenant-err',
-          sql: 'SELECT broken FROM core.missing_table',
+          sql: 'SELECT id FROM core.rj_twenty_salesforce_missing_table_f74',
         }),
       ).rejects.toThrow('syntax error');
 
@@ -171,7 +197,7 @@ describe('R26 Production Hardening Foundation (TwentyConfigService, EventEmitter
     });
   });
 
-  describe('Migration 1765800075500 (pg_trgm, 105-table RLS, 75 GIN jsonb_path_ops, F68 trigram index)', () => {
+  describe('Migration 1766100017000 (pg_trgm, 105-table RLS, 75 GIN jsonb_path_ops, F68 trigram index)', () => {
     it('enables pg_trgm, enforces RLS on all 105 tables, and creates GIN + trigram indexes', async () => {
       const queries: string[] = [];
       const mockQueryRunner = {
@@ -180,7 +206,7 @@ describe('R26 Production Hardening Foundation (TwentyConfigService, EventEmitter
         }),
       } as unknown as QueryRunner;
 
-      const migration = new HardenR26Batches1To15RlsTrgmGin1765800075500();
+      const migration = new HardenR26Batches1To15RlsTrgmGin1766100017000();
       await migration.up(mockQueryRunner);
 
       expect(queries[0]).toContain('CREATE EXTENSION IF NOT EXISTS pg_trgm');

@@ -1,3 +1,4 @@
+import { R26WorkspacePermissionGuard } from 'src/engine/core-modules/r26-prod/security/r26-workspace-permission.guard';
 import {
   BadRequestException,
   Body,
@@ -12,6 +13,8 @@ import {
   Patch,
   Post,
   Req,
+  Query,
+  UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
 
@@ -32,6 +35,7 @@ const UnmergeGoldenRecordSchema = z.object({
   expectedVersion: z.number().int().min(1),
 });
 
+@UseGuards(R26WorkspacePermissionGuard)
 @Controller([F68_PRIMARY_ROUTE, F68_ALIAS_ROUTE])
 export class R26F68FuzzyDedupeMergeController {
   constructor(
@@ -105,6 +109,30 @@ export class R26F68FuzzyDedupeMergeController {
       principal.tenantId,
       parsed.data.degraded,
     );
+  }
+
+  @Get('candidates')
+  @Header('Cache-Control', 'no-store')
+  public async search(
+    @Req() request: R26AuthRequestLike,
+    @Query('name') raw: unknown,
+  ) {
+    const principal = await this.authGuard.authenticateRequest(request, {
+      requiredRole: 'viewer',
+    });
+    const name = z
+      .string()
+      .trim()
+      .min(3)
+      .max(128)
+      .regex(/[\p{L}\p{N}]/u)
+      .safeParse(raw);
+    if (!name.success) {
+      throw new BadRequestException(
+        'Provide a candidate name of 3 to 128 characters',
+      );
+    }
+    return this.service.searchCandidates(principal.tenantId, name.data);
   }
 
   @Get(':id')

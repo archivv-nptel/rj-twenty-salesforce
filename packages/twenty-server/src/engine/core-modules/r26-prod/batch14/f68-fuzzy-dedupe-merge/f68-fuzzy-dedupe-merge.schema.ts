@@ -10,8 +10,13 @@ export const F68_EVENT_TYPE =
 export const DedupeEntityTypeSchema = z.enum(['COMPANY', 'CONTACT']);
 
 export const DedupeCandidateRecordSchema = z.object({
-  recordId: z.string().min(1).max(128),
-  name: z.string().min(1).max(256),
+  recordId: z.string().trim().min(1).max(128),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(256)
+    .regex(/[\p{L}\p{N}]/u),
   domain: z.string().min(1).max(256).optional(),
   email: z.string().email().max(256).optional(),
   phone: z.string().min(3).max(64).optional(),
@@ -20,10 +25,38 @@ export const DedupeCandidateRecordSchema = z.object({
   address: z.string().max(512).optional(),
   ownerId: z.string().max(128).optional(),
   updatedAtIso: z.string().datetime(),
-  customFields: z.record(z.string(), z.unknown()).optional(),
+  customFields: z
+    .record(
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(96)
+        .refine(
+          (key) => !['constructor', 'prototype', '__proto__'].includes(key),
+        ),
+      z.union([
+        z.string().max(1024),
+        z.number().finite(),
+        z.boolean(),
+        z.null(),
+      ]),
+    )
+    .refine((fields) => Object.keys(fields).length <= 64)
+    .optional(),
 });
 
+const relationships = z
+  .array(
+    z.object({
+      relationshipId: z.string().trim().min(1).max(128),
+      recordId: z.string().trim().min(1).max(128),
+    }),
+  )
+  .max(1000);
+
 export const CreateFuzzyDedupeMergeSchema = z.object({
+  relationships: relationships.optional(),
   entityType: DedupeEntityTypeSchema.default('COMPANY'),
   duplicateThreshold: z.number().min(0.1).max(1.0).default(0.55),
   domainMatchBoost: z.number().min(0).max(1.0).default(0.45),
@@ -34,7 +67,10 @@ export const CreateFuzzyDedupeMergeSchema = z.object({
 });
 
 export const UpdateFuzzyDedupeMergeSchema = z.object({
+  relationships: relationships.optional(),
+  domainMatchBoost: z.number().min(0).max(1).optional(),
   expectedVersion: z.number().int().min(1),
+  entityType: DedupeEntityTypeSchema.optional(),
   status: z
     .enum(['PENDING', 'ACTIVE', 'DEGRADED', 'COMPLETED', 'FAILED'])
     .optional(),

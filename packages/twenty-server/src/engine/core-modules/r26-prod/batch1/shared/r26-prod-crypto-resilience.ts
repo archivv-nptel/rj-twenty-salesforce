@@ -7,7 +7,7 @@ import {
   randomUUID,
   timingSafeEqual,
 } from 'node:crypto';
-import { HttpException, HttpStatus } from '@nestjs/common';
+export { R26TenantResilienceGuard } from 'src/engine/core-modules/r26-prod/security/r26-resilience.service';
 
 export interface R26CloudEvent<TData = Record<string, unknown>> {
   specversion: '1.0';
@@ -260,107 +260,6 @@ export function buildSes2FallbackEnvelope(
       Number((performance.now() - startedAtMs).toFixed(3)),
     ),
   };
-}
-
-interface TenantCircuitState {
-  consecutiveFailures: number;
-  openedAtMs: number | null;
-}
-
-interface TenantBucketState {
-  tokens: number;
-  lastRefillMs: number;
-}
-
-/**
- * Per-tenant resilience controller:
- * - Isolated per-tenant degraded-mode set
- * - [SES-2] Circuit breaker (5 failures -> OPEN for 30s)
- * - Adaptive token-bucket rate limiter (429 Too Many Requests)
- * Note: This holds strictly transient per-pod circuit/rate-limit telemetry, never domain records.
- */
-export class R26TenantResilienceGuard {
-  private readonly degradedTenants = new Set<string>();
-  private readonly circuits = new Map<string, TenantCircuitState>();
-  private readonly buckets = new Map<string, TenantBucketState>();
-
-  constructor(
-    private readonly failureThreshold = 5,
-    private readonly openWindowMs = 30_000,
-    private readonly bucketCapacity = 120,
-    private readonly refillPerSecond = 20,
-  ) {}
-
-  public setTenantDegraded(tenantId: string, degraded: boolean): void {
-    if (degraded) {
-      this.degradedTenants.add(tenantId);
-    } else {
-      this.degradedTenants.delete(tenantId);
-    }
-  }
-
-  public isTenantDegraded(tenantId: string, nowMs = Date.now()): boolean {
-    if (this.degradedTenants.has(tenantId)) {
-      return true;
-    }
-    const circuit = this.circuits.get(tenantId);
-    if (!circuit || circuit.openedAtMs === null) {
-      return false;
-    }
-    if (nowMs - circuit.openedAtMs >= this.openWindowMs) {
-      circuit.openedAtMs = null;
-      circuit.consecutiveFailures = 0;
-      return false;
-    }
-    return true;
-  }
-
-  public recordFailure(tenantId: string, nowMs = Date.now()): boolean {
-    const state = this.circuits.get(tenantId) ?? {
-      consecutiveFailures: 0,
-      openedAtMs: null,
-    };
-    state.consecutiveFailures += 1;
-    if (state.consecutiveFailures >= this.failureThreshold) {
-      state.openedAtMs = nowMs;
-    }
-    this.circuits.set(tenantId, state);
-    return state.openedAtMs !== null;
-  }
-
-  public recordSuccess(tenantId: string): void {
-    this.circuits.set(tenantId, {
-      consecutiveFailures: 0,
-      openedAtMs: null,
-    });
-  }
-
-  public assertRateLimit(tenantId: string, cost = 1, nowMs = Date.now()): void {
-    const existing = this.buckets.get(tenantId) ?? {
-      tokens: this.bucketCapacity,
-      lastRefillMs: nowMs,
-    };
-    const elapsedSec = Math.max(0, (nowMs - existing.lastRefillMs) / 1000);
-    const refilled = Math.min(
-      this.bucketCapacity,
-      existing.tokens + elapsedSec * this.refillPerSecond,
-    );
-    if (refilled < cost) {
-      this.buckets.set(tenantId, { tokens: refilled, lastRefillMs: nowMs });
-      throw new HttpException(
-        {
-          code: 'RATE_LIMITED',
-          message: 'Per-tenant adaptive token bucket exhausted',
-          retryAfterSec: Math.ceil((cost - refilled) / this.refillPerSecond),
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-    this.buckets.set(tenantId, {
-      tokens: refilled - cost,
-      lastRefillMs: nowMs,
-    });
-  }
 }
 
 const VOLATILE_IDEMPOTENCY_KEYS = new Set<string>([

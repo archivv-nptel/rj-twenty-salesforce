@@ -1,0 +1,402 @@
+{
+  "F01": {
+    "batch1/f01-territory-rebac/f01-territory-rebac.service.ts": "bd68316bb90a12506d4e46eaa6e6ff4830bc2e9be47b951ec712d210c91858d4",
+    "batch1/f01-territory-rebac/__tests__/f01-territory-rebac.spec.ts": "f70784e84757940135877b677a19179832af751a91d2e661f888c19dc33d471f",
+    "batch1/f01-territory-rebac/f01-territory-rebac.controller.ts": "921f493b0152e9ec81f7c9f06dd66c4d38d333e51679ee5ce08958f2c0b5d257"
+  },
+  "F02": {
+    "batch1/f02-deal-to-cash/f02-deal-to-cash.service.ts": "b9881df9302656c180cf110c19f8f39ec142723f0e499d93a9e2fa3857665ee9",
+    "batch1/f02-deal-to-cash/__tests__/f02-deal-to-cash.spec.ts": "98781ee1e98edd8257b3ef401b37145bc4609c5e977720e2b043d195c56f64a6",
+    "batch1/f02-deal-to-cash/f02-deal-to-cash.controller.ts": "e9a90fbf7cc29113cbbb2a188da58a16e97f7cf98df93c7c8266de5599a172d1"
+  },
+  "F03": {
+    "batch1/f03-account-research/f03-account-research.service.ts": "4533861a7380b5e349f83e22736014c406572402956cc2d74349e6b37c98d070",
+    "batch1/f03-account-research/__tests__/f03-account-research.spec.ts": "bcc8aaf5694ff05aec8f54a518c879ea6fa4e47e9de06fb05b287e894323eda5",
+    "batch1/f03-account-research/f03-account-research.controller.ts": "57f4c0a2d0051c507dac16edfa5dba1b9dc57cb3d01d7245d24613f0bf862b23"
+  },
+  "F04": {
+    "batch1/f04-email-edge-sync/f04-email-edge-sync.service.ts": "81df2bb305eb4ee8f7a31d646fe1cd8977712031150792ab6d936e301828f121",
+    "batch1/f04-email-edge-sync/__tests__/f04-email-edge-sync.spec.ts": "6e2c4e511aa31dc30606c4e9733f335179b33263ce72fbf93718b57d4c664f49",
+    "batch1/f04-email-edge-sync/f04-email-edge-sync.controller.ts": "d007146cfba7c6fc362d4df8ae0ae19102020e92a6333df1c696e6f7fe374738"
+  },
+  "F05": {
+    "batch1/f05-revenue-forecasting/f05-revenue-forecasting.service.ts": "5afff7dda0f33433866bd4b384eb1890a67576ec264a8eeaa6f7c7b384f21993",
+    "batch1/f05-revenue-forecasting/__tests__/f05-revenue-forecasting.spec.ts": "0bef0d72d232a1f17cd411e6930822e59c1bfbb70982c1ead581bf593b23dbf9",
+    "batch1/f05-revenue-forecasting/f05-revenue-forecasting.controller.ts": "b7c64c0e5fe8b8efe94073ebc8d5b87ad48e32bee9cf03112e776c87ecce8fdf"
+  },
+  "F06": {
+    "batch2/f06-hybrid-search/f06-hybrid-search.service.ts": "a21d6074673ffee02618b2a4b14c9e350071db3ea11fe83fec4415a01284d78b",
+    "batch2/f06-hybrid-search/__tests__/f06-hybrid-search.spec.ts": "3e76b288c45f3ef4fae74bb9c379b12420ff7a23622eaf3dd982388c57fce5d2",
+    "batch2/f06-hybrid-search/f06-hybrid-search.controller.ts": "6f496a9ecfb58a8b765a19de84a4877a81b9bc19362ddfd18119f8bba46f9956"
+  },
+  "F07": {
+    "batch2/f07-webrtc-dialer/f07-webrtc-dialer.service.ts": "5f0e53d3961b863eeef9f47bcaa931c8cf16635a874ba3619ce503a9608a56ad",
+    "batch2/f07-webrtc-dialer/__tests__/f07-webrtc-dialer.spec.ts": "b31fd194c9366874a3c3d68ae58dc48b6bb9f6f0b603da2ca24cdea0d97ee401",
+    "batch2/f07-webrtc-dialer/f07-webrtc-dialer.controller.ts": "41307aa17be436628de343d2c72b370edd1d7b1b497cdbe00d875e28908250cc"
+  },
+  "F08": {
+    "batch2/f08-crm-migrator/f08-crm-migrator.service.ts": "84ca85175e6c9a85fc034479bf41086a8b2fc648d6446b85a573a30543672db3",
+    "batch2/f08-crm-migrator/__tests__/f08-crm-migrator.spec.ts": "2c2f0db70e6c477e348577016e808a07b0bbd32cd2b7bb25d1e2724411f4bedb",
+    "batch2/f08-crm-migrator/f08-crm-migrator.controller.ts": "fb73b4a0d9e2fb9b66183f1533dee8a205bf3c6658daaad622db9b98518820df"
+  },
+  "F09": {
+    "batch2/f09-rebac-isolation/f09-rebac-isolation.service.ts": "76a8db8f40ac4946431bbd1732602619ca8e7e5f1f84b721e44951906182ab35",
+    "batch2/f09-rebac-isolation/__tests__/f09-rebac-isolation.spec.ts": "2b7379ffca791c769b73346a9046e07f6e74c9ce9ccf30b639c6a519668d55d8",
+    "batch2/f09-rebac-isolation/f09-rebac-isolation.controller.ts": "c25c5efaa10cb82b152eff9590387c18d4d1c8a8089485c85ec0d16864262cea"
+  },
+  "F10": {
+    "batch2/f10-ai-router-dlp/f10-ai-router-dlp.service.ts": "840cbe52602a08f952bf10eb2c4983670c594352b78be1dc2597f78ab220a543",
+    "batch2/f10-ai-router-dlp/__tests__/f10-ai-router-dlp.spec.ts": "0697358aceaecef16fba0ffd3247d9656daa14c89f4ddce5337afe7e430b56cb",
+    "batch2/f10-ai-router-dlp/f10-ai-router-dlp.controller.ts": "4ca14eef8f947ec047341ef6b6bfca134d17d1893ca813c43254cda8f14d40f0"
+  },
+  "F11": {
+    "batch3/f11-telemetry-metering/f11-telemetry-metering.service.ts": "6c2f0fe442ea5155a2ca1c3b705baf891a657677a295f8f9646e9e870f9833a4",
+    "batch3/f11-telemetry-metering/__tests__/f11-telemetry-metering.spec.ts": "019292fc3084a5a2c5b156e5ba3cc4e053216f684b978c35aa2c8f13011e284c",
+    "batch3/f11-telemetry-metering/f11-telemetry-metering.controller.ts": "96991f9911752ded13e26c5da72b2d8c77369086c5ec9951bdbd73b1fbf8236b"
+  },
+  "F12": {
+    "batch3/f12-mcp-server/f12-mcp-server.service.ts": "bc048cc8f91c86dede6ce6073128723a7fa28704a8cc2d1adf781e502389bb0a",
+    "batch3/f12-mcp-server/__tests__/f12-mcp-server.spec.ts": "645092776541f1c25cccf7e04d7df78a6cdf7c416ecf1c58c08ff2d86acae5ab",
+    "batch3/f12-mcp-server/f12-mcp-server.controller.ts": "7b434d10ec257af71dbc2cb801a05fdaefc07094ab5b74d0cd7adc272d6b50fd"
+  },
+  "F13": {
+    "batch3/f13-cloudevents-bridge/f13-cloudevents-bridge.service.ts": "cfa73a4012de8c4aedae8b93ab1b2af67ce1c9e635f38b8d464dcc4f326a677b",
+    "batch3/f13-cloudevents-bridge/__tests__/f13-cloudevents-bridge.spec.ts": "d238e08b497f42275888fe26a3b5a9d142ceed5219b6552a11eb860ebf3c7e6e",
+    "batch3/f13-cloudevents-bridge/f13-cloudevents-bridge.controller.ts": "905e2f4abb1a89e586f3e73f5cfefca5cbe8d836b1279f0640cbfd69860aa77e"
+  },
+  "F14": {
+    "batch3/f14-search-adapter/f14-search-adapter.service.ts": "7941d117a8acc74dcbc4cd3d81ff1f3d4f7e2f40e721dea0e5ba6708bae49dfc",
+    "batch3/f14-search-adapter/__tests__/f14-search-adapter.spec.ts": "70709fb447e8e3d1971f9b777c006c2bf94a0af4c277089e0af99b82cd86d82d",
+    "batch3/f14-search-adapter/f14-search-adapter.controller.ts": "0cd04ac6924b54c773f998c140bb3f4939524cfbf02322943f0d9fde2de67e9b"
+  },
+  "F15": {
+    "batch3/f15-ci-quality-suite/f15-ci-quality-suite.service.ts": "4ef15344d23ff0960cf5af5c69af9a945207757d4a1674692616670e4c82178b",
+    "batch3/f15-ci-quality-suite/__tests__/f15-ci-quality-suite.spec.ts": "bbe192c27c36947cdc515aa95ae6f3c869f64c23b85e68b3e774024f91dea3c5",
+    "batch3/f15-ci-quality-suite/f15-ci-quality-suite.controller.ts": "a036c2be2663c0c1affdcbb06d0a90510854f75277b4c8bc79c57f3acd738674"
+  },
+  "F16": {
+    "batch4/f16-openapi-sdk-grants/f16-openapi-sdk-grants.service.ts": "630d6837c7fdded015e3db13d44c518be569379d8b192af9f48d115dd053d281",
+    "batch4/f16-openapi-sdk-grants/__tests__/f16-openapi-sdk-grants.spec.ts": "7eec6b78166a1c74e088a80151d2fc9b680a311b7b3b34d11145c8eee980dfdc",
+    "batch4/f16-openapi-sdk-grants/f16-openapi-sdk-grants.controller.ts": "b93a2d8c3ef1573529219b5b2894f268e00d698bb2a4ae809bec98f3181688cd"
+  },
+  "F17": {
+    "batch4/f17-storage-partitioning/f17-storage-partitioning.service.ts": "6a8e2de233b8f33d84da4ca89ee3474999b37a1e0a5abd027365069994523c43",
+    "batch4/f17-storage-partitioning/__tests__/f17-storage-partitioning.spec.ts": "71c4db846009768b6068ed3d0b8dbb5a3e882fe7a64bb1ef93b5b5d126dc576a",
+    "batch4/f17-storage-partitioning/f17-storage-partitioning.controller.ts": "7b44d9a664fd09e0734f86ccae33de9c43472e3d4960f7daeb112b01e1667421"
+  },
+  "F18": {
+    "batch4/f18-e2ee-vault/f18-e2ee-vault.service.ts": "3ca23562260009a75a186d9e18dc2a41e86f497fdf18071601b338c475c8f461",
+    "batch4/f18-e2ee-vault/__tests__/f18-e2ee-vault.spec.ts": "2ef2e1a5fc7ebef447bcc834a2d90e38cb0e91556a25dafc80a1ab0ed00df941",
+    "batch4/f18-e2ee-vault/f18-e2ee-vault.controller.ts": "28d5abe05155ce3c296064fadcf25e5b0121e80da9a0c4d714fba1de12e37528"
+  },
+  "F19": {
+    "batch4/f19-onboarding-importer/f19-onboarding-importer.service.ts": "b46d1eadfb2439e9b587a24f74be60cf32a66363e3f29317447e936f2de3d2b7",
+    "batch4/f19-onboarding-importer/__tests__/f19-onboarding-importer.spec.ts": "76cd3b687c4eb8c50699c4a8543cf201ef21ae588f1ff38272f688cc7e6c2e01",
+    "batch4/f19-onboarding-importer/f19-onboarding-importer.controller.ts": "8af2b272f93e5b1b61bf76eebcfdaf99488eace87754cab037f0869a88caf20f"
+  },
+  "F20": {
+    "batch4/f20-billing-entitlements/f20-billing-entitlements.service.ts": "0d2f3b2bc95889c07ee9009e227ce2d4117bbf2f819e08aa3a6bc75feab2ba09",
+    "batch4/f20-billing-entitlements/__tests__/f20-billing-entitlements.spec.ts": "6e306ecee743e76de48f532a6132a0732497749328e01110d107d656dbb1c6e6",
+    "batch4/f20-billing-entitlements/f20-billing-entitlements.controller.ts": "fa31c838c524c514b228c2214121724ca469e587bc5213916d8bff42123d4b4e"
+  },
+  "F21": {
+    "batch5/f21-edge-caching/f21-edge-caching.service.ts": "54f7545135225d5b92138a2e8bb88e77c837c56ad57fe9faabde9d04a27afead",
+    "batch5/f21-edge-caching/__tests__/f21-edge-caching.spec.ts": "c764f59465bdfe9b365ce80be794490e4d37abae4ea0e4857798f5b466fae906",
+    "batch5/f21-edge-caching/f21-edge-caching.controller.ts": "583e60f8702c3a6175ab716bb1283e8a8534823007abcf6e32bf4dd82411b162"
+  },
+  "F22": {
+    "batch5/f22-crdt-coediting/f22-crdt-coediting.service.ts": "706d50d6826a41fcfa3ebdf9c8b331ee09d654e7cdd68b6dd62b63d8031d59d5",
+    "batch5/f22-crdt-coediting/__tests__/f22-crdt-coediting.spec.ts": "6ee94fd8ba7bcf5b815381b3ce8e02830537eacbddb0e5a34d6d516ccd548656",
+    "batch5/f22-crdt-coediting/f22-crdt-coediting.controller.ts": "4c15fe8d100e200e6315545ed523ee5717f8c91223c2973f833d0f01295ecf57"
+  },
+  "F23": {
+    "batch5/f23-embedded-analytics/f23-embedded-analytics.service.ts": "ce239248fa9d164b4f2a5cd676dfef5d52a132944df4090805ac4eee04b51760",
+    "batch5/f23-embedded-analytics/__tests__/f23-embedded-analytics.spec.ts": "81f59d5259887c01654120035cf082c3661449491e348b94bc0069b1a1f67e12",
+    "batch5/f23-embedded-analytics/f23-embedded-analytics.controller.ts": "f94f83e52d6ed37b71c2c338039d5a109a8c24e6ba2184c093abaa5dbf7b5fa4"
+  },
+  "F24": {
+    "batch5/f24-pdf-report-export/f24-pdf-report-export.service.ts": "9d2cf30f5488ea55777373a2b5ed5dda864798f14d4d6cfd0b7b5025b3ce629b",
+    "batch5/f24-pdf-report-export/__tests__/f24-pdf-report-export.spec.ts": "0c030ee946958650456dc705999f66803921d8495599db888f0baa55fe5abfa0",
+    "batch5/f24-pdf-report-export/f24-pdf-report-export.controller.ts": "808befca02ce7194098ed1bdc0130435c586854243847edae5e1cdc2ae3fd744"
+  },
+  "F25": {
+    "batch5/f25-feature-flags/f25-feature-flags.service.ts": "a2c6dc99b75aaa9011352da72599bfa6973f386cce1d6165fb500d3d713a7905",
+    "batch5/f25-feature-flags/__tests__/f25-feature-flags.spec.ts": "e62d2b40ec8596b878d84a17f7c834338305c43879ac0ed994a6bf7106de670b",
+    "batch5/f25-feature-flags/f25-feature-flags.controller.ts": "ef2f98c782a736b69d3caa9ede67a03bbb0611358ab71931f27d67f1560c4a49"
+  },
+  "F26": {
+    "batch6/f26-branded-email-edge/f26-branded-email-edge.service.ts": "5dbf477ed881779866675b9cd10aca2d6f011809287b9e6d179508d7ae1b0942",
+    "batch6/f26-branded-email-edge/__tests__/f26-branded-email-edge.spec.ts": "bc42a72785bcf060fd16d38bdf083b7301636ca9a28139000c76f5143773763d",
+    "batch6/f26-branded-email-edge/f26-branded-email-edge.controller.ts": "8e62f7ac2728d524db9d525e7fc3b450377e486819a98b54386f374352a5895c"
+  },
+  "F27": {
+    "batch6/f27-sso-scim-audit/f27-sso-scim-audit.service.ts": "95a36792ff938c93dd8027c96a5476323611fbcbbd58ff306a0810e6cb095765",
+    "batch6/f27-sso-scim-audit/__tests__/f27-sso-scim-audit.spec.ts": "fa442c8b019949237fb9173961e0172f3dfa78cf42b90c3255850f36765d07d4",
+    "batch6/f27-sso-scim-audit/f27-sso-scim-audit.controller.ts": "61bf9ad155c5d7a4e1412aa4628b467274b8d8d599464c8d88d85278f60a7c97"
+  },
+  "F28": {
+    "batch6/f28-lightrag-context/f28-lightrag-context.service.ts": "4302d30afb02f25269e80ff3a5664a7fb8fb4925c9a7140451f2586fb983f049",
+    "batch6/f28-lightrag-context/__tests__/f28-lightrag-context.spec.ts": "25c48724308b8b60eb5543d2d1aed611eb87eb08ff55e8497b9738d7acf50555",
+    "batch6/f28-lightrag-context/f28-lightrag-context.controller.ts": "e30c7c31b66498d5d12affc367259a4a13c4f7834dc1b36ecf312fc4bf1eef4a"
+  },
+  "F29": {
+    "batch6/f29-voice-tts-command/f29-voice-tts-command.service.ts": "e85ef634745aa8d072b3957b6896635b7bf70556982cbffe1ee6acc7cfb35837",
+    "batch6/f29-voice-tts-command/__tests__/f29-voice-tts-command.spec.ts": "10c7dea3af09597994ad41a724b5b127f5b22bda2fdd26990a4a75a847bce5a5",
+    "batch6/f29-voice-tts-command/f29-voice-tts-command.controller.ts": "edd8dfd7b00fd0a2776527373deb7605cad3657ee9f4f9183c59aee886e68c5e"
+  },
+  "F30": {
+    "batch6/f30-neural-ocr-ingest/f30-neural-ocr-ingest.service.ts": "745f1511aa538c1bda30377f077a416c6d331ceb232b2e998321b13476771d46",
+    "batch6/f30-neural-ocr-ingest/__tests__/f30-neural-ocr-ingest.spec.ts": "19d1a7594cc41d114924bcd7043f66c24cb69b7d712f3a38f03ffa9b4206e099",
+    "batch6/f30-neural-ocr-ingest/f30-neural-ocr-ingest.controller.ts": "cbdfb11d7e5a0a25d077a281ce5eaaa67f1c80cc8bdf8f3793407a63f4259a88"
+  },
+  "F31": {
+    "batch7/f31-sovereign-helm-bundle/f31-sovereign-helm-bundle.service.ts": "f2a7731363df8e01cf09880f6faf657b4c47c9d00256b3ff62e5986db2506323",
+    "batch7/f31-sovereign-helm-bundle/__tests__/f31-sovereign-helm-bundle.spec.ts": "f6345e73f3ff30320e98fe614f2c7549f6babd203b9b7658bb88aec11edadee4",
+    "batch7/f31-sovereign-helm-bundle/f31-sovereign-helm-bundle.controller.ts": "99b95dab72302e1dab3057bfb09e545b563f7ad73ad8caa0cb38e2ab0a3161d9"
+  },
+  "F32": {
+    "batch7/f32-sandboxed-plugin-runtime/f32-sandboxed-plugin-runtime.service.ts": "ccb3decf3250734714dbb5581097ac12207427d14933ee0249d414740fa061b5",
+    "batch7/f32-sandboxed-plugin-runtime/__tests__/f32-sandboxed-plugin-runtime.spec.ts": "461011572095ed82529bd121248db078587d1e36027bbaefa267b59d7b1919f2",
+    "batch7/f32-sandboxed-plugin-runtime/f32-sandboxed-plugin-runtime.controller.ts": "0e9773d82551a7492fc677731003ae4510a2edf5ccefc800eeeeef36971871a6"
+  },
+  "F33": {
+    "batch7/f33-i18n-rtl-compliance/f33-i18n-rtl-compliance.service.ts": "f7b67c8e491405e0f2e3343581ad28f5c836e71e77f32f71af1c50789ab43777",
+    "batch7/f33-i18n-rtl-compliance/__tests__/f33-i18n-rtl-compliance.spec.ts": "d56a25e2bc62ed8bf3301adfb91aad3eb52285b356a035181a25d7f309a96a5a",
+    "batch7/f33-i18n-rtl-compliance/f33-i18n-rtl-compliance.controller.ts": "75773d65623d9be6b872471276d3d13d0dd446663166d3bbf6e868614532a48e"
+  },
+  "F34": {
+    "batch7/f34-offline-pwa-sync/f34-offline-pwa-sync.service.ts": "7e4fdbba7d150d5f9e3c6618cf7da2830a6fe4f04a1b26e2d8aba0f0b32020f8",
+    "batch7/f34-offline-pwa-sync/__tests__/f34-offline-pwa-sync.spec.ts": "0242927431c47ad6bc20b37ea4a93a806baf72c4deaa1e9e21fc600617a08662",
+    "batch7/f34-offline-pwa-sync/f34-offline-pwa-sync.controller.ts": "a1a647ade3c37a1e883f525cd774533a76f60a60bcd85543380bd83720693a62"
+  },
+  "F35": {
+    "batch7/f35-autonomous-agent-v2/f35-autonomous-agent-v2.service.ts": "23fb653f626af40dc2e89186c7100f94b8dc34557148adf82fb63f89b059dabf",
+    "batch7/f35-autonomous-agent-v2/__tests__/f35-autonomous-agent-v2.spec.ts": "552fce1ab1cba68d237f92cfd9e02770f113122a492a8eabea74515a8b09fd90",
+    "batch7/f35-autonomous-agent-v2/f35-autonomous-agent-v2.controller.ts": "de4992648c46acc3581d49778d1d3d1b570f2557b0af25ba04332345257ad710"
+  },
+  "F36": {
+    "batch8/f36-multi-region-geo-replication/f36-multi-region-geo-replication.service.ts": "56a39543e0b8083d67a759ccc91ff50ed06bbfeee8e6e5139da19d905d023384",
+    "batch8/f36-multi-region-geo-replication/__tests__/f36-multi-region-geo-replication.spec.ts": "8c1b59c5ae02978e4d4c49455a5d2a9de0883ab365902b58f62760dc25639405",
+    "batch8/f36-multi-region-geo-replication/f36-multi-region-geo-replication.controller.ts": "08b842aa46753622ac85d4f57e18f45aa6858094185a4821bdcde6e0e970930f"
+  },
+  "F37": {
+    "batch8/f37-cross-org-federation/f37-cross-org-federation.service.ts": "c5f28a29eab3563978813672cd5ceb4c31a4d782e07da7e14220f8326d228569",
+    "batch8/f37-cross-org-federation/__tests__/f37-cross-org-federation.spec.ts": "f04948976e87ccbb868c1d448b1c8d32d62e7c09657626c64c4783469a2a7129",
+    "batch8/f37-cross-org-federation/f37-cross-org-federation.controller.ts": "0e68a5f10c46df8771b2d5adeb09cab5f75f874e3e5004d33a0d36b50863ff45"
+  },
+  "F38": {
+    "batch8/f38-standalone-web-app/f38-standalone-web-app.service.ts": "f12edf1621582718a1dfb09e7be2795aa2ac031bd076c5249a0cdc14d2ec7497",
+    "batch8/f38-standalone-web-app/__tests__/f38-standalone-web-app.spec.ts": "b621a8feb90f3e7e94f81dff50bd410aeaf750976d5ade73d264aa89c1a982ed",
+    "batch8/f38-standalone-web-app/f38-standalone-web-app.controller.ts": "68e477df2d327094f2e6f5995e3a0a552df8ca2f5947533c57191a644a350723"
+  },
+  "F39": {
+    "batch8/f39-standalone-desktop-app/f39-standalone-desktop-app.service.ts": "e00e66dcd05737ca1ff13cb2ecd2010d6234db6d641611dafe10ae28b371b5e4",
+    "batch8/f39-standalone-desktop-app/__tests__/f39-standalone-desktop-app.spec.ts": "58f50e028b2600aaa9db5fb18969d9e718d3c88755eb243a033142a557bac4e9",
+    "batch8/f39-standalone-desktop-app/f39-standalone-desktop-app.controller.ts": "d46fbb841fb41b3a80d9e08e21b0686d1b103edeefe3c0d0529459ce10395c4c"
+  },
+  "F40": {
+    "batch8/f40-final-platform-integration/f40-final-platform-integration.service.ts": "0ad1ee218333be1d3245cb31c5e437d81bc17364b3d6e223997ee1b2853aee32",
+    "batch8/f40-final-platform-integration/__tests__/f40-final-platform-integration.spec.ts": "bab8b580578553f17d38c9183e9f8efa6517995819e5c3992f2cd160d644a56e",
+    "batch8/f40-final-platform-integration/f40-final-platform-integration.controller.ts": "b1e38e967267a38c64df7b81679a9e539df0376810e420cf5806ed8466368e5b"
+  },
+  "F41": {
+    "batch9/f41-polymorphic-objects-rollups/f41-polymorphic-objects-rollups.service.ts": "46f9a25d96e458310a2ed050b5c613cfcc696ec44f166213084051aff6d246b1",
+    "batch9/f41-polymorphic-objects-rollups/__tests__/f41-polymorphic-objects-rollups.spec.ts": "7f23a4fe0c1627895871ec037d54c50f7853154bacad1fb27e42ef436d967c47",
+    "batch9/f41-polymorphic-objects-rollups/f41-polymorphic-objects-rollups.controller.ts": "3f455105e3565a2de08df70e1fe4f8aeb772632532172bfd2d93c7f12b4825e2"
+  },
+  "F42": {
+    "batch9/f42-visual-formula-dag/f42-visual-formula-dag.service.ts": "02deab61881045accf85db73b84a9d101b371cdb2193bd1f424dc16419c478c6",
+    "batch9/f42-visual-formula-dag/__tests__/f42-visual-formula-dag.spec.ts": "269e245ea1da3dd8597bcf602b6e7579478aea2721400927d47de10685865611",
+    "batch9/f42-visual-formula-dag/f42-visual-formula-dag.controller.ts": "de9ba64fb3bd6d633071fa8f16b35e9f34d201cf2f9ad4ee1c2ae337d9f66e84"
+  },
+  "F43": {
+    "batch9/f43-bitemporal-pipeline-replay/f43-bitemporal-pipeline-replay.service.ts": "43e0e000d899f04d28327fd3d1b814441006a6c629370a871581b4f23caf4efe",
+    "batch9/f43-bitemporal-pipeline-replay/__tests__/f43-bitemporal-pipeline-replay.spec.ts": "830f4a79fd59aae5a211cd357ac4727ecf11e5cd657aea81a8a0691a0f285134",
+    "batch9/f43-bitemporal-pipeline-replay/f43-bitemporal-pipeline-replay.controller.ts": "11db6fbb959c5ff350fac4ede8513eb962c05fe2d1d6b7a6e782cbb5a5b82db0"
+  },
+  "F44": {
+    "batch9/f44-sandbox-schema-promotion/f44-sandbox-schema-promotion.service.ts": "e782c5fa0d1d16f41f60f2add83d3c62e36d3504e33934a47c6e8246a26aa34c",
+    "batch9/f44-sandbox-schema-promotion/__tests__/f44-sandbox-schema-promotion.spec.ts": "4f60137ce63aa98b9cf2de84720bd93dbfa8cf453cd4a9758f31f06dd3c09158",
+    "batch9/f44-sandbox-schema-promotion/f44-sandbox-schema-promotion.controller.ts": "d02bd6fb1228e3489a469c6dc4fec12df94403e33695c27cbb3512ab7bcf4501"
+  },
+  "F45": {
+    "batch9/f45-hierarchical-forecasting/f45-hierarchical-forecasting.service.ts": "bca710e907b5ce155988a63dfe06c8fde3bf00ed39c22b3a99706549b1fdc042",
+    "batch9/f45-hierarchical-forecasting/__tests__/f45-hierarchical-forecasting.spec.ts": "e738bb6eda38006435cf125355c14ecfa7e9949052a8b12d5c7e6099f4bdfa26",
+    "batch9/f45-hierarchical-forecasting/f45-hierarchical-forecasting.controller.ts": "ec9893af4cf377afc7e6433418f92dc185b400a5bdbe659d3f1d2a362fdd9158"
+  },
+  "F46": {
+    "batch10/f46-territory-quota-ledger/f46-territory-quota-ledger.service.ts": "0e3dc9642e8a3e0fc46eab6e768228b2868b33d22f42e0037889f9141eb7275b",
+    "batch10/f46-territory-quota-ledger/__tests__/f46-territory-quota-ledger.spec.ts": "6082946966632a5816b664407757dc8842952417cea6172e7b4c701b3f41e870",
+    "batch10/f46-territory-quota-ledger/f46-territory-quota-ledger.controller.ts": "2def6f15911c58312716be8a2bd936240458240d4e97d01efa2222667d6bf8db"
+  },
+  "F47": {
+    "batch10/f47-fx-split-credit/f47-fx-split-credit.service.ts": "0c8f52ee07623ac389f1fdafeec2ef97b0eb1b7009e41125c820b192faf3d1ab",
+    "batch10/f47-fx-split-credit/__tests__/f47-fx-split-credit.spec.ts": "5db74efac8d013b380de5f5e4ddf8982654ac9523a631e4555c8bed189acd7e9",
+    "batch10/f47-fx-split-credit/f47-fx-split-credit.controller.ts": "9691534d1398fc069b3aa6a7c81cea83c3dc1da5875f3566059711d51b026edc"
+  },
+  "F48": {
+    "batch10/f48-pipeline-slippage-waterfall/f48-pipeline-slippage-waterfall.service.ts": "aea6d49c6408e0187c859ae8fa6be2a71e139bce8c4bbd7d24fe12eb1073c977",
+    "batch10/f48-pipeline-slippage-waterfall/__tests__/f48-pipeline-slippage-waterfall.spec.ts": "934872076b2a4f8a1c424bb12d6a9df028b0abef42b86cbc4173f56ea1a93245",
+    "batch10/f48-pipeline-slippage-waterfall/f48-pipeline-slippage-waterfall.controller.ts": "62bfd031fa435d896d6cf36ce56044faedec57dd32457f03fd4dfdba16dd7834"
+  },
+  "F49": {
+    "batch10/f49-renewal-cohort-engine/f49-renewal-cohort-engine.service.ts": "0f6e290be4f57979662d2dc5aa406da2cc18950055e6bf0187a00d2bd8472707",
+    "batch10/f49-renewal-cohort-engine/__tests__/f49-renewal-cohort-engine.spec.ts": "ca0c27e95adec97257cfeae958d3118d3bee90e45f0d15d75da6c48c70aa1c13",
+    "batch10/f49-renewal-cohort-engine/f49-renewal-cohort-engine.controller.ts": "5b4b1417ad3a2a45daecaa1b18cd5a5f20b24911af169201e3539db730052899"
+  },
+  "F50": {
+    "batch10/f50-call-to-meddpicc/f50-call-to-meddpicc.service.ts": "c367b2e935576a18b39dd6da803d0459e940c949c6f60a0bdd33594b3ec64028",
+    "batch10/f50-call-to-meddpicc/__tests__/f50-call-to-meddpicc.spec.ts": "e497d845c15138bb9450b8f78ac6b3b633272279f994a200a2ea53aaad05dfec",
+    "batch10/f50-call-to-meddpicc/f50-call-to-meddpicc.controller.ts": "879c13ba114e344c1ba182adf38989ea192061a36a131f097d511d4cd89cd68c"
+  },
+  "F51": {
+    "batch11/f51-buyer-committee-org-chart/f51-buyer-committee-org-chart.service.ts": "068c01e9cb0834661a9b6f56a65e0f6c71b76738635c40582cfcca5706c5c6a9",
+    "batch11/f51-buyer-committee-org-chart/__tests__/f51-buyer-committee-org-chart.spec.ts": "249a7222e0a33cf9d33aee8c89fcd183070f7c4561f95bf0966377cbb0c04b44",
+    "batch11/f51-buyer-committee-org-chart/f51-buyer-committee-org-chart.controller.ts": "453c96d65c8a641e8efb5dc724cf4ad5bd95c1a28389919e25c5010dd137f6e8"
+  },
+  "F52": {
+    "batch11/f52-mutual-action-plan/f52-mutual-action-plan.service.ts": "273250e21765b911fbb29db16126a98d498872118cbcdd17b898a82c19b95ab1",
+    "batch11/f52-mutual-action-plan/__tests__/f52-mutual-action-plan.spec.ts": "da3863089d842be391cf945d2c85372c2b99f9397eaef1590d64ac9ede35b952",
+    "batch11/f52-mutual-action-plan/f52-mutual-action-plan.controller.ts": "57aab6dda3ffc506582e35df99ed7c2713418752d8cd36f252ec4322314c3228"
+  },
+  "F53": {
+    "batch11/f53-competitive-win-loss/f53-competitive-win-loss.service.ts": "006ea5fd2ca3cad27f941df3ec900c3a88c5d75e64617afc6d96d77b6dfcc047",
+    "batch11/f53-competitive-win-loss/__tests__/f53-competitive-win-loss.spec.ts": "d095807ed0d25205cdfb8c0b6d1798bbac203dd7dcfdabe35c01e4a17a0c357b",
+    "batch11/f53-competitive-win-loss/f53-competitive-win-loss.controller.ts": "d4ec7b605e2f1bfa1043f0151b50f76b94afae8c77a4babe539820dad7db2616"
+  },
+  "F54": {
+    "batch11/f54-relationship-decay-scorer/f54-relationship-decay-scorer.service.ts": "61daf5efed4fdf3e020674ec5000c8a22ec52cca07b7200d5a05b49312dc0bd8",
+    "batch11/f54-relationship-decay-scorer/__tests__/f54-relationship-decay-scorer.spec.ts": "2d9bdbb3b739c561cce3fbe706974c3ab85cde9f8771e08cddedcfb3be7c3403",
+    "batch11/f54-relationship-decay-scorer/f54-relationship-decay-scorer.controller.ts": "c8d95bebfebcf04a1dbc888ee396b72a8d015d1a1cea20b62c97a3f9b04c63eb"
+  },
+  "F55": {
+    "batch11/f55-cpq-quote-pricer/f55-cpq-quote-pricer.service.ts": "9d2dace9e881a422412ae75f271d0a5df54d55c7716ed3cb5be6bcfd3dab6264",
+    "batch11/f55-cpq-quote-pricer/__tests__/f55-cpq-quote-pricer.spec.ts": "d57b0e4ee462e2c5fe6b8a53a75070bc4ab0d026d2cbf845a148063b639bec9b",
+    "batch11/f55-cpq-quote-pricer/f55-cpq-quote-pricer.controller.ts": "005cf952425510fcf02d38b6545b784ce57b16ce8987b8849802745c07c98ea3"
+  },
+  "F56": {
+    "batch12/f56-deal-desk-approval/f56-deal-desk-approval.service.ts": "4d0d4471dca0b9af64bf532c0b0337e417322713ff6e5415318676c0278325a5",
+    "batch12/f56-deal-desk-approval/__tests__/f56-deal-desk-approval.spec.ts": "e7b55a18db5cddb809bb4fa8294d4cd789af3267253858017f699e2c3153880c",
+    "batch12/f56-deal-desk-approval/f56-deal-desk-approval.controller.ts": "54b6032e3f6bbd20c6ad5602afdee19a5743b9348f4c547bde6f9a8d559662b4"
+  },
+  "F57": {
+    "batch12/f57-quote-esign-invoice/f57-quote-esign-invoice.service.ts": "e4220723c040aecea35447ddbc9542b2ca5a4c753aedabbd05673ccff013cff5",
+    "batch12/f57-quote-esign-invoice/__tests__/f57-quote-esign-invoice.spec.ts": "b528643f3f31c327d108b3ac887615926baba9eda4c0bbef817b3be6e64cd3fb",
+    "batch12/f57-quote-esign-invoice/f57-quote-esign-invoice.controller.ts": "529f2844ee398fff3e120ac6e9ac3032dc8f0a84600e9a0a7180d2e29b751638"
+  },
+  "F58": {
+    "batch12/f58-usage-tier-estimator/f58-usage-tier-estimator.service.ts": "ca778368f409c9687b132d4c23487ce67cc1390b62d543372173b0baf3621264",
+    "batch12/f58-usage-tier-estimator/__tests__/f58-usage-tier-estimator.spec.ts": "19cc013f2a8e46391439a3c9b6c70b57a82f891a3095c04a1ac65879c4401129",
+    "batch12/f58-usage-tier-estimator/f58-usage-tier-estimator.controller.ts": "e58ed63103e9657e90ff4a4a6bba3c7e8430e025f75b01964712d033e360d782"
+  },
+  "F59": {
+    "batch12/f59-native-sales-sequences/f59-native-sales-sequences.service.ts": "22e27091849f5d0dcafdd715133ae70c8dd1267590181eee6ba8f08078cda7ff",
+    "batch12/f59-native-sales-sequences/__tests__/f59-native-sales-sequences.spec.ts": "d6908c2ca1cb23e05cdd774bf57c9fb22931751356e17b257252eaf3a2dc90b9",
+    "batch12/f59-native-sales-sequences/f59-native-sales-sequences.controller.ts": "7b5ed9c7771bae4bd681def5688fe242a882f05e0a520336927ac7694fd06bc9"
+  },
+  "F60": {
+    "batch12/f60-speed-to-lead-router/f60-speed-to-lead-router.service.ts": "f0620b7c9f77bd98b34852c770fade61648b89c1f037a05dc750e85d38b319b5",
+    "batch12/f60-speed-to-lead-router/__tests__/f60-speed-to-lead-router.spec.ts": "c397019c0001edc17cc09c45e453afb9f2a483ee725787fb0b9b24b109c7a84f",
+    "batch12/f60-speed-to-lead-router/f60-speed-to-lead-router.controller.ts": "167067b5253aca7db904b31e24734ccd66ac29cd4dfa2040d42083e5b0a82810"
+  },
+  "F61": {
+    "batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.service.ts": "a879d2bbe92c7f1ba0056c7c241cfda2b4bb68b822bffaa92651cb6ba8dfec43",
+    "batch13/f61-multi-touch-attribution/__tests__/f61-multi-touch-attribution.spec.ts": "039608fd9031963d4b3669f1b740715e5495dcd99de71f6be5321e7a2b65c04b",
+    "batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.controller.ts": "251335c6b48dbec5ff5e95baab0a0d86294c3b5d06793eb0cb6ca5183df63f30"
+  },
+  "F62": {
+    "batch13/f62-buying-intent-feed/f62-buying-intent-feed.service.ts": "f39c41adeaf7cc89bcca4f98d9b10b75b1a8894a9fc5954a9c20d3b3d3082cab",
+    "batch13/f62-buying-intent-feed/__tests__/f62-buying-intent-feed.spec.ts": "ca4313e14e883603861e4377568f368f479fbfbcd7e673ce1b535182cd4aef94",
+    "batch13/f62-buying-intent-feed/f62-buying-intent-feed.controller.ts": "8db0bb0b00eb14c154181ca5d8eccb5e718031b385a382f1ab95d76db673b4eb"
+  },
+  "F63": {
+    "batch13/f63-outbound-ab-testing/f63-outbound-ab-testing.service.ts": "47587c8e94713cf0823591a2fff4b13ba20207b5b54879f1e8e08293ef74306d",
+    "batch13/f63-outbound-ab-testing/__tests__/f63-outbound-ab-testing.spec.ts": "fb45e2cbce2f0857d71c2d5d28a1f07ae7d11df6418b3a3607a4d23ac5907bd6",
+    "batch13/f63-outbound-ab-testing/f63-outbound-ab-testing.controller.ts": "9d5440ebba309a091119e973bd3c2a88d766bf7bc5542e8c9d3469f09a58e09b"
+  },
+  "F64": {
+    "batch13/f64-account-hierarchy-whitespace/f64-account-hierarchy-whitespace.service.ts": "b07ccc652f4ad834fd39fb805ad41a3a350d738da6b9d8a3d95ccace4d011874",
+    "batch13/f64-account-hierarchy-whitespace/__tests__/f64-account-hierarchy-whitespace.spec.ts": "ce12f64615b2c872c635790fd8b4e150d8bb4fabe7f9fc5f9bbabcfe89504e37",
+    "batch13/f64-account-hierarchy-whitespace/f64-account-hierarchy-whitespace.controller.ts": "32d791fc193c3c45a7c03a31f1571b5fdb6ee1640b29f94abbf39c7b4e4e2fdc"
+  },
+  "F65": {
+    "batch13/f65-support-health-sidebar/f65-support-health-sidebar.service.ts": "d13e7b79b9250a178d8b06791581e236892dc565051227324eeaf891e50de529",
+    "batch13/f65-support-health-sidebar/__tests__/f65-support-health-sidebar.spec.ts": "bcf7b965aa88750ace6172bff8c3dbaf7c76b9a2ac1179a28bc5cf2364fe419f",
+    "batch13/f65-support-health-sidebar/f65-support-health-sidebar.controller.ts": "9ef31febb78e1a5a9559fd2138834918b0320d3c1592d60f083ea1c2361d93b9"
+  },
+  "F66": {
+    "batch14/f66-partner-prm-deal-reg/f66-partner-prm-deal-reg.service.ts": "99f1924a057109735c2daf73ab61441c749940b78e12d55c57bcc1e726ebc5e4",
+    "batch14/f66-partner-prm-deal-reg/__tests__/f66-partner-prm-deal-reg.spec.ts": "7d81347f32a87ae6fee3da165bed30f6a8aeba0a4b02341a6d60fe9164b9b177",
+    "batch14/f66-partner-prm-deal-reg/f66-partner-prm-deal-reg.controller.ts": "00a65d850b4806ac2df57727e32fec88f80f8b5f8e016f9f092280206e34d845"
+  },
+  "F67": {
+    "batch14/f67-cs-renewal-playbooks/f67-cs-renewal-playbooks.service.ts": "ca31a786537f780409412fe5380de434c08bd228786ceeda9ebb4f37249e28d7",
+    "batch14/f67-cs-renewal-playbooks/__tests__/f67-cs-renewal-playbooks.spec.ts": "1bcdd4a5b591091e6af002670874c480ee94a28a880cf9e77533912fdf02d180",
+    "batch14/f67-cs-renewal-playbooks/f67-cs-renewal-playbooks.controller.ts": "18ac0ae1236feed755136588ae5b682be4e6ef54058743425d5f618811dece36"
+  },
+  "F68": {
+    "batch14/f68-fuzzy-dedupe-merge/f68-fuzzy-dedupe-merge.service.ts": "0b07917a9220757a9aecbea778bd557cdd8e0e43310d3e17096b36db69961b15",
+    "batch14/f68-fuzzy-dedupe-merge/__tests__/f68-fuzzy-dedupe-merge.spec.ts": "28c545fe8b3244e5d14dcabb00b71ca99b2fea5936fac423407c1960bc592352",
+    "batch14/f68-fuzzy-dedupe-merge/f68-fuzzy-dedupe-merge.controller.ts": "395aa4669fb5614aef1905bf4f3bf4c137d31fb13c7b82188b62684e0abbd413"
+  },
+  "F69": {
+    "batch14/f69-warehouse-reverse-etl/f69-warehouse-reverse-etl.service.ts": "a4e33145cfdfaca3d87760a84d38ddf039849a9c59adfb980836c54b7e6ca279",
+    "batch14/f69-warehouse-reverse-etl/__tests__/f69-warehouse-reverse-etl.spec.ts": "468f149e5a56870f3024bc381b378408a359f27948113ff5221a4b84f2626f4d",
+    "batch14/f69-warehouse-reverse-etl/f69-warehouse-reverse-etl.controller.ts": "abb64a32a412408caeddcaead6055490f7ddbfd26de52be4f0267675158fe130"
+  },
+  "F70": {
+    "batch14/f70-account-enrichment-worker/f70-account-enrichment-worker.service.ts": "9c9ece3ece951819222307c375035736b9622d4dbe0bec1fe209a94fb784fd13",
+    "batch14/f70-account-enrichment-worker/__tests__/f70-account-enrichment-worker.spec.ts": "3740041986399ca45354840f52e30f9a5a555284a3b233439b7b1de3e3168f63",
+    "batch14/f70-account-enrichment-worker/f70-account-enrichment-worker.controller.ts": "d095954174b5511da8d3e86b183ae6c2b6ae1af2f76593c0f861b2be6bc0962c"
+  },
+  "F71": {
+    "batch15/f71-sfdc-hubspot-migrator/f71-sfdc-hubspot-migrator.service.ts": "e44013ffdd7b2f8e72975b43f4c14c878fea5d0eaa5d0475a52eb4150f048806",
+    "batch15/f71-sfdc-hubspot-migrator/__tests__/f71-sfdc-hubspot-migrator.spec.ts": "30cb001de24c2994bb0a006c5bd6fa25cad41fb7b1b955d0763f11981d3911dd",
+    "batch15/f71-sfdc-hubspot-migrator/f71-sfdc-hubspot-migrator.controller.ts": "2691a43cdb54c7eea8894e5448f68348ac97879d634ac2349fc8baf6386f950b"
+  },
+  "F72": {
+    "batch15/f72-r22-rebac-row-field-security/f72-r22-rebac-row-field-security.service.ts": "cdf67332d75d6487070c5bb723bcc116957c711dee2078452c7d5830c2527c1f",
+    "batch15/f72-r22-rebac-row-field-security/__tests__/f72-r22-rebac-row-field-security.spec.ts": "9c5307fb06434207f991b5be1b5f749acacf8992b1c44c169344f86ff9306154",
+    "batch15/f72-r22-rebac-row-field-security/f72-r22-rebac-row-field-security.controller.ts": "c13a9d39008aa226b57211b18ac4db37d084667994fcc8f8107cc81ba9481dcd"
+  },
+  "F73": {
+    "batch15/f73-revenue-mcp-server/f73-revenue-mcp-server.service.ts": "12c90440f63217290510a461306d86d2825220dfabb5da7777bfbc2f9196cfa7",
+    "batch15/f73-revenue-mcp-server/__tests__/f73-revenue-mcp-server.spec.ts": "4ccc329ac195c7825d6bafe9b937dd10bbc656fd5b607160ff81c45201207069",
+    "batch15/f73-revenue-mcp-server/f73-revenue-mcp-server.controller.ts": "1bf9013a88645030f19a47c10d90ece344faa5f9c92ae0558cd1ddf80bd323ec"
+  },
+  "F74": {
+    "batch15/f74-graphql-sql-read-replica/f74-graphql-sql-read-replica.service.ts": "7677f963e8821cfcba3eee00e04ba8ff0fefd7782f00b7e62d59dfc537df2d2f",
+    "batch15/f74-graphql-sql-read-replica/__tests__/f74-graphql-sql-read-replica.spec.ts": "e9deb381e2953f0b380872606f20a49b82dfe5acc3ec325a8d045ec3412aef63",
+    "batch15/f74-graphql-sql-read-replica/f74-graphql-sql-read-replica.controller.ts": "45e4746b8740e58d363f88a28bf52b2a74c63cd773bf6498021a0182573059bb"
+  },
+  "F75": {
+    "batch15/f75-sovereign-residency-shards/f75-sovereign-residency-shards.service.ts": "9fa8aff7deefc6feaa71531bbdbbbcbdacb70b5ee0d70c55289079097bcadbd9",
+    "batch15/f75-sovereign-residency-shards/__tests__/f75-sovereign-residency-shards.spec.ts": "29dcf5688fd8d7087b61ea7d4f90ce603235cb1fd5f0820311765ec5c294244e",
+    "batch15/f75-sovereign-residency-shards/f75-sovereign-residency-shards.controller.ts": "e54119eadac7ea23485791cd01d5aada90713ef22b3f120949b3351c18a13096"
+  },
+  "F76": {
+    "batch16/f76-mobile-field-sales-companion/f76-mobile-field-sales-companion.service.ts": "bedf63b379c068a09d5ef42cdf2dfab42e096bd678f51d45a67f0034402d937d",
+    "batch16/f76-mobile-field-sales-companion/f76-mobile-field-sales-companion.spec.ts": "97ad791dbf42ec57e39b4f523a33727616a1e89b1be9265d9334cadcdafe6161",
+    "batch16/f76-mobile-field-sales-companion/f76-mobile-field-sales-companion.controller.ts": "df4e564200849fbd46af42def9f8cfb8471c8eeb66a9794a59a2453ed6518fad"
+  },
+  "F77": {
+    "batch16/f77-high-scale-partitioned-postgres/f77-high-scale-partitioned-postgres.service.ts": "1a871fc1cdf80e692d8889be920bfe1e04c8d3f6191e61bbb07e5ca088dc785d",
+    "batch16/f77-high-scale-partitioned-postgres/f77-high-scale-partitioned-postgres.spec.ts": "9c15b82323cf2f0a2b9402060056de659d26eb0c83af771539fe0e83d2c6ec9b",
+    "batch16/f77-high-scale-partitioned-postgres/f77-high-scale-partitioned-postgres.controller.ts": "4f21f182bbab4f4f91d115512f4f858451cd8bc900c1a3f809eba8c08fe30ae6"
+  },
+  "F78": {
+    "batch16/f78-ai-revops-pipeline-hygiene-bot/f78-ai-revops-pipeline-hygiene-bot.service.ts": "e8ba6350d37322075a45cc69266a5d271cc81be6757896434c2595f94d105c46",
+    "batch16/f78-ai-revops-pipeline-hygiene-bot/f78-ai-revops-pipeline-hygiene-bot.spec.ts": "3181a403b66ec4e1f1511156d775a2836f242e7fe5648e26f1da2afd59469d49",
+    "batch16/f78-ai-revops-pipeline-hygiene-bot/f78-ai-revops-pipeline-hygiene-bot.controller.ts": "bec04fae48e7cafd958001874c3cd6fdcc6e17406d24ece35dc9424204b9cd4e"
+  },
+  "F79": {
+    "batch16/f79-open-weight-ai-model-research/f79-open-weight-ai-model-research.service.ts": "4d9b02a4aee9badbb345c0c86ce582923d8764faa490feeb3a5aeb42873f44c8",
+    "batch16/f79-open-weight-ai-model-research/f79-open-weight-ai-model-research.spec.ts": "bafd07d8c1aba8e105f39552274742448db038f2199052eccfb5012bceb9e04a",
+    "batch16/f79-open-weight-ai-model-research/f79-open-weight-ai-model-research.controller.ts": "51ecd92ee3e096380fb90d5d96d375a36ab2671d903f375e2d86a92466ab35eb"
+  },
+  "F80": {
+    "batch16/f80-autonomous-nl-ai-execution/f80-autonomous-nl-ai-execution.service.ts": "89a2f034eb68d2e457f9853ab746513d9268841228d5e2d85901825aad920df0",
+    "batch16/f80-autonomous-nl-ai-execution/f80-autonomous-nl-ai-execution.spec.ts": "22ad37326a750329ee9900db982981fed9305695f223eff2440312a7b2b9e5b1",
+    "batch16/f80-autonomous-nl-ai-execution/f80-autonomous-nl-ai-execution.controller.ts": "5ac65c914864cc5d102e864da793a5f12d5cf91d42b4953aff7ca571ffca7322"
+  }
+}

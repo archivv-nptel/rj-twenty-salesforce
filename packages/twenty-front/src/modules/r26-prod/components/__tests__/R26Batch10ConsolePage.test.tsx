@@ -1,3 +1,4 @@
+/** @jest-environment node */
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -176,6 +177,7 @@ describe('R26Batch10ConsolePage & r26Batch10Client (Layer 4 UI & Authenticated F
         expect(headers['authorization']).toBe('Bearer signed-batch10-token');
 
         if (url.endsWith('/stream')) {
+          expect(url).toMatch(/\/selected%2Frecord\/stream$/);
           expect(headers['accept']).toBe('text/event-stream');
           return new Response(
             ': heartbeat\n\nid: 1001\nevent: state\ndata: {"feature":"R26-F46","ok":true}\n\nid: 1002\nevent: audit\ndata: {"assignmentStrategy":"RULE_BALANCED"}\n\n',
@@ -288,7 +290,11 @@ describe('R26Batch10ConsolePage & r26Batch10Client (Layer 4 UI & Authenticated F
     const degraded = await toggleR26Batch10DegradedMode('R26-F46', true, opts);
     expect(degraded.degradedMode).toBe(true);
 
-    const sse = await fetchR26Batch10SseSnapshot('R26-F46', opts);
+    const sse = await fetchR26Batch10SseSnapshot(
+      'R26-F46',
+      'selected/record',
+      opts,
+    );
     expect(sse.status).toBe(200);
     expect(sse.events.length).toBe(2);
     expect(sse.events[0]).toEqual({

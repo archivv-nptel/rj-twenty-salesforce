@@ -30,11 +30,13 @@ import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/typ
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 
 const throwInvalidExportQuery = (): never => {
+  const example = '{ companies { edges { node { name } } } }';
+
   throw new RecordExportException(
-    'The export query must be a single findMany query, such as { companies { edges { node { name } } } }.',
+    `The export query must be a single findMany query, such as ${example}.`,
     'INVALID_QUERY',
     {
-      userFriendlyMessage: msg`The export query must be a single findMany query, such as { companies { edges { node { name } } } }.`,
+      userFriendlyMessage: msg`The export query must be a single findMany query, such as ${example}.`,
     },
   );
 };

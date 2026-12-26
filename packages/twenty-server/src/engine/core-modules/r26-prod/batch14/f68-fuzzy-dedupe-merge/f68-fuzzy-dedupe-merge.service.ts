@@ -18,6 +18,7 @@ import {
   buildCloudEvent,
   buildSes2FallbackEnvelope,
   computeHmacSha256,
+  computeSha256AuditChecksum,
   formatSseStream,
   R26TenantResilienceGuard,
   type R26Ses2FallbackEnvelope,
@@ -61,6 +62,7 @@ export type PersistedPreMergeSnapshot = {
   entityType: CreateFuzzyDedupeMergeInput['entityType'];
   records: DedupeCandidateRecord[];
   clusters: PreMergeSnapshot[];
+  relationships: NonNullable<CreateFuzzyDedupeMergeInput['relationships']>;
 };
 
 export type FuzzyDedupeMergeResult = {
@@ -86,8 +88,9 @@ export type FuzzyDedupeMergeResult = {
  */
 export function normalizeForTrigram(raw: string): string {
   return raw
+    .normalize('NFKC')
     .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/[^\p{L}\p{N}\p{M}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -106,9 +109,9 @@ export function buildPgTrigrams(raw: string): Set<string> {
     if (!word) {
       continue;
     }
-    const padded = `  ${word} `;
+    const padded = Array.from(`  ${word} `);
     for (let i = 0; i <= padded.length - 3; i += 1) {
-      trigrams.add(padded.slice(i, i + 3));
+      trigrams.add(padded.slice(i, i + 3).join(''));
     }
   }
   return trigrams;
@@ -118,11 +121,9 @@ export function buildPgTrigrams(raw: string): Set<string> {
  * Jaccard similarity between two trigram sets matching pg_trgm similarity().
  */
 export function computeTrigramJaccardSimilarity(a: string, b: string): number {
-  const setA = buildPgTrigrams(a);
-  const setB = buildPgTrigrams(b);
-  if (setA.size === 0 && setB.size === 0) {
-    return 1;
-  }
+  return scoreTrigrams(buildPgTrigrams(a), buildPgTrigrams(b));
+}
+function scoreTrigrams(setA: Set<string>, setB: Set<string>): number {
   if (setA.size === 0 || setB.size === 0) {
     return 0;
   }
@@ -143,26 +144,29 @@ export function computeNormalizedDomainHash(
   domain?: string,
   email?: string,
 ): string | null {
-  let candidate = domain?.trim().toLowerCase() ?? '';
-  if (!candidate && email) {
-    const atIdx = email.indexOf('@');
-    if (atIdx >= 0) {
-      candidate = email
-        .slice(atIdx + 1)
-        .trim()
-        .toLowerCase();
-    }
-  }
-  if (!candidate) {
+  const raw = domain?.trim() || email?.split('@').pop()?.trim();
+  if (!raw) {
     return null;
   }
-  candidate = candidate
-    .replace(/^https?:\/\//, '')
-    .replace(/^www\./, '')
-    .split('/')[0]
-    .trim();
-  if (!candidate) {
-    return null;
+  let url: URL;
+  try {
+    url = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw);
+  } catch {
+    throw new BadRequestException('Invalid candidate domain');
+  }
+  const candidate = url.hostname.replace(/^www\./, '').replace(/\.$/, '');
+  if (
+    url.password ||
+    url.username ||
+    url.port ||
+    !candidate.includes('.') ||
+    candidate.length > 253 ||
+    candidate
+      .split('.')
+      .some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) ||
+    /^\d+$/.test(candidate.split('.').pop() ?? '')
+  ) {
+    throw new BadRequestException('Invalid candidate domain');
   }
   return createHash('sha256').update(candidate, 'utf8').digest('hex');
 }
@@ -197,14 +201,9 @@ function buildPersistedPreMergeSnapshot(
   input: CreateFuzzyDedupeMergeInput,
   dedupe: FuzzyDedupeMergeResult,
 ): PersistedPreMergeSnapshot {
-  const sortedUpdatedDates = [...input.candidates]
-    .map((candidate) => candidate.updatedAtIso)
-    .sort();
-  const deterministicMergedAtIso =
-    sortedUpdatedDates[sortedUpdatedDates.length - 1] ??
-    new Date(0).toISOString();
   return {
-    mergedAtIso: deterministicMergedAtIso,
+    mergedAtIso: new Date().toISOString(),
+    relationships: (input.relationships ?? []).map((link) => ({ ...link })),
     entityType: input.entityType,
     records: input.candidates.map((candidate) => ({ ...candidate })),
     clusters: dedupe.preMergeSnapshots.map((snapshot) => ({
@@ -277,7 +276,8 @@ function buildGoldenRecord(
     }
   }
 
-  const mergedCustomFields: Record<string, unknown> = {};
+  const mergedCustomFields: NonNullable<DedupeCandidateRecord['customFields']> =
+    Object.create(null);
   for (const candidate of ranked) {
     if (!candidate.customFields) {
       continue;
@@ -369,6 +369,18 @@ export function computeFuzzyDedupeMerge(
     );
   }
 
+  const linkIds = new Set<string>();
+  for (const link of input.relationships ?? []) {
+    if (linkIds.has(link.relationshipId) || !seenIds.has(link.recordId)) {
+      throw new BadRequestException(
+        'Relationships require a unique link and an existing candidate',
+      );
+    }
+    linkIds.add(link.relationshipId);
+  }
+  const grams = input.candidates.map((candidate) =>
+    buildPgTrigrams(candidate.name),
+  );
   const pairScores: TrigramPairScore[] = [];
   const dsu = new DisjointSet(input.candidates.map((c) => c.recordId));
   const maxPairByNode = new Map<string, number>();
@@ -377,14 +389,19 @@ export function computeFuzzyDedupeMerge(
     for (let j = i + 1; j < input.candidates.length; j += 1) {
       const a = input.candidates[i];
       const b = input.candidates[j];
-      const nameSimilarity = computeTrigramJaccardSimilarity(a.name, b.name);
+      const nameSimilarity = scoreTrigrams(grams[i], grams[j]);
       const hashA = domainHashes.get(a.recordId);
       const hashB = domainHashes.get(b.recordId);
       const domainHashExactMatch = Boolean(hashA && hashB && hashA === hashB);
+      const sameEmail = Boolean(
+        a.email && b.email && a.email.toLowerCase() === b.email.toLowerCase(),
+      );
+      const allowBoost =
+        input.entityType === 'COMPANY' ? domainHashExactMatch : sameEmail;
       const combinedScore = Number(
         Math.min(
           1,
-          nameSimilarity + (domainHashExactMatch ? input.domainMatchBoost : 0),
+          nameSimilarity + (allowBoost ? input.domainMatchBoost : 0),
         ).toFixed(4),
       );
       const matched = combinedScore >= input.duplicateThreshold;
@@ -452,29 +469,20 @@ export function computeFuzzyDedupeMerge(
   const duplicatePairCount = pairScores.filter((p) => p.matched).length;
   const mergedDuplicateCount = input.candidates.length - clusters.length;
 
-  const mergeDigestSha256 = createHash('sha256')
-    .update(
-      JSON.stringify({
-        tenantId,
-        entityType: input.entityType,
-        duplicateThreshold: input.duplicateThreshold,
-        clusters: clusters.map((c) => ({
-          clusterId: c.clusterId,
-          primaryRecordId: c.primaryRecordId,
-          mergedRecordIds: c.mergedRecordIds,
-        })),
-      }),
-      'utf8',
-    )
-    .digest('hex');
-
-  const unmergeTokenSha256 = createHash('sha256')
-    .update(
-      `${F68_FEATURE_CODE}:UNMERGE:${tenantId}:${mergeDigestSha256}`,
-      'utf8',
-    )
-    .digest('hex');
-
+  const mergeDigestSha256 = computeSha256AuditChecksum({
+    tenantId,
+    entityType: input.entityType,
+    threshold: input.duplicateThreshold,
+    boost: input.domainMatchBoost,
+    strategy: input.survivorshipStrategy,
+    records: input.candidates,
+    relationships: input.relationships ?? [],
+    clusters,
+  });
+  const unmergeTokenSha256 = computeHmacSha256(
+    signingSecret,
+    `${F68_FEATURE_CODE}:UNMERGE:${tenantId}:${mergeDigestSha256}`,
+  );
   const attestationHmac = computeHmacSha256(
     signingSecret,
     `${F68_FEATURE_CODE}:${tenantId}:${mergeDigestSha256}`,
@@ -501,16 +509,34 @@ export function computeFuzzyDedupeMerge(
   };
 }
 
+export function applyGoldenRecords(
+  input: CreateFuzzyDedupeMergeInput,
+  dedupe: FuzzyDedupeMergeResult,
+) {
+  const primary = new Map(
+    dedupe.clusters.flatMap((cluster) =>
+      cluster.mergedRecordIds.map(
+        (id) => [id, cluster.primaryRecordId] as const,
+      ),
+    ),
+  );
+  return {
+    activeRecords: dedupe.clusters.map((cluster) => cluster.goldenRecord),
+    activeRelationships: (input.relationships ?? []).map((link) => {
+      const recordId = primary.get(link.recordId);
+      if (!recordId) {
+        throw new BadRequestException('Missing relationship target');
+      }
+      return { ...link, recordId };
+    }),
+  };
+}
+
 @Injectable()
 export class R26F68FuzzyDedupeMergeService {
-  private readonly resilience = new R26TenantResilienceGuard(
-    5,
-    30_000,
-    120,
-    20,
-  );
-
   constructor(
+    @Inject(R26TenantResilienceGuard)
+    private readonly resilience: R26TenantResilienceGuard,
     @Inject(TypeOrmR26Batch14StateRepository)
     private readonly store: TypeOrmR26Batch14StateRepository,
     @Inject(R26ProdEnvService)
@@ -519,17 +545,17 @@ export class R26F68FuzzyDedupeMergeService {
     private readonly cloudEventBus?: R26CloudEventBusService,
   ) {}
 
-  public setDegradedMode(tenantId: string, degraded: boolean) {
-    this.resilience.setTenantDegraded(tenantId, degraded);
+  public async setDegradedMode(tenantId: string, degraded: boolean) {
+    await this.resilience.setTenantDegraded(tenantId, degraded);
     return {
       feature: F68_FEATURE_CODE,
       tenantId,
-      degraded: this.resilience.isTenantDegraded(tenantId),
+      degraded: await this.resilience.isTenantDegraded(tenantId),
     };
   }
 
-  public recordFailure(tenantId: string): void {
-    this.resilience.recordFailure(tenantId);
+  public async recordFailure(tenantId: string): Promise<void> {
+    await this.resilience.recordFailure(tenantId);
   }
 
   public async createMerge(
@@ -549,23 +575,24 @@ export class R26F68FuzzyDedupeMergeService {
     fallback?: R26Ses2FallbackEnvelope;
   }> {
     const startMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    const isDegraded = await this.resilience.assertRateLimit(tenantId);
 
     const signingSecret = this.envService.getValidatedConfig().signingSecret;
-    const isDegraded = this.resilience.isTenantDegraded(tenantId);
-    const dedupe = computeFuzzyDedupeMerge(
+
+    const computed = computeFuzzyDedupeMerge(
       tenantId,
       input,
       signingSecret,
       startMs,
     );
-    const preMergeSnapshot = buildPersistedPreMergeSnapshot(input, dedupe);
+    const snapshot = buildPersistedPreMergeSnapshot(input, computed);
 
     const status: R26StateStatus = isDegraded ? 'DEGRADED' : 'COMPLETED';
     const payloadJson: Record<string, unknown> = {
       ...input,
-      dedupe,
-      preMergeSnapshot,
+      dedupe: computed,
+      preMergeSnapshot: snapshot,
+      ...applyGoldenRecords(input, computed),
       degradedFallbackUsed: isDegraded,
     };
 
@@ -574,6 +601,7 @@ export class R26F68FuzzyDedupeMergeService {
     >;
     try {
       idempotentResult = await this.store.createIdempotent(F68_FEATURE_CODE, {
+        requestPayload: { ...input },
         tenantId,
         idempotencyKey,
         actorId,
@@ -581,20 +609,22 @@ export class R26F68FuzzyDedupeMergeService {
         payloadJson,
         stage: isDegraded
           ? 'DEGRADED_DEDUPE_LOCAL'
-          : `MERGED_${dedupe.mergedDuplicateCount}_DUPLICATES`,
+          : `MERGED_${computed.mergedDuplicateCount}_DUPLICATES`,
         unitsConsumed: input.candidates.length,
       });
     } catch (error: unknown) {
       if (!(error instanceof HttpException)) {
-        this.resilience.recordFailure(tenantId);
+        await this.resilience.recordFailure(tenantId);
       }
       throw error;
     }
 
     const { record, replayed } = idempotentResult;
+    const dedupe = record.payloadJson.dedupe as FuzzyDedupeMergeResult;
+    const preMergeSnapshot = record.payloadJson
+      .preMergeSnapshot as PersistedPreMergeSnapshot;
     const measuredLatencyMs = Number((performance.now() - startMs).toFixed(3));
     const slaWithin50ms = measuredLatencyMs <= 50;
-    dedupe.slaWithin50ms = slaWithin50ms;
 
     const cloudEvent = buildCloudEvent({
       eventType: F68_EVENT_TYPE,
@@ -611,9 +641,11 @@ export class R26F68FuzzyDedupeMergeService {
         replayed,
       },
     });
-    this.cloudEventBus?.publish(F68_FEATURE_CODE, cloudEvent);
+    if (!replayed) {
+      this.cloudEventBus?.publish(F68_FEATURE_CODE, cloudEvent);
+    }
 
-    if (isDegraded) {
+    if (record.status === 'DEGRADED') {
       return {
         feature: F68_FEATURE_CODE,
         replayed,
@@ -624,7 +656,7 @@ export class R26F68FuzzyDedupeMergeService {
         measuredLatencyMs,
         slaWithin50ms,
         fallback: buildSes2FallbackEnvelope(
-          'pg_trgm index unavailable; executed deterministic in-process trigram dedupe',
+          'Tenant is degraded. Scoring used only the submitted candidates.',
           startMs,
         ),
       };
@@ -642,8 +674,13 @@ export class R26F68FuzzyDedupeMergeService {
     };
   }
 
+  public async searchCandidates(tenantId: string, name: string) {
+    await this.resilience.assertRateLimit(tenantId);
+    return { items: await this.store.searchCandidates(tenantId, name) };
+  }
+
   public async listMerges(tenantId: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const items = await this.store.listByTenant(F68_FEATURE_CODE, tenantId);
     return {
       feature: F68_FEATURE_CODE,
@@ -654,7 +691,7 @@ export class R26F68FuzzyDedupeMergeService {
   }
 
   public async getMerge(tenantId: string, id: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const record = await this.store.findById(F68_FEATURE_CODE, tenantId, id);
     if (!record) {
       throw new NotFoundException(`Fuzzy dedupe merge '${id}' not found`);
@@ -663,7 +700,7 @@ export class R26F68FuzzyDedupeMergeService {
   }
 
   public async streamMerge(tenantId: string, id: string): Promise<string> {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const record = await this.store.findById(F68_FEATURE_CODE, tenantId, id);
     if (!record) {
       throw new NotFoundException(`Fuzzy dedupe merge '${id}' not found`);
@@ -691,9 +728,11 @@ export class R26F68FuzzyDedupeMergeService {
     actorId: string,
     id: string,
     expectedVersion: number,
+    source: 'UNMERGE_COMPLETED' | 'REVERTED' = 'UNMERGE_COMPLETED',
+    token?: string,
   ) {
     const startMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
 
     const existing = await this.store.findById(F68_FEATURE_CODE, tenantId, id);
     if (!existing) {
@@ -708,38 +747,32 @@ export class R26F68FuzzyDedupeMergeService {
     }
 
     const prevPayload = existing.payloadJson as Record<string, unknown>;
-    const prevInput = prevPayload as unknown as CreateFuzzyDedupeMergeInput;
     const prevDedupe = prevPayload.dedupe as FuzzyDedupeMergeResult | undefined;
     const savedSnapshot = prevPayload.preMergeSnapshot as
       | PersistedPreMergeSnapshot
       | undefined;
-
-    const restoredRecords: DedupeCandidateRecord[] =
-      savedSnapshot && savedSnapshot.records.length > 0
-        ? savedSnapshot.records.map((record) => ({ ...record }))
-        : (prevDedupe?.preMergeSnapshots ?? []).flatMap((snapshot) =>
-            snapshot.records.map((record) => ({ ...record })),
-          );
-
-    const effectiveRestored =
-      restoredRecords.length > 0 ? restoredRecords : prevInput.candidates;
+    if (
+      !prevDedupe?.reversible ||
+      prevDedupe.reverted ||
+      !savedSnapshot?.records.length ||
+      !savedSnapshot.relationships
+    ) {
+      throw new ConflictException('No reversible merge for this version');
+    }
+    if (token !== undefined && token !== prevDedupe.unmergeTokenSha256) {
+      throw new BadRequestException('Invalid unmerge token');
+    }
+    const effectiveRestored = savedSnapshot.records;
     const nowIso = new Date().toISOString();
-
-    const revertedDedupe: FuzzyDedupeMergeResult = prevDedupe
-      ? {
-          ...prevDedupe,
-          reverted: true,
-          reversible: false,
-          mergedDuplicateCount: 0,
-          clusterCount: effectiveRestored.length,
-          slaWithin50ms: performance.now() - startMs <= 50,
-        }
-      : computeFuzzyDedupeMerge(
-          tenantId,
-          prevInput,
-          this.envService.getValidatedConfig().signingSecret,
-          startMs,
-        );
+    const revertedDedupe: FuzzyDedupeMergeResult = {
+      ...prevDedupe,
+      reverted: true,
+      reversible: false,
+      mergedDuplicateCount: 0,
+      clusterCount: effectiveRestored.length,
+      clusters: [],
+      slaWithin50ms: performance.now() - startMs <= 50,
+    };
 
     const updated = await this.store.updateOptimistic(F68_FEATURE_CODE, {
       tenantId,
@@ -749,15 +782,19 @@ export class R26F68FuzzyDedupeMergeService {
       payloadJson: {
         ...prevPayload,
         candidates: effectiveRestored,
+        relationships: savedSnapshot.relationships,
+        activeRecords: effectiveRestored,
+        activeRelationships: savedSnapshot.relationships,
+        previousClusters: prevDedupe.clusters,
         restoredRecords: effectiveRestored,
         restoredPreMergeRecords: effectiveRestored,
         unmerged: true,
         unmergedBy: actorId,
         unmergedAtIso: nowIso,
         dedupe: revertedDedupe,
-        degradedFallbackUsed: this.resilience.isTenantDegraded(tenantId),
+        degradedFallbackUsed: await this.resilience.isTenantDegraded(tenantId),
       },
-      stage: 'UNMERGE_COMPLETED',
+      stage: source,
       actorId,
       unitsConsumed: 1,
     });
@@ -769,7 +806,8 @@ export class R26F68FuzzyDedupeMergeService {
       data: {
         tenantId,
         id: updated.id,
-        action: 'UNMERGE_COMPLETED',
+        action: source,
+        reverted: true,
         unmerged: true,
         unmergedBy: actorId,
         unmergedAtIso: nowIso,
@@ -784,6 +822,7 @@ export class R26F68FuzzyDedupeMergeService {
       feature: F68_FEATURE_CODE,
       record: updated,
       dedupe: revertedDedupe,
+      reverted: true,
       restoredRecords: effectiveRestored,
       unmerged: true,
       unmergedBy: actorId,
@@ -800,8 +839,29 @@ export class R26F68FuzzyDedupeMergeService {
     id: string,
     input: UpdateFuzzyDedupeMergeInput,
   ) {
+    if (input.revertMerge) {
+      if (
+        input.entityType ||
+        input.candidates ||
+        input.relationships ||
+        input.status ||
+        input.survivorshipStrategy ||
+        input.domainMatchBoost !== undefined ||
+        input.duplicateThreshold !== undefined
+      ) {
+        throw new BadRequestException('Undo cannot be combined with edits');
+      }
+      return this.unmergeGoldenRecord(
+        tenantId,
+        actorId,
+        id,
+        input.expectedVersion,
+        'REVERTED',
+        input.unmergeTokenSha256,
+      );
+    }
     const startMs = performance.now();
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const existing = await this.store.findById(F68_FEATURE_CODE, tenantId, id);
     if (!existing) {
       throw new NotFoundException(`Fuzzy dedupe merge '${id}' not found`);
@@ -809,90 +869,17 @@ export class R26F68FuzzyDedupeMergeService {
 
     const prevPayload = existing.payloadJson as Record<string, unknown>;
     const prevInput = prevPayload as unknown as CreateFuzzyDedupeMergeInput;
-    const prevDedupe = prevPayload.dedupe as FuzzyDedupeMergeResult | undefined;
-
-    if (input.revertMerge) {
-      if (
-        input.unmergeTokenSha256 &&
-        prevDedupe?.unmergeTokenSha256 &&
-        input.unmergeTokenSha256 !== prevDedupe.unmergeTokenSha256
-      ) {
-        throw new BadRequestException('Invalid unmergeTokenSha256');
-      }
-
-      const restoredRecords = (prevDedupe?.preMergeSnapshots ?? []).flatMap(
-        (snapshot) => snapshot.records,
+    if (input.entityType && input.entityType !== prevInput.entityType) {
+      throw new BadRequestException(
+        'Entity type cannot change on an existing merge',
       );
-
-      const revertedDedupe: FuzzyDedupeMergeResult = prevDedupe
-        ? {
-            ...prevDedupe,
-            reverted: true,
-            reversible: false,
-            mergedDuplicateCount: 0,
-            clusterCount: restoredRecords.length,
-            slaWithin50ms: performance.now() - startMs <= 50,
-          }
-        : computeFuzzyDedupeMerge(
-            tenantId,
-            prevInput,
-            this.envService.getValidatedConfig().signingSecret,
-            startMs,
-          );
-
-      const updated = await this.store.updateOptimistic(F68_FEATURE_CODE, {
-        tenantId,
-        id,
-        expectedVersion: input.expectedVersion,
-        status: input.status ?? 'ACTIVE',
-        payloadJson: {
-          ...prevPayload,
-          candidates:
-            restoredRecords.length > 0 ? restoredRecords : prevInput.candidates,
-          dedupe: revertedDedupe,
-          restoredPreMergeRecords: restoredRecords,
-          degradedFallbackUsed: this.resilience.isTenantDegraded(tenantId),
-        },
-        stage: 'REVERTED',
-        actorId,
-        unitsConsumed: 1,
-      });
-
-      const cloudEvent = buildCloudEvent({
-        eventType: F68_EVENT_TYPE,
-        source: '/api/v2/r26/f68/fuzzy-dedupe-merge',
-        subject: updated.id,
-        data: {
-          tenantId,
-          id: updated.id,
-          action: 'REVERTED',
-          reverted: true,
-          restoredRecordCount: restoredRecords.length,
-          version: updated.version,
-        },
-      });
-      this.cloudEventBus?.publish(F68_FEATURE_CODE, cloudEvent);
-
-      const measuredLatencyMs = Number(
-        (performance.now() - startMs).toFixed(3),
-      );
-      return {
-        feature: F68_FEATURE_CODE,
-        record: updated,
-        dedupe: revertedDedupe,
-        restoredRecords,
-        reverted: true,
-        cloudEvent,
-        measuredLatencyMs,
-        slaWithin50ms: measuredLatencyMs <= 50,
-      };
     }
-
     const mergedInput: CreateFuzzyDedupeMergeInput = {
       entityType: prevInput.entityType,
       duplicateThreshold:
         input.duplicateThreshold ?? prevInput.duplicateThreshold,
-      domainMatchBoost: prevInput.domainMatchBoost,
+      domainMatchBoost: input.domainMatchBoost ?? prevInput.domainMatchBoost,
+      relationships: input.relationships ?? prevInput.relationships ?? [],
       candidates: input.candidates ?? prevInput.candidates,
       survivorshipStrategy:
         input.survivorshipStrategy ?? prevInput.survivorshipStrategy,
@@ -919,9 +906,11 @@ export class R26F68FuzzyDedupeMergeService {
         status: input.status ?? 'COMPLETED',
         payloadJson: {
           ...mergedInput,
+          ...applyGoldenRecords(mergedInput, dedupe),
           dedupe,
           preMergeSnapshot,
-          degradedFallbackUsed: this.resilience.isTenantDegraded(tenantId),
+          degradedFallbackUsed:
+            await this.resilience.isTenantDegraded(tenantId),
         },
         stage: `REMERGED_${dedupe.mergedDuplicateCount}_DUPLICATES`,
         actorId,
@@ -929,7 +918,7 @@ export class R26F68FuzzyDedupeMergeService {
       });
     } catch (error: unknown) {
       if (!(error instanceof HttpException)) {
-        this.resilience.recordFailure(tenantId);
+        await this.resilience.recordFailure(tenantId);
       }
       throw error;
     }
@@ -952,7 +941,6 @@ export class R26F68FuzzyDedupeMergeService {
 
     const measuredLatencyMs = Number((performance.now() - startMs).toFixed(3));
     const slaWithin50ms = measuredLatencyMs <= 50;
-    dedupe.slaWithin50ms = slaWithin50ms;
 
     return {
       feature: F68_FEATURE_CODE,
@@ -966,7 +954,7 @@ export class R26F68FuzzyDedupeMergeService {
   }
 
   public async deleteMerge(tenantId: string, actorId: string, id: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const result = await this.store.deleteCascading(
       F68_FEATURE_CODE,
       tenantId,
@@ -980,7 +968,7 @@ export class R26F68FuzzyDedupeMergeService {
   }
 
   public async getUsageSummary(tenantId: string) {
-    this.resilience.assertRateLimit(tenantId);
+    await this.resilience.assertRateLimit(tenantId);
     const summary = await this.store.getUsageSummary(
       F68_FEATURE_CODE,
       tenantId,

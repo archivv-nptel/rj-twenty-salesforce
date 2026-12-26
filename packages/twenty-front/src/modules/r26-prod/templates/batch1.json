@@ -1,0 +1,102 @@
+{
+  "R26-F01": {
+    "policyName": "Regional sales",
+    "objectName": "Company",
+    "nodes": [
+      {
+        "id": "sales",
+        "region": "Global",
+        "allowedFields": ["name"]
+      }
+    ],
+    "edges": []
+  },
+  "R26-F02": {
+    "dealId": "deal-2026-001",
+    "billingProvider": "R20_BILLING",
+    "signProvider": "R33_ESIGN",
+    "lineItems": [
+      {
+        "sku": "ENT-SEAT",
+        "quantity": 10,
+        "unitPriceCents": 15000
+      },
+      {
+        "sku": "IMPL-PKG",
+        "quantity": 1,
+        "unitPriceCents": 50000
+      },
+      {
+        "sku": "SLA-24X7",
+        "quantity": 2,
+        "unitPriceCents": 12500
+      }
+    ],
+    "currency": "USD",
+    "taxRateBps": 1000,
+    "backpressureBatchSize": 2,
+    "signerEmail": "cfo@acme.example"
+  },
+  "R26-F03": {
+    "accountId": "acc-acme-01",
+    "accountDomain": "acme.example.com",
+    "researchDepth": "DEEP",
+    "deltas": [
+      {
+        "source": "clearbit",
+        "field": "employeeCount",
+        "value": "1200",
+        "lamportClock": 2,
+        "replicaId": "rep-1",
+        "confidence": 0.88
+      }
+    ]
+  },
+  "R26-F04": {
+    "channel": "GMAIL_SYNC",
+    "messageId": "msg-gmail-001",
+    "senderEmail": "buyer@acme.example",
+    "recipients": ["ae@meridian.example"],
+    "subject": "Enterprise renewal pricing for Q4 ($125,000)",
+    "bodyText": "Please send the proposal before the end of the quarter."
+  },
+  "R26-F05": {
+    "fiscalQuarter": "Q4-2026",
+    "pipelineDeals": [
+      {
+        "dealId": "deal-101",
+        "amountCents": 100000,
+        "winProbability": 0.9,
+        "stage": "COMMIT"
+      },
+      {
+        "dealId": "deal-102",
+        "amountCents": 200000,
+        "winProbability": 0.6,
+        "stage": "NEGOTIATION"
+      },
+      {
+        "dealId": "deal-103",
+        "amountCents": 50000,
+        "winProbability": 0.2,
+        "stage": "DISCOVERY"
+      }
+    ],
+    "ruleNodes": ["ingest", "normalize", "weight", "govern"],
+    "ruleEdges": [
+      {
+        "from": "ingest",
+        "to": "normalize"
+      },
+      {
+        "from": "normalize",
+        "to": "weight"
+      },
+      {
+        "from": "weight",
+        "to": "govern"
+      }
+    ],
+    "governanceCeilingCents": 500000
+  }
+}

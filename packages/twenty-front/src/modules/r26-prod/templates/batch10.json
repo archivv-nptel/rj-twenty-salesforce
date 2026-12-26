@@ -1,0 +1,203 @@
+{
+  "R26-F46": {
+    "fiscalQuarter": "FY27-Q2",
+    "rules": [
+      {
+        "ruleId": "west-ent",
+        "territoryCode": "US-WEST-ENT",
+        "geoMatch": "US-WEST",
+        "segment": "ENTERPRISE",
+        "ownerRepId": "ae-alice",
+        "quotaUsd": 600000,
+        "attainedUsd": 480000
+      },
+      {
+        "ruleId": "east-ent",
+        "territoryCode": "US-EAST-ENT",
+        "geoMatch": "US-EAST",
+        "segment": "ENTERPRISE",
+        "ownerRepId": "ae-bob",
+        "quotaUsd": 400000,
+        "attainedUsd": 320000
+      }
+    ],
+    "precedenceEdges": [
+      {
+        "higherPriorityRuleId": "west-ent",
+        "lowerPriorityRuleId": "east-ent"
+      }
+    ],
+    "sampleLeadGeo": "US-WEST",
+    "sampleLeadSegment": "ENTERPRISE"
+  },
+  "R26-F47": {
+    "dealId": "deal-gbp-42",
+    "sourceCurrency": "GBP",
+    "baseCurrency": "USD",
+    "amountSource": 10000,
+    "lockedFxRate": 1.275,
+    "fxRateDate": "2026-12-18",
+    "fxRateSource": "ECB",
+    "splits": [
+      {
+        "repId": "ae-1",
+        "role": "AE",
+        "creditPct": 70
+      },
+      {
+        "repId": "se-1",
+        "role": "SE",
+        "creditPct": 20
+      },
+      {
+        "repId": "sdr-1",
+        "role": "SDR",
+        "creditPct": 10
+      }
+    ]
+  },
+  "R26-F48": {
+    "fiscalQuarter": "FY26-Q4",
+    "startingPipelineUsd": 1000000,
+    "createdUsd": 300000,
+    "expandedUsd": 100000,
+    "contractedUsd": 50000,
+    "slippedUsd": 150000,
+    "closedWonUsd": 200000,
+    "closedLostUsd": 100000,
+    "deals": [
+      {
+        "dealId": "deal-push-risk",
+        "stageAgeDays": 10,
+        "baselineStageDays": 20,
+        "closeDatePushCount": 2,
+        "amountUsd": 120000
+      },
+      {
+        "dealId": "deal-stall-risk",
+        "stageAgeDays": 31,
+        "baselineStageDays": 20,
+        "closeDatePushCount": 0,
+        "amountUsd": 80000
+      },
+      {
+        "dealId": "deal-healthy",
+        "stageAgeDays": 30,
+        "baselineStageDays": 20,
+        "closeDatePushCount": 1,
+        "amountUsd": 250000
+      }
+    ],
+    "measuredRecallPct": 86,
+    "minRecallPct": 80
+  },
+  "R26-F49": {
+    "cohortPeriod": "2026-Q4",
+    "termYears": 3,
+    "startingArrUsd": 500000,
+    "expansionArrUsd": 100000,
+    "contractionArrUsd": 20000,
+    "churnArrUsd": 30000,
+    "r20LedgerArrUsd": 550000,
+    "reconcileToleranceUsd": 0.01
+  },
+  "R26-F50": {
+    "opportunityId": "opp-acme-01",
+    "callRecordingId": "call-r10-991",
+    "r10TranscriptId": "tx-r10-991",
+    "fields": [
+      {
+        "field": "METRICS",
+        "extractedValue": "Reduce quote turnaround from 5 days to 4 hours",
+        "confidence": 0.94,
+        "aeVerified": false,
+        "evidence": {
+          "transcriptSegmentId": "seg-01",
+          "speaker": "VP RevOps",
+          "startSec": 120,
+          "endSec": 148,
+          "excerpt": "We need quote turnaround down from 5 days to under 4 hours."
+        }
+      },
+      {
+        "field": "ECONOMIC_BUYER",
+        "extractedValue": "Elena Vance, CFO",
+        "confidence": 0.91,
+        "aeVerified": false,
+        "evidence": {
+          "transcriptSegmentId": "seg-02",
+          "speaker": "VP RevOps",
+          "startSec": 210,
+          "endSec": 235,
+          "excerpt": "Elena Vance as CFO signs off on all annual spend above 100k."
+        }
+      },
+      {
+        "field": "DECISION_CRITERIA",
+        "extractedValue": "SOC2 Type II, native ERP sync, sub-second reporting",
+        "confidence": 0.89,
+        "aeVerified": false,
+        "evidence": {
+          "transcriptSegmentId": "seg-03",
+          "speaker": "IT Architect",
+          "startSec": 340,
+          "endSec": 375,
+          "excerpt": "Must have SOC2 Type II and native ERP ledger sync."
+        }
+      },
+      {
+        "field": "DECISION_PROCESS",
+        "extractedValue": "2-week POC followed by security & procurement signoff",
+        "confidence": 0.88,
+        "aeVerified": false,
+        "evidence": {
+          "transcriptSegmentId": "seg-04",
+          "speaker": "VP RevOps",
+          "startSec": 410,
+          "endSec": 445,
+          "excerpt": "After a two-week POC we go straight to security review."
+        }
+      },
+      {
+        "field": "PAPER_PROCESS",
+        "extractedValue": "Standard MSA redline via legal takes 10 business days",
+        "confidence": 0.86,
+        "aeVerified": false,
+        "evidence": {
+          "transcriptSegmentId": "seg-05",
+          "speaker": "Procurement Lead",
+          "startSec": 520,
+          "endSec": 545,
+          "excerpt": "Legal turns around MSA redlines in ten business days."
+        }
+      },
+      {
+        "field": "IDENTIFY_PAIN",
+        "extractedValue": "Manual spreadsheet forecasting causing 18% slip variance",
+        "confidence": 0.95,
+        "aeVerified": false,
+        "evidence": {
+          "transcriptSegmentId": "seg-06",
+          "speaker": "CRO",
+          "startSec": 600,
+          "endSec": 632,
+          "excerpt": "Our spreadsheet forecasts miss by 18 percent every quarter."
+        }
+      },
+      {
+        "field": "CHAMPION",
+        "extractedValue": "Marcus Chen, Director of Sales Ops",
+        "confidence": 0.92,
+        "aeVerified": false,
+        "evidence": {
+          "transcriptSegmentId": "seg-07",
+          "speaker": "Marcus Chen",
+          "startSec": 710,
+          "endSec": 740,
+          "excerpt": "I am sponsoring this internally to replace our legacy CRM."
+        }
+      }
+    ],
+    "minConfidenceThreshold": 0.75
+  }
+}

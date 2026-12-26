@@ -65,7 +65,17 @@ jobs:
     needs: [policy]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: r26-ci-test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     permissions:
       contents: read
     steps:
@@ -95,6 +105,9 @@ jobs:
           corepack enable
           yarn install --immutable
 
+      - name: Build shared workspace dependencies
+        run: yarn nx build twenty-shared --skip-nx-cache
+
       - name: Format Check (oxfmt)
         run: |
           ./node_modules/.bin/oxfmt --check \
@@ -111,13 +124,31 @@ jobs:
         run: |
           ./node_modules/.bin/tsc --noEmit -p packages/twenty-server/tsconfig.r26-prod.json
 
-      - name: Run Policy, Auth Guard & Production Feature Tests (JSON Report)
+      - name: Install Chromium for the live and bundled browser suites
+        working-directory: packages/twenty-e2e-testing
+        run: yarn playwright install --with-deps chromium --only-shell
+
+      - name: Validate PG16 migrations, isolation, Nest HTTP, live browser and server tests
+        working-directory: packages/twenty-server
+        env:
+          R26_LIVE_BROWSER: '1'
+          R26_TEST_DATABASE_URL: postgres://postgres:r26-ci-test@127.0.0.1:5432/postgres
         run: |
-          (cd packages/twenty-server && ../../node_modules/.bin/jest \
-            src/engine/core-modules/r26-prod \
-            --runInBand --no-cache --json --outputFile=/tmp/r26-prod-jest-report.json)
+          node -r ts-node/register/transpile-only -r tsconfig-paths/register scripts/verify-r26-postgres.ts --jest \
+            src/engine/core-modules/r26-prod --json --outputFile=/tmp/r26-prod-jest-report.json
 
       - name: Verify Test Report Evidence
         run: |
           node scripts/ci/verify-pr-evidence.mjs \
             --test-report /tmp/r26-prod-jest-report.json
+
+      - name: Run revenue console client tests
+        working-directory: packages/twenty-front
+        run: |
+          ../../node_modules/.bin/jest --config jest.r26-prod.config.mjs --runInBand --no-cache --json --outputFile=/tmp/r26-ui-tests.json
+          node ../../scripts/ci/verify-pr-evidence.mjs --test-report /tmp/r26-ui-tests.json
+
+      - name: Verify production React bundle and browser routes
+        working-directory: packages/twenty-e2e-testing
+        run: |
+          node scripts/verify-r26-browser.mjs
