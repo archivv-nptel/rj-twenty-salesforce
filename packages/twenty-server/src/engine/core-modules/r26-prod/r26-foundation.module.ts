@@ -1,3 +1,5 @@
+import { R26F46TerritoryQuotaLedgerController } from 'src/engine/core-modules/r26-prod/batch10/f46-territory-quota-ledger/f46-territory-quota-ledger.controller';
+import { R26F46TerritoryQuotaLedgerService } from 'src/engine/core-modules/r26-prod/batch10/f46-territory-quota-ledger/f46-territory-quota-ledger.service';
 import {
   R26WorkspacePermissionGuard,
   type R26Request,
@@ -49,6 +51,7 @@ import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/securi
 import { R26TenantResilienceGuard } from 'src/engine/core-modules/r26-prod/security/r26-resilience.service';
 
 const PROVIDERS = [
+  R26F46TerritoryQuotaLedgerService,
   R26F42VisualFormulaDagService,
   R26ProdAuthGuard,
   R26ProdEnvService,
@@ -94,6 +97,7 @@ class R26RuntimeController {
 }
 
 const R26_CONTROLLERS = [
+  R26F46TerritoryQuotaLedgerController,
   R26F42VisualFormulaDagController,
   R26RuntimeController,
 ];

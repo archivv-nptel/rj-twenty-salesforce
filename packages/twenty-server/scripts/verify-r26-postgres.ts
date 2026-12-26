@@ -630,7 +630,7 @@ const run = async () => {
           'PASS F01 authenticated CRUD, 201 creation, 200 alias replay, 409 mismatch and stale version, stream, delete and 404',
         );
       }
-      const contracts = ['R26-F42'];
+      const contracts = ['R26-F42', 'R26-F46'];
       const foreignKey = randomBytes(32).toString('hex');
       const foreignId = randomUUID();
       const foreignTenant = randomUUID();
