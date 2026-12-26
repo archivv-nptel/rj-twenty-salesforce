@@ -465,6 +465,7 @@ const run = async () => {
         'R26-F18': ['plaintextSecret'],
         'R26-F40': ['zedToken'],
         'R26-F61': ['consentReceiptId'],
+        'R26-F62': ['consentReceiptId'],
         'R26-F71': ['transientOAuthToken'],
       };
       let validated = 0;
@@ -631,7 +632,14 @@ const run = async () => {
           'PASS F01 authenticated CRUD, 201 creation, 200 alias replay, 409 mismatch and stale version, stream, delete and 404',
         );
       }
-      const contracts = ['R26-F42', 'R26-F46', 'R26-F47', 'R26-F55', 'R26-F61'];
+      const contracts = [
+        'R26-F42',
+        'R26-F46',
+        'R26-F47',
+        'R26-F55',
+        'R26-F61',
+        'R26-F62',
+      ];
       const foreignKey = randomBytes(32).toString('hex');
       const foreignId = randomUUID();
       const foreignTenant = randomUUID();
@@ -661,6 +669,9 @@ const run = async () => {
           ),
         )[code];
         if (code === 'R26-F61') {
+          body.consentReceiptId = randomUUID();
+        }
+        if (code === 'R26-F62') {
           body.consentReceiptId = randomUUID();
         }
         const key = randomUUID();

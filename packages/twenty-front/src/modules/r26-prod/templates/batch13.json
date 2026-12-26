@@ -41,6 +41,7 @@
     ]
   },
   "R26-F62": {
+    "consentReceiptId": "",
     "accountId": "ACC-9001",
     "companyDomain": "acme-cloud.example.com",
     "minIcpScore": 65,

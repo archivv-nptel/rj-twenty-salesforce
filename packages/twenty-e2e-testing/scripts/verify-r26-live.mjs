@@ -38,7 +38,7 @@ try {
       .getByRole('tab', { selected: true, name: new RegExp(code) })
       .waitFor();
     await empty.waitFor();
-    if (code === 'R26-F61') {
+    if (code === 'R26-F61' || code === 'R26-F62') {
       await page.getByTestId('r26-toggle-json-mode').click();
       const editor = page.getByTestId('r26-json-editor');
       const input = JSON.parse(await editor.inputValue());

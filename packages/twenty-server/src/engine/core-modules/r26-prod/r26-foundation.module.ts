@@ -1,3 +1,5 @@
+import { R26F62BuyingIntentFeedController } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/f62-buying-intent-feed.controller';
+import { R26F62BuyingIntentFeedService } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/f62-buying-intent-feed.service';
 import { R26F61MultiTouchAttributionController } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.controller';
 import { R26F61MultiTouchAttributionService } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.service';
 import { R26F55CpqQuotePricerController } from 'src/engine/core-modules/r26-prod/batch11/f55-cpq-quote-pricer/f55-cpq-quote-pricer.controller';
@@ -57,6 +59,7 @@ import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/securi
 import { R26TenantResilienceGuard } from 'src/engine/core-modules/r26-prod/security/r26-resilience.service';
 
 const PROVIDERS = [
+  R26F62BuyingIntentFeedService,
   R26F61MultiTouchAttributionService,
   R26F55CpqQuotePricerService,
   R26F47FxSplitCreditService,
@@ -106,6 +109,7 @@ class R26RuntimeController {
 }
 
 const R26_CONTROLLERS = [
+  R26F62BuyingIntentFeedController,
   R26F61MultiTouchAttributionController,
   R26F55CpqQuotePricerController,
   R26F47FxSplitCreditController,
