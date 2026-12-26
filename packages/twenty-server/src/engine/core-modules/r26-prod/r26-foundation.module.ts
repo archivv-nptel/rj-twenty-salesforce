@@ -1,3 +1,5 @@
+import { R26F64AccountHierarchyWhitespaceController } from 'src/engine/core-modules/r26-prod/batch13/f64-account-hierarchy-whitespace/f64-account-hierarchy-whitespace.controller';
+import { R26F64AccountHierarchyWhitespaceService } from 'src/engine/core-modules/r26-prod/batch13/f64-account-hierarchy-whitespace/f64-account-hierarchy-whitespace.service';
 import { R26F63OutboundAbTestingController } from 'src/engine/core-modules/r26-prod/batch13/f63-outbound-ab-testing/f63-outbound-ab-testing.controller';
 import { R26F63OutboundAbTestingService } from 'src/engine/core-modules/r26-prod/batch13/f63-outbound-ab-testing/f63-outbound-ab-testing.service';
 import { R26F62BuyingIntentFeedController } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/f62-buying-intent-feed.controller';
@@ -61,6 +63,7 @@ import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/securi
 import { R26TenantResilienceGuard } from 'src/engine/core-modules/r26-prod/security/r26-resilience.service';
 
 const PROVIDERS = [
+  R26F64AccountHierarchyWhitespaceService,
   R26F63OutboundAbTestingService,
   R26F62BuyingIntentFeedService,
   R26F61MultiTouchAttributionService,
@@ -112,6 +115,7 @@ class R26RuntimeController {
 }
 
 const R26_CONTROLLERS = [
+  R26F64AccountHierarchyWhitespaceController,
   R26F63OutboundAbTestingController,
   R26F62BuyingIntentFeedController,
   R26F61MultiTouchAttributionController,

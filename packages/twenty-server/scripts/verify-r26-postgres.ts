@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { GuardR26HierarchiesFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234068-guard-r26-hierarchies';
 import { MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -109,6 +110,14 @@ const run = async () => {
     }
     assert.equal((await owner.runMigrations()).length, 18);
     assert.equal((await owner.runMigrations()).length, 0);
+    await owner.transaction(async (manager) => {
+      assert.ok(manager.queryRunner);
+      const step = new GuardR26HierarchiesFastInstanceCommand();
+      await step.up(manager.queryRunner);
+      await step.down(manager.queryRunner);
+      await step.up(manager.queryRunner);
+    });
+    console.log('PASS up/down/up GuardR26HierarchiesFastInstanceCommand');
     const pending = await owner.driver.createSchemaBuilder().log();
     assert.deepEqual(
       pending.upQueries.map((step) => step.query),
@@ -640,6 +649,7 @@ const run = async () => {
         'R26-F61',
         'R26-F62',
         'R26-F63',
+        'R26-F64',
       ];
       const foreignKey = randomBytes(32).toString('hex');
       const foreignId = randomUUID();
@@ -730,6 +740,23 @@ const run = async () => {
         assert.ok(id);
         assert.equal(resource(race[1].raw).id, id);
         const path = pair.primary + '/' + id;
+        if (code === 'R26-F64') {
+          const read = await call('GET', path);
+          assert.equal(read.status, 200);
+          assert.ok(!read.raw.includes('"annualRecurringRevenueUsd":200000'));
+          await assert.rejects(
+            sessions.runInTenantContext(other, async (manager) => {
+              await manager.query(
+                "UPDATE core.rj_twenty_salesforce_account_hierarchy_whitespace_f64 SET payload_json=jsonb_set(payload_json,'{rawInput,accounts,0,parentAccountId}',to_jsonb($2::text)) WHERE id=$1",
+                [id, 'acc-l2'],
+              );
+            }),
+            { code: '23514' },
+          );
+          console.log(
+            'PASS PG16 direct hierarchy cycle rejected and masked input removed',
+          );
+        }
         const alias = pair.alias + '/' + id;
         const foreign = { 'x-api-key': foreignKey };
         assert.equal(
@@ -750,7 +777,28 @@ const run = async () => {
         assert.equal((await call('GET', alias)).status, 200, code);
         assert.match((await call('GET', path + '/stream')).raw, /event:/);
         const edit = { ...body, expectedVersion: 1 };
-        const save = await call('PATCH', alias, edit);
+        const save = await (async () => {
+          if (code !== 'R26-F64') return call('PATCH', alias, edit);
+          const move = (parentAccountId: string | null) =>
+            call('PATCH', alias, {
+              expectedVersion: 1,
+              accounts: body.accounts.map((account: { accountId: string }) =>
+                account.accountId === 'acc-l5'
+                  ? { ...account, parentAccountId }
+                  : account,
+              ),
+            });
+          const results = await Promise.all([move(null), move('acc-root')]);
+          assert.deepEqual(
+            results.map((item) => item.status).sort(),
+            [200, 409],
+          );
+          const winner = results.find((item) => item.status === 200);
+          assert.ok(winner);
+          assert.equal(resource(winner.raw).payloadJson.maxDepthObserved, 4);
+          console.log('PASS concurrent reparent over two HTTP requests');
+          return winner;
+        })();
         assert.equal(save.status, 200, code + ' edit');
         assert.equal(resource(save.raw).version, 2);
         assert.equal((await call('PATCH', path, edit)).status, 409, code);
