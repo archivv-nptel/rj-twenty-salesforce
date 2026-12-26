@@ -1,3 +1,4 @@
+import {ReserveR26ClaimsFastInstanceCommand} from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234070-reserve-r26-claims';
 import {GuardR26HierarchiesFastInstanceCommand} from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234068-guard-r26-hierarchies';
 import { AddApplicationWorkflowSideEffectsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-45/2-45-instance-command-fast-1790853315722-add-application-workflow-side-effects';
 // Auto-edited by generate:instance-command — do not edit manually
@@ -768,4 +769,5 @@ export const INSTANCE_COMMANDS = [
   AddConditionalAvailabilityToViewFieldFastInstanceCommand,
   InstallR26FoundationFastInstanceCommand,
   GuardR26HierarchiesFastInstanceCommand,
+  ReserveR26ClaimsFastInstanceCommand,
 ];

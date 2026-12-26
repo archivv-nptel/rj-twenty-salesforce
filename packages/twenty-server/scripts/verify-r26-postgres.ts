@@ -1,5 +1,6 @@
 import 'reflect-metadata';
-import { GuardR26HierarchiesFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234068-guard-r26-hierarchies';
+import { format } from 'node:util';
+import { verifyR26Upgrade } from './__tests__/r26-upgrade.assertions';
 import { MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -11,8 +12,6 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
 import { DataSource, type EntityManager } from 'typeorm';
 
-import { InstallR26FoundationFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1797949407596-install-r26-foundation';
-import { getRegisteredInstanceCommandMetadata } from 'src/engine/core-modules/upgrade/decorators/registered-instance-command.decorator';
 import { R26FoundationModule } from 'src/engine/core-modules/r26-prod/r26-foundation.module';
 import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/security/r26-prod-cloudevent-bus.service';
 import { R26TenantRlsSessionService } from 'src/engine/core-modules/r26-prod/security/r26-prod-rls-session.service';
@@ -22,6 +21,10 @@ import {
   R26_WORKSPACE_SESSION,
 } from 'src/engine/core-modules/r26-prod/security/r26-prod-auth.guard';
 import { type R26StateRepository } from 'src/engine/core-modules/r26-prod/storage/r26-state.repository';
+
+function report(...parts: unknown[]) {
+  process.stdout.write(format(...parts) + '\n');
+}
 
 const run = async () => {
   process.env.R26_SIGNING_SECRET = randomBytes(32).toString('hex');
@@ -68,62 +71,13 @@ const run = async () => {
     CREATE TABLE core."roleTarget"("userWorkspaceId" uuid, "workspaceId" uuid, "roleId" uuid, "isSystemSideEffect" boolean);
     CREATE TABLE core."role"(id uuid PRIMARY KEY, "workspaceId" uuid, "canUpdateAllSettings" boolean,"canDestroyAllObjectRecords" boolean,"canCreateAllObjectRecords" boolean,"canUpdateAllObjectRecords" boolean,"canReadAllObjectRecords" boolean);
   `);
-    const upgrade = new InstallR26FoundationFastInstanceCommand();
-    assert.deepEqual(
-      getRegisteredInstanceCommandMetadata(
-        InstallR26FoundationFastInstanceCommand,
-      ),
-      {
-        version: '2.72.0',
-        type: 'fast',
-        timestamp: 1797949407596,
-      },
-    );
-    const command = async (action: 'up' | 'down') => {
-      await owner.transaction(async (manager) => {
-        assert.ok(manager.queryRunner);
-        await upgrade[action](manager.queryRunner);
-      });
-    };
-    const tableCount = async () => {
-      const [row] = await owner.query(
-        "SELECT count(*) FROM pg_tables WHERE schemaname='core' AND (tablename LIKE 'rj_twenty_salesforce_%' OR tablename LIKE 'r26_%')",
-      );
-      return Number(row.count);
-    };
-    // Exercise the host upgrade entry point and a failed upgrade in addition to the individual migrations.
-    await owner.query('ALTER TABLE core."apiKey" RENAME TO "offlineKey"');
-    await assert.rejects(command('up'), { code: '42P01' });
-    assert.equal(await tableCount(), 0);
-    await owner.query('ALTER TABLE core."offlineKey" RENAME TO "apiKey"');
-    await command('up');
-    assert.equal(await tableCount(), 115);
-    await command('down');
-    assert.equal(await tableCount(), 0);
-    console.log(
-      'PASS registered 2.72 instance upgrade, atomic failure rollback and reverse order',
-    );
-    assert.equal(owner.migrations.length, 18);
-    assert.equal((await owner.runMigrations()).length, 18);
-    for (let pending = owner.migrations.length; pending > 0; pending--) {
-      await owner.undoLastMigration({ transaction: 'all' });
-    }
-    assert.equal((await owner.runMigrations()).length, 18);
-    assert.equal((await owner.runMigrations()).length, 0);
-    await owner.transaction(async (manager) => {
-      assert.ok(manager.queryRunner);
-      const step = new GuardR26HierarchiesFastInstanceCommand();
-      await step.up(manager.queryRunner);
-      await step.down(manager.queryRunner);
-      await step.up(manager.queryRunner);
-    });
-    console.log('PASS up/down/up GuardR26HierarchiesFastInstanceCommand');
+    await verifyR26Upgrade(owner, report);
     const pending = await owner.driver.createSchemaBuilder().log();
     assert.deepEqual(
       pending.upQueries.map((step) => step.query),
       [],
     );
-    console.log('PASS zero pending TypeORM changes after R26 upgrade');
+    report('PASS zero pending TypeORM changes after R26 upgrade');
     assert.equal(owner.entityMetadatas.length, 112);
     const [rls] = await owner.query(
       "SELECT count(*) FROM pg_class WHERE relnamespace='core'::regnamespace AND relkind='r' AND relrowsecurity AND relforcerowsecurity",
@@ -133,7 +87,7 @@ const run = async () => {
       "SELECT count(*) FROM pg_indexes WHERE schemaname='core' AND indexdef LIKE '%jsonb_path_ops%'",
     );
     assert.equal(Number(indexes.count), 80);
-    console.log(
+    report(
       'PASS 18 migrations, rollback and reapply, 114 forced RLS tables, 80 payload indexes',
     );
     await owner.query(
@@ -311,7 +265,7 @@ const run = async () => {
       ),
       { code: '42501' },
     );
-    console.log(
+    report(
       'PASS 80 feature stores, RLS reads/writes, concurrent replay and edit, rollback, deletion, ledger and 240 post-commit events',
     );
     await assert.rejects(
@@ -361,7 +315,7 @@ const run = async () => {
           result.status === 'rejected' && result.reason.status === 429,
       ),
     );
-    console.log(
+    report(
       'PASS shared breaker, expiry, manual degradation and concurrent token limit',
     );
     const key = randomBytes(32).toString('hex');
@@ -536,7 +490,7 @@ const run = async () => {
         validated++;
       }
       assert.equal(validated * 2, routes.size);
-      console.log(
+      report(
         'PASS 80 client templates and ' +
           validated +
           ' installed request schemas',
@@ -564,7 +518,7 @@ const run = async () => {
         }
       }
       assert.equal(checked, routes.size);
-      console.log(
+      report(
         'PASS 160 unique client paths and ' +
           checked +
           ' authenticated list endpoints on registered features',
@@ -637,7 +591,7 @@ const run = async () => {
           "UPDATE core.r26_api_key_grant SET permission='viewer' WHERE workspace_id=$1",
           [other],
         );
-        console.log(
+        report(
           'PASS F01 authenticated CRUD, 201 creation, 200 alias replay, 409 mismatch and stale version, stream, delete and 404',
         );
       }
@@ -650,6 +604,7 @@ const run = async () => {
         'R26-F62',
         'R26-F63',
         'R26-F64',
+        'R26-F66',
       ];
       const foreignKey = randomBytes(32).toString('hex');
       const foreignId = randomUUID();
@@ -740,6 +695,60 @@ const run = async () => {
         assert.ok(id);
         assert.equal(resource(race[1].raw).id, id);
         const path = pair.primary + '/' + id;
+        if (code === 'R26-F66') {
+          const raceClaim = async (domain: string) => {
+            const response = await fetch(baseUrl + pair.alias, {
+              method: 'POST',
+              headers: {
+                ...headers,
+                'Idempotency-Key': randomUUID(),
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ ...body, prospectDomain: domain }),
+            });
+            return { status: response.status, raw: await response.text() };
+          };
+          const claims = await Promise.all([
+            raceClaim('concurrent.example'),
+            raceClaim('https://www.concurrent.example/'),
+          ]);
+          assert.deepEqual(claims.map((row) => row.status).sort(), [201, 409]);
+          const winner = claims.find((row) => row.status === 201);
+          assert.ok(winner);
+          assert.equal(
+            (await call('DELETE', pair.primary + '/' + resource(winner.raw).id))
+              .status,
+            200,
+          );
+          const competitor = await fetch(baseUrl + pair.alias, {
+            method: 'POST',
+            headers: {
+              ...headers,
+              'Idempotency-Key': randomUUID(),
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              ...body,
+              partnerId: 'different',
+              prospectDomain: 'GLOBEX.example.com.',
+            }),
+          });
+          assert.equal(competitor.status, 409, 'Overlapping normalized domain');
+          await competitor.arrayBuffer();
+          await assert.rejects(
+            sessions.runInTenantContext(other, async (manager) => {
+              await manager.query(
+                `INSERT INTO core.rj_twenty_salesforce_partner_prm_deal_reg_f66(id,tenant_id,idempotency_key,status,payload_json,audit_checksum,created_by,version)
+   SELECT $1,tenant_id,$2,status,payload_json,audit_checksum,created_by,version FROM core.rj_twenty_salesforce_partner_prm_deal_reg_f66 WHERE id=$3`,
+                [randomUUID(), randomUUID(), id],
+              );
+            }),
+            { code: '23P01' },
+          );
+          report(
+            'PASS duplicate domain rejected through alias and PG16 exclusion constraint',
+          );
+        }
         if (code === 'R26-F64') {
           const read = await call('GET', path);
           assert.equal(read.status, 200);
@@ -753,7 +762,7 @@ const run = async () => {
             }),
             { code: '23514' },
           );
-          console.log(
+          report(
             'PASS PG16 direct hierarchy cycle rejected and masked input removed',
           );
         }
@@ -778,7 +787,9 @@ const run = async () => {
         assert.match((await call('GET', path + '/stream')).raw, /event:/);
         const edit = { ...body, expectedVersion: 1 };
         const save = await (async () => {
-          if (code !== 'R26-F64') return call('PATCH', alias, edit);
+          if (code !== 'R26-F64') {
+            return call('PATCH', alias, edit);
+          }
           const move = (parentAccountId: string | null) =>
             call('PATCH', alias, {
               expectedVersion: 1,
@@ -796,7 +807,7 @@ const run = async () => {
           const winner = results.find((item) => item.status === 200);
           assert.ok(winner);
           assert.equal(resource(winner.raw).payloadJson.maxDepthObserved, 4);
-          console.log('PASS concurrent reparent over two HTTP requests');
+          report('PASS concurrent reparent over two HTTP requests');
           return winner;
         })();
         assert.equal(save.status, 200, code + ' edit');
@@ -813,7 +824,7 @@ const run = async () => {
           "UPDATE core.r26_api_key_grant SET permission='viewer' WHERE workspace_id=$1",
           [other],
         );
-        console.log(
+        report(
           'PASS',
           code,
           'dual-route CRUD, concurrent replay, SSE, isolation, stale edit and tombstone',
@@ -851,7 +862,7 @@ const run = async () => {
       }
       await owner.query('UPDATE core."userWorkspace" SET "deletedAt"=now()');
       assert.equal((await request({ cookie: 'fixture=member' })).status, 401);
-      console.log(
+      report(
         'PASS Nest HTTP and PG16 key grant, membership, no-store, revoked key, deleted member, 401/403',
       );
     } finally {
@@ -889,6 +900,6 @@ const run = async () => {
   }
 };
 run().catch((error: unknown) => {
-  console.error(error);
+  process.stderr.write(format(error) + '\n');
   process.exitCode = 1;
 });

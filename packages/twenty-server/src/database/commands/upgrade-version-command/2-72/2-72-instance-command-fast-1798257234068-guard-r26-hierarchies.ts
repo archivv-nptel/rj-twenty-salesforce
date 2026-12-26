@@ -1,9 +1,10 @@
-import {type QueryRunner} from 'typeorm';
-import {RegisteredInstanceCommand} from 'src/engine/core-modules/upgrade/decorators/registered-instance-command.decorator';
-import {type FastInstanceCommand} from 'src/engine/core-modules/upgrade/interfaces/fast-instance-command.interface';
-@RegisteredInstanceCommand('2.72.0',1798257234068)
+import { type QueryRunner } from 'typeorm';
+import { RegisteredInstanceCommand } from 'src/engine/core-modules/upgrade/decorators/registered-instance-command.decorator';
+import { type FastInstanceCommand } from 'src/engine/core-modules/upgrade/interfaces/fast-instance-command.interface';
+@RegisteredInstanceCommand('2.72.0', 1798257234068)
 export class GuardR26HierarchiesFastInstanceCommand implements FastInstanceCommand {
-public async up(queryRunner:QueryRunner):Promise<void>{ await queryRunner.query(`CREATE OR REPLACE FUNCTION core.r26_check_account_graph() RETURNS trigger LANGUAGE plpgsql AS $body$
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`CREATE OR REPLACE FUNCTION core.r26_check_account_graph() RETURNS trigger LANGUAGE plpgsql AS $body$
 DECLARE graph jsonb := NEW.payload_json #> '{rawInput,accounts}';
 BEGIN
  IF graph IS NULL THEN RETURN NEW; END IF;
@@ -24,6 +25,11 @@ BEGIN
  ) THEN RAISE EXCEPTION 'Account graph contains duplicate, cycle, orphan or excessive depth' USING ERRCODE='23514'; END IF;
  RETURN NEW;
 END $body$;
-CREATE TRIGGER r26_account_graph BEFORE INSERT OR UPDATE OF payload_json ON core.rj_twenty_salesforce_account_hierarchy_whitespace_f64 FOR EACH ROW EXECUTE FUNCTION core.r26_check_account_graph()`);}
-public async down(queryRunner:QueryRunner):Promise<void>{await queryRunner.query(`DROP TRIGGER r26_account_graph ON core.rj_twenty_salesforce_account_hierarchy_whitespace_f64;DROP FUNCTION core.r26_check_account_graph();`);}
+CREATE TRIGGER r26_account_graph BEFORE INSERT OR UPDATE OF payload_json ON core.rj_twenty_salesforce_account_hierarchy_whitespace_f64 FOR EACH ROW EXECUTE FUNCTION core.r26_check_account_graph()`);
+  }
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(
+      `DROP TRIGGER r26_account_graph ON core.rj_twenty_salesforce_account_hierarchy_whitespace_f64;DROP FUNCTION core.r26_check_account_graph();`,
+    );
+  }
 }

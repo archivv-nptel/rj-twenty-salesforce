@@ -253,13 +253,18 @@ export class R26StateRepository<
     );
   }
 
-  listByTenant(featureCode: TFeature, tenantId: string, limit = 50) {
+  listByTenant(
+    featureCode: TFeature,
+    tenantId: string,
+    limit = 50,
+    createdBy?: string,
+  ) {
     if (!Number.isSafeInteger(limit)) {
       throw new BadRequestException('Invalid result limit');
     }
     return this.sessions.runInTenantContext(tenantId, (manager) =>
       this.states(manager, featureCode).find({
-        where: { tenantId },
+        where: createdBy === undefined ? { tenantId } : { tenantId, createdBy },
         order: { updatedAt: 'DESC', id: 'DESC' },
         take: Math.min(200, Math.max(1, limit)),
       }),

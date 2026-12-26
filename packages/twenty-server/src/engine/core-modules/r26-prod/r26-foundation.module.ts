@@ -1,3 +1,5 @@
+import { R26F66PartnerPrmDealRegController } from 'src/engine/core-modules/r26-prod/batch14/f66-partner-prm-deal-reg/f66-partner-prm-deal-reg.controller';
+import { R26F66PartnerPrmDealRegService } from 'src/engine/core-modules/r26-prod/batch14/f66-partner-prm-deal-reg/f66-partner-prm-deal-reg.service';
 import { R26F64AccountHierarchyWhitespaceController } from 'src/engine/core-modules/r26-prod/batch13/f64-account-hierarchy-whitespace/f64-account-hierarchy-whitespace.controller';
 import { R26F64AccountHierarchyWhitespaceService } from 'src/engine/core-modules/r26-prod/batch13/f64-account-hierarchy-whitespace/f64-account-hierarchy-whitespace.service';
 import { R26F63OutboundAbTestingController } from 'src/engine/core-modules/r26-prod/batch13/f63-outbound-ab-testing/f63-outbound-ab-testing.controller';
@@ -63,6 +65,7 @@ import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/securi
 import { R26TenantResilienceGuard } from 'src/engine/core-modules/r26-prod/security/r26-resilience.service';
 
 const PROVIDERS = [
+  R26F66PartnerPrmDealRegService,
   R26F64AccountHierarchyWhitespaceService,
   R26F63OutboundAbTestingService,
   R26F62BuyingIntentFeedService,
@@ -115,6 +118,7 @@ class R26RuntimeController {
 }
 
 const R26_CONTROLLERS = [
+  R26F66PartnerPrmDealRegController,
   R26F64AccountHierarchyWhitespaceController,
   R26F63OutboundAbTestingController,
   R26F62BuyingIntentFeedController,

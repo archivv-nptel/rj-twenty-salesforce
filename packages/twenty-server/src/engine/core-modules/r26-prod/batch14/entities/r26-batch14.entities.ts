@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Exclusion,
   Index,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
@@ -61,6 +62,13 @@ abstract class R26Batch14BaseStateEntity implements R26StateRow {
   unique: true,
 })
 @Index('IDX_R26_F66_TENANT_STATUS', ['tenantId', 'status'])
+@Exclusion(
+  'r26_domain_window',
+  `USING gist
+ (tenant_id WITH =, (payload_json #>> '{registration,normalizedProspectDomain}') WITH =,
+ int8range((payload_json->>'protectedFrom')::bigint,(payload_json->>'protectedUntil')::bigint,'[)') WITH &&)
+ WHERE (status <> 'FAILED' AND payload_json ? 'registration')`,
+)
 export class R26F66PartnerPrmDealRegStateEntity extends R26Batch14BaseStateEntity {}
 
 @Entity({
