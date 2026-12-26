@@ -63,6 +63,33 @@ describe('dynamicActivate', () => {
     expect(document.documentElement.lang).toBe('en');
   });
 
+  it('uses source messages for new controls without overriding existing translations', async () => {
+    const { messages: french } = await import('~/locales/generated/fr-FR');
+    const { messages: english } = await import('~/locales/generated/en');
+    const translated = Object.keys(french).find(
+      (id) =>
+        Array.isArray(french[id]) &&
+        french[id].length === 1 &&
+        typeof french[id][0] === 'string' &&
+        JSON.stringify(french[id]) !== JSON.stringify(english[id]),
+    );
+    if (!translated) {
+      throw new Error('Expected a translated French message');
+    }
+    const undo = Object.keys(english).find(
+      (id) => JSON.stringify(english[id]) === '["Undo merge"]',
+    );
+    if (!undo) {
+      throw new Error('Undo merge is missing from the English catalog');
+    }
+
+    await dynamicActivate('en');
+    await dynamicActivate('fr-FR');
+    expect(i18n._(translated)).toEqual(french[translated][0]);
+    expect(i18n._(undo)).toEqual((french[undo] ?? english[undo])[0]);
+    expect(i18n.locale).toBe('fr-FR');
+  });
+
   it('falls back to the source locale for an unknown one', async () => {
     await dynamicActivate('zz-ZZ' as 'en');
 
