@@ -639,6 +639,7 @@ const run = async () => {
         'R26-F55',
         'R26-F61',
         'R26-F62',
+        'R26-F63',
       ];
       const foreignKey = randomBytes(32).toString('hex');
       const foreignId = randomUUID();
@@ -721,9 +722,13 @@ const run = async () => {
           [200, 201],
           code,
         );
-        const id = JSON.parse(race[0].raw).record.id;
+        const resource = (raw: string) => {
+          const result = JSON.parse(raw);
+          return result.record ?? result;
+        };
+        const id = resource(race[0].raw).id;
         assert.ok(id);
-        assert.equal(JSON.parse(race[1].raw).record.id, id);
+        assert.equal(resource(race[1].raw).id, id);
         const path = pair.primary + '/' + id;
         const alias = pair.alias + '/' + id;
         const foreign = { 'x-api-key': foreignKey };
@@ -747,7 +752,7 @@ const run = async () => {
         const edit = { ...body, expectedVersion: 1 };
         const save = await call('PATCH', alias, edit);
         assert.equal(save.status, 200, code + ' edit');
-        assert.equal(JSON.parse(save.raw).record.version, 2);
+        assert.equal(resource(save.raw).version, 2);
         assert.equal((await call('PATCH', path, edit)).status, 409, code);
         assert.equal((await call('DELETE', alias)).status, 200, code);
         assert.equal((await call('GET', path)).status, 404, code);
