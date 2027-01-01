@@ -1,4 +1,14 @@
-import { Inject, Injectable } from '@nestjs/common';
+import {
+  R26F46TerritoryQuotaLedgerStateEntity,
+  R26F47FxSplitCreditStateEntity,
+} from 'src/engine/core-modules/r26-prod/batch10/entities/r26-batch10.entities';
+import { R26F55CpqQuotePricerStateEntity } from 'src/engine/core-modules/r26-prod/batch11/entities/r26-batch11.entities';
+import {
+  BadRequestException,
+  NotFoundException,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
 import { R26TenantRlsSessionService } from 'src/engine/core-modules/r26-prod/security/r26-prod-rls-session.service';
 import { R26CloudEventBusService } from 'src/engine/core-modules/r26-prod/security/r26-prod-cloudevent-bus.service';
 import { R26StateRepository } from 'src/engine/core-modules/r26-prod/storage/r26-state.repository';
@@ -18,11 +28,61 @@ export class TypeOrmR26Batch9StateRepository extends R26StateRepository<
   R26Batch9FeatureCode,
   R26Batch9CheckpointEntity
 > {
+  async formulaSource(tenantId: string, objectApiName: string, id: string) {
+    return this.sourceSessions.runInTenantContext(tenantId, async (manager) => {
+      const where = { tenantId, id };
+      const record =
+        objectApiName === 'Quote'
+          ? await manager.findOneBy(R26F55CpqQuotePricerStateEntity, where)
+          : objectApiName === 'QuotaLedger'
+            ? await manager.findOneBy(
+                R26F46TerritoryQuotaLedgerStateEntity,
+                where,
+              )
+            : objectApiName === 'FxCredit'
+              ? await manager.findOneBy(R26F47FxSplitCreditStateEntity, where)
+              : undefined;
+      if (record === undefined)
+        throw new BadRequestException('Unsupported formula source');
+      if (!record || !['ACTIVE', 'COMPLETED'].includes(record.status))
+        throw new NotFoundException('Formula source unavailable');
+      const data = (
+        objectApiName === 'FxCredit'
+          ? record.payloadJson
+          : record.payloadJson.manifest
+      ) as Record<string, unknown> | undefined;
+      const names =
+        objectApiName === 'Quote'
+          ? [
+              'netTcvCents',
+              'netAcvCents',
+              'totalDiscountCents',
+              'subtotalTcvCents',
+            ]
+          : objectApiName === 'QuotaLedger'
+            ? ['totalQuotaUsd', 'totalAttainedUsd', 'attainmentPct']
+            : [
+                'amountSource',
+                'lockedFxRate',
+                'normalizedBaseCents',
+                'normalizedBaseAmount',
+              ];
+      const bindings: Record<string, number> = {};
+      for (const key of names) {
+        const value = data?.[key];
+        if (typeof value === 'number' && Number.isFinite(value))
+          bindings[key] = value;
+      }
+      return { bindings, version: record.version };
+    });
+  }
+
   constructor(
-    @Inject(R26TenantRlsSessionService) sessions: R26TenantRlsSessionService,
+    @Inject(R26TenantRlsSessionService)
+    private readonly sourceSessions: R26TenantRlsSessionService,
     @Inject(R26CloudEventBusService) events: R26CloudEventBusService,
   ) {
-    super(sessions, events, {
+    super(sourceSessions, events, {
       states: {
         'R26-F41': R26F41PolymorphicObjectRollupStateEntity,
         'R26-F42': R26F42FormulaDagFieldStateEntity,

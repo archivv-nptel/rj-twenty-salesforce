@@ -39,6 +39,8 @@ import {
 
 import { compileFormulaGraph, evaluateFormulaGraph } from './formula-plan';
 export interface F42CompiledFormulaDagPayload {
+  sourceRecordId?: string;
+  sourceVersion?: number;
   values: ReturnType<typeof evaluateFormulaGraph>;
   plan: ReturnType<typeof compileFormulaGraph>['plan'];
   objectApiName: string;
@@ -87,15 +89,27 @@ export class R26F42VisualFormulaDagService {
     private readonly envService: R26ProdEnvService,
   ) {}
 
-  private compilePayload(params: {
+  private async compilePayload(params: {
+    sourceRecordId?: string;
     tenantId: string;
     objectApiName: string;
     fields: FormulaDagField[];
     sampleBindings: Record<string, number>;
-  }): F42CompiledFormulaDagPayload {
+  }): Promise<F42CompiledFormulaDagPayload> {
+    const source = params.sourceRecordId
+      ? await this.repo.formulaSource(
+          params.tenantId,
+          params.objectApiName,
+          params.sourceRecordId,
+        )
+      : undefined;
+    const provenance = source
+      ? { sourceRecordId: params.sourceRecordId, sourceVersion: source.version }
+      : {};
+    const bindings = source?.bindings ?? params.sampleBindings;
     const dag = compileFormulaGraph(params.fields);
     const start = performance.now();
-    const values = evaluateFormulaGraph(dag.plan, params.sampleBindings);
+    const values = evaluateFormulaGraph(dag.plan, bindings);
     const measuredEvalMs = performance.now() - start;
     const compiledGraphDigest = computeSha256AuditChecksum({
       featureCode: F42_FEATURE_CODE,
@@ -104,7 +118,8 @@ export class R26F42VisualFormulaDagService {
       fields: params.fields,
       values,
       plan: dag.plan,
-      bindings: params.sampleBindings,
+      bindings,
+      ...provenance,
       topologicalOrder: dag.topologicalOrder,
     });
     const signingSecret = this.envService.getValidatedConfig().signingSecret;
@@ -116,7 +131,8 @@ export class R26F42VisualFormulaDagService {
     return {
       objectApiName: params.objectApiName,
       fields: params.fields,
-      sampleBindings: params.sampleBindings,
+      sampleBindings: bindings,
+      ...provenance,
       values,
       plan: dag.plan,
       topologicalOrder: dag.topologicalOrder,
@@ -194,7 +210,8 @@ export class R26F42VisualFormulaDagService {
       };
     }
 
-    const compiled = this.compilePayload({
+    const compiled = await this.compilePayload({
+      sourceRecordId: input.sourceRecordId,
       tenantId,
       objectApiName: input.objectApiName,
       fields: input.fields,
@@ -221,6 +238,7 @@ export class R26F42VisualFormulaDagService {
       throw error;
     }
 
+    const saved = result.record.payloadJson;
     const cloudEvent = buildCloudEvent({
       eventType: F42_EVENT_TYPE,
       source: `/${F42_PRIMARY_ROUTE}`,
@@ -229,9 +247,9 @@ export class R26F42VisualFormulaDagService {
         featureCode: F42_FEATURE_CODE,
         tenantId,
         replayed: result.replayed,
-        objectApiName: compiled.objectApiName,
-        topologicalOrder: compiled.topologicalOrder,
-        compiledGraphDigest: compiled.compiledGraphDigest,
+        objectApiName: saved.objectApiName,
+        topologicalOrder: saved.topologicalOrder,
+        compiledGraphDigest: saved.compiledGraphDigest,
         cycleCount: 0,
         slaEvalMs: F42_EVAL_SLA_MS,
       },
@@ -365,7 +383,8 @@ export class R26F42VisualFormulaDagService {
     const nextBindings = input.sampleBindings ?? prev.sampleBindings ?? {};
     const objectApiName = prev.objectApiName ?? 'Record';
 
-    const compiled = this.compilePayload({
+    const compiled = await this.compilePayload({
+      sourceRecordId: input.sourceRecordId ?? prev.sourceRecordId,
       tenantId,
       objectApiName,
       fields: nextFields,
