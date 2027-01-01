@@ -73,10 +73,11 @@ export class TypeOrmR26MembershipLookupAdapter implements R26MembershipLookupPor
   ): Promise<R26MembershipRecord | null> {
     const rows = await this.dataSource.query<UserWorkspaceRow[]>(
       `SELECT u."userId", u."workspaceId",
-         CASE WHEN r."canUpdateAllSettings" AND r."canDestroyAllObjectRecords" THEN 'admin'
-              WHEN r."canDestroyAllObjectRecords" THEN 'operator'
-              WHEN r."canCreateAllObjectRecords" AND r."canUpdateAllObjectRecords" THEN 'member'
-              ELSE 'viewer' END AS permission
+         CASE WHEN r."canCreateAllObjectRecords" AND r."canUpdateAllObjectRecords" THEN
+           CASE WHEN r."canDestroyAllObjectRecords" AND r."canUpdateAllSettings" THEN 'admin'
+                WHEN r."canDestroyAllObjectRecords" THEN 'operator'
+                ELSE 'member' END
+           ELSE 'viewer' END AS permission
        FROM core."userWorkspace" u
        JOIN core."roleTarget" t ON t."userWorkspaceId"=u.id AND t."workspaceId"=u."workspaceId"
        JOIN core."role" r ON r.id=t."roleId" AND r."workspaceId"=u."workspaceId"
