@@ -1,3 +1,4 @@
+import { MaterializeR26FormulasSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000120-materialize-r26-formulas';
 import 'reflect-metadata';
 import { CANDIDATE_LOOKUP_SQL } from 'src/engine/core-modules/r26-prod/batch14/repositories/r26-batch14-state.repository';
 import { format } from 'node:util';
@@ -83,16 +84,16 @@ const run = async () => {
     const [rls] = await owner.query(
       "SELECT count(*) FROM pg_class WHERE relnamespace='core'::regnamespace AND relkind='r' AND relrowsecurity AND relforcerowsecurity",
     );
-    assert.equal(Number(rls.count), 114);
+    assert.equal(Number(rls.count), 115);
     const [indexes] = await owner.query(
       "SELECT count(*) FROM pg_indexes WHERE schemaname='core' AND indexdef LIKE '%jsonb_path_ops%'",
     );
     assert.equal(Number(indexes.count), 80);
     report(
-      'PASS 18 migrations, rollback and reapply, 114 forced RLS tables, 80 payload indexes',
+      'PASS 18 migrations, rollback and reapply, 115 forced RLS tables, 80 payload indexes',
     );
     await owner.query(
-      `GRANT USAGE ON SCHEMA core TO ${name}; GRANT SELECT ON ALL TABLES IN SCHEMA core TO ${name};`,
+      `GRANT USAGE ON SCHEMA core TO ${name}; GRANT INSERT,DELETE ON core.r26_formula_outputs TO ${name}; GRANT SELECT ON ALL TABLES IN SCHEMA core TO ${name};`,
     );
     for (const table of [
       ...owner.entityMetadatas.map((m) => m.tableName),
@@ -702,6 +703,40 @@ const run = async () => {
         const id = resource(race[0].raw).id;
         assert.ok(id);
         assert.equal(resource(race[1].raw).id, id);
+        if (code === 'R26-F42') {
+          const step = new MaterializeR26FormulasSlowInstanceCommand();
+          await owner.query(
+            'DELETE FROM core.r26_formula_outputs WHERE formula_id=$1',
+            [id],
+          );
+          await step.runDataMigration(owner);
+          await step.runDataMigration(owner);
+          const output = async (tenant: string) =>
+            sessions.runInTenantContext(tenant, (manager) =>
+              manager.query(
+                'SELECT computed,revision FROM core.r26_formula_outputs WHERE formula_id=$1',
+                [id],
+              ),
+            );
+          assert.deepEqual(await output(foreignTenant), []);
+          const [{ payload_json: payload }] = await owner.query(
+            'SELECT payload_json FROM core.rj_twenty_salesforce_formula_dag_fields_f42 WHERE id=$1',
+            [id],
+          );
+          assert.deepEqual(await output(other), [
+            { computed: payload.values, revision: 1 },
+          ]);
+          await assert.rejects(
+            owner.query(
+              "UPDATE core.rj_twenty_salesforce_formula_dag_fields_f42 SET payload_json=jsonb_set(payload_json,'{values}','{}') WHERE id=$1",
+              [id],
+            ),
+            { code: '23514' },
+          );
+          assert.deepEqual(await output(other), [
+            { computed: payload.values, revision: 1 },
+          ]);
+        }
         const path = pair.primary + '/' + id;
         if (code === 'R26-F66') {
           const raceClaim = async (domain: string) => {
