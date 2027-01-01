@@ -318,7 +318,9 @@ it('rebinds the saved graph to tenant quote revisions and ignores submitted amou
     }),
   ).rejects.toThrow('Unsupported formula source');
   const created = await controller.create(req, 'test-key', payload);
-  if (!('record' in created)) throw new Error('Expected formula record');
+  if (!('record' in created)) {
+    throw new Error('Expected formula record');
+  }
   expect(created.record.payloadJson).toMatchObject({
     sourceVersion: 1,
     values: { total: 123.45 },
@@ -338,7 +340,9 @@ it('rebinds the saved graph to tenant quote revisions and ignores submitted amou
     values: { total: 4.5 },
   });
   const replay = await controller.create(req, 'test-key', payload);
-  if (!('record' in replay)) throw new Error('Expected saved formula');
+  if (!('record' in replay)) {
+    throw new Error('Expected saved formula');
+  }
   expect(replay.cloudEvent.data.compiledGraphDigest).toBe(
     edited.record.payloadJson.compiledGraphDigest,
   );

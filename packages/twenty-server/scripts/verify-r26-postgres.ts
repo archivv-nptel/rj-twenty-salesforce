@@ -969,11 +969,33 @@ const run = async () => {
       await owner.query('UPDATE core."apiKey" SET "revokedAt"=now()');
       assert.equal((await request(headers)).status, 401);
       assert.equal((await request({ cookie: 'fixture=member' })).status, 200);
-      if (process.env.R26_LIVE_BROWSER === '1') {
+      // Higher R26 roles inherit every member write capability.
+      for (const [create, update, remove, settings, expected] of [
+        [false, false, true, true, 'viewer'],
+        [true, false, true, false, 'viewer'],
+        [false, true, true, true, 'viewer'],
+        [true, true, false, true, 'member'],
+        [true, true, true, false, 'operator'],
+        [true, true, true, true, 'admin'],
+      ] as const) {
         await owner.query(
-          'UPDATE core."role" SET "canDestroyAllObjectRecords"=true, "canUpdateAllSettings"=true WHERE id=$1',
-          [role],
+          'UPDATE core."role" SET "canCreateAllObjectRecords"=$2, "canUpdateAllObjectRecords"=$3, "canDestroyAllObjectRecords"=$4, "canUpdateAllSettings"=$5 WHERE id=$1',
+          [role, create, update, remove, settings],
         );
+        const session = { cookie: 'fixture=member', 'x-r26-request': '1' };
+        const access = await request(session);
+        assert.equal(access.status, 200);
+        assert.deepEqual((await access.json()).roles, [expected]);
+        if (expected === 'viewer') {
+          const denied = await fetch(baseUrl + R26_ENDPOINTS['R26-F42'].alias, {
+            method: 'POST',
+            headers: session,
+          });
+          assert.equal(denied.status, 403);
+        }
+      }
+      report('PASS role inheritance and incomplete write grants denied');
+      if (process.env.R26_LIVE_BROWSER === '1') {
         await owner.query(
           'UPDATE core.r26_resilience SET tokens=120 WHERE tenant_id=$1',
           [other],

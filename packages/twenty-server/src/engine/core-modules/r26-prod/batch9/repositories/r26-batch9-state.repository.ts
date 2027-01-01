@@ -42,10 +42,12 @@ export class TypeOrmR26Batch9StateRepository extends R26StateRepository<
             : objectApiName === 'FxCredit'
               ? await manager.findOneBy(R26F47FxSplitCreditStateEntity, where)
               : undefined;
-      if (record === undefined)
+      if (record === undefined) {
         throw new BadRequestException('Unsupported formula source');
-      if (!record || !['ACTIVE', 'COMPLETED'].includes(record.status))
+      }
+      if (!record || !['ACTIVE', 'COMPLETED'].includes(record.status)) {
         throw new NotFoundException('Formula source unavailable');
+      }
       const data = (
         objectApiName === 'FxCredit'
           ? record.payloadJson
@@ -70,8 +72,9 @@ export class TypeOrmR26Batch9StateRepository extends R26StateRepository<
       const bindings: Record<string, number> = {};
       for (const key of names) {
         const value = data?.[key];
-        if (typeof value === 'number' && Number.isFinite(value))
+        if (typeof value === 'number' && Number.isFinite(value)) {
           bindings[key] = value;
+        }
       }
       return { bindings, version: record.version };
     });
