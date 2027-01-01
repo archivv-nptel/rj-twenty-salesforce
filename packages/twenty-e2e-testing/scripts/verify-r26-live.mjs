@@ -39,7 +39,7 @@ try {
       .waitFor();
     await empty.waitFor();
     if (code === 'R26-F42') {
-      await page.getByTestId('formula-add').click();
+      await button('Add formula').click();
       await page.getByTestId('formula-remove-2').click();
       await page
         .getByTestId('formula-expression-0')

@@ -56,6 +56,7 @@ export const CreateFormulaDagSchema = z.object({
 export type CreateFormulaDagInput = z.infer<typeof CreateFormulaDagSchema>;
 
 export const UpdateFormulaDagSchema = z.object({
+  expectedSourceVersion: z.number().int().positive().optional(),
   expectedVersion: z.number().int().min(1),
   fields: z.array(FormulaDagFieldSchema).min(1).max(50).optional(),
   sourceRecordId: z.union([z.uuid(), z.literal('')]).optional(),

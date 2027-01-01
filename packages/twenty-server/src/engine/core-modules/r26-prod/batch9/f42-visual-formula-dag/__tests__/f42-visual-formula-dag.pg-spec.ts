@@ -332,7 +332,21 @@ it('rebinds the saved graph to tenant quote revisions and ignores submitted amou
     expectedVersion: 1,
     payloadJson: { manifest: { netTcvCents: 450 } },
   });
+  await expect(
+    controller.update(req, created.record.id, {
+      expectedVersion: 1,
+      sourceRecordId: '',
+      sampleBindings: { netTcvCents: 10 },
+    }),
+  ).rejects.toThrow('cannot silently fall back');
+  await expect(
+    controller.update(req, created.record.id, {
+      expectedVersion: 1,
+      expectedSourceVersion: 1,
+    }),
+  ).rejects.toThrow('Formula source changed');
   const edited = await controller.update(req, created.record.id, {
+    expectedSourceVersion: 2,
     expectedVersion: 1,
   });
   expect(edited.record.payloadJson).toMatchObject({

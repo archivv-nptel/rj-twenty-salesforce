@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -379,6 +380,11 @@ export class R26F42VisualFormulaDagService {
     }
 
     const prev = existing.payloadJson as Partial<F42CompiledFormulaDagPayload>;
+    if (prev.sourceRecordId && input.sourceRecordId === '') {
+      throw new BadRequestException(
+        'A live formula cannot silently fall back to sample inputs',
+      );
+    }
     const nextFields = input.fields ?? prev.fields ?? [];
     const nextBindings = input.sampleBindings ?? prev.sampleBindings ?? {};
     const objectApiName = prev.objectApiName ?? 'Record';
@@ -391,6 +397,14 @@ export class R26F42VisualFormulaDagService {
       sampleBindings: nextBindings,
     });
 
+    if (
+      input.expectedSourceVersion !== undefined &&
+      compiled.sourceVersion !== input.expectedSourceVersion
+    ) {
+      throw new ConflictException(
+        'Formula source changed. Reload the saved record before applying changes.',
+      );
+    }
     const nextStatus: R26StateStatus =
       input.status ?? (compiled.slaBreached ? 'DEGRADED' : existing.status);
 

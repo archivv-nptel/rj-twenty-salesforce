@@ -38335,3 +38335,38 @@ msgstr "Undo merge"
 #: src/modules/r26-prod/components/R26CandidateEditor.tsx
 msgid "Use Advanced JSON to supply a candidates array."
 msgstr "Use Advanced JSON to supply a candidates array."
+
+#. js-lingui-id: 75r/Ff
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+msgid "Object API name"
+msgstr "Object API name"
+
+#. js-lingui-id: kkzLyP
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+msgid "Workspace record ID"
+msgstr "Workspace record ID"
+
+#. js-lingui-id: fxjU/b
+#: src/modules/r26-prod/components/R26Batch9ConsolePage.tsx
+msgid "Use Quote, QuotaLedger or FxCredit and a record ID to read saved amounts. Leave blank for sample values. Use Advanced JSON to change sample values."
+msgstr "Use Quote, QuotaLedger or FxCredit and a record ID to read saved amounts. Leave blank for sample values. Use Advanced JSON to change sample values."
+
+#. js-lingui-id: AwsGuO
+#: src/modules/r26-prod/components/R26FormulaEditor.tsx
+msgid "Supply formula definitions in Advanced JSON."
+msgstr "Supply formula definitions in Advanced JSON."
+
+#. js-lingui-id: pScHZz
+#: src/modules/r26-prod/components/R26FormulaEditor.tsx
+msgid "Result type"
+msgstr "Result type"
+
+#. js-lingui-id: KSTWQB
+#: src/modules/r26-prod/components/R26FormulaEditor.tsx
+msgid "Dependencies, separated by commas"
+msgstr "Dependencies, separated by commas"
+
+#. js-lingui-id: phpYS4
+#: src/modules/r26-prod/components/R26FormulaEditor.tsx
+msgid "Add formula"
+msgstr "Add formula"
