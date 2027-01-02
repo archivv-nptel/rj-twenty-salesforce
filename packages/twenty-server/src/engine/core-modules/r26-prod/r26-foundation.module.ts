@@ -11,7 +11,9 @@ import { R26F09RebacIsolationService } from 'src/engine/core-modules/r26-prod/ba
 import { R26F64AccountHierarchyWhitespaceService } from 'src/engine/core-modules/r26-prod/batch13/f64-account-hierarchy-whitespace/f64-account-hierarchy-whitespace.service';
 import { R26F63OutboundAbTestingController } from 'src/engine/core-modules/r26-prod/batch13/f63-outbound-ab-testing/f63-outbound-ab-testing.controller';
 import { R26F63OutboundAbTestingService } from 'src/engine/core-modules/r26-prod/batch13/f63-outbound-ab-testing/f63-outbound-ab-testing.service';
+import { R26F72R22RebacRowFieldSecurityController } from 'src/engine/core-modules/r26-prod/batch15/f72-r22-rebac-row-field-security/f72-r22-rebac-row-field-security.controller';
 import { R26F62BuyingIntentFeedController } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/f62-buying-intent-feed.controller';
+import { R26F72R22RebacRowFieldSecurityService } from 'src/engine/core-modules/r26-prod/batch15/f72-r22-rebac-row-field-security/f72-r22-rebac-row-field-security.service';
 import { R26F62BuyingIntentFeedService } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/f62-buying-intent-feed.service';
 import { R26F61MultiTouchAttributionController } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.controller';
 import { R26F61MultiTouchAttributionService } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.service';
@@ -81,6 +83,7 @@ const PROVIDERS = [
   R26F09RebacIsolationService,
   R26F64AccountHierarchyWhitespaceService,
   R26F63OutboundAbTestingService,
+  R26F72R22RebacRowFieldSecurityService,
   R26F62BuyingIntentFeedService,
   R26F61MultiTouchAttributionService,
   R26F55CpqQuotePricerService,
@@ -138,6 +141,7 @@ const R26_CONTROLLERS = [
   R26F09RebacIsolationController,
   R26F64AccountHierarchyWhitespaceController,
   R26F63OutboundAbTestingController,
+  R26F72R22RebacRowFieldSecurityController,
   R26F62BuyingIntentFeedController,
   R26F61MultiTouchAttributionController,
   R26F55CpqQuotePricerController,

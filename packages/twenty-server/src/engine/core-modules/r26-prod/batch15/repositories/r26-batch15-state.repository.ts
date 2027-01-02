@@ -19,10 +19,11 @@ export class TypeOrmR26Batch15StateRepository extends R26StateRepository<
   R26Batch15CheckpointEntity
 > {
   constructor(
-    @Inject(R26TenantRlsSessionService) sessions: R26TenantRlsSessionService,
+    @Inject(R26TenantRlsSessionService)
+    private readonly policySessions: R26TenantRlsSessionService,
     @Inject(R26CloudEventBusService) events: R26CloudEventBusService,
   ) {
-    super(sessions, events, {
+    super(policySessions, events, {
       states: {
         'R26-F71': R26F71SfdcHubspotMigratorStateEntity,
         'R26-F72': R26F72R22RebacRowFieldSecurityStateEntity,
@@ -34,5 +35,19 @@ export class TypeOrmR26Batch15StateRepository extends R26StateRepository<
       checkpoints: R26Batch15CheckpointEntity,
       parentKey: 'resourceId',
     });
+  }
+
+  public visiblePolicies(tenantId: string, owner: string | null, id?: string) {
+    return this.policySessions.runInTenantContext(tenantId, (manager) =>
+      manager.getRepository(R26F72R22RebacRowFieldSecurityStateEntity).find({
+        where: {
+          tenantId,
+          ...(owner === null ? {} : { createdBy: owner }),
+          ...(id === undefined ? {} : { id }),
+        },
+        order: { createdAt: 'DESC', id: 'DESC' },
+        take: id === undefined ? 100 : 1,
+      }),
+    );
   }
 }
