@@ -521,6 +521,13 @@ describe('R26-F02 Deal-to-Cash R20/R33 Billing & Sign Sync', () => {
         UnauthorizedException,
       );
 
+      const spoofedPrincipal = {
+        ...unauthReq,
+        principal: { tenantId: 'forged', actorId: 'forged', roles: ['admin'] },
+      };
+      await expect(
+        harness.controller.listSyncs(spoofedPrincipal),
+      ).rejects.toThrow(UnauthorizedException);
       const spoofedTenantReq = harness.makeSignedRequest({
         tenantId: 'tenant-real',
         actorId: 'user-real',

@@ -4,24 +4,20 @@ import {
   Body,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   Header,
   Headers,
   Inject,
-  Optional,
   Param,
   Patch,
   Post,
   Query,
   Req,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { type z } from 'zod';
 
 import {
-  type R26AuthenticatedPrincipal,
   type R26AuthRequestLike,
   R26ProdAuthGuard,
   type R26Role,
@@ -42,18 +38,7 @@ import {
   R26F02DealToCashService,
 } from 'src/engine/core-modules/r26-prod/batch1/f02-deal-to-cash/f02-deal-to-cash.service';
 
-export interface R26AuthenticatedRequest extends R26AuthRequestLike {
-  readonly r26Principal?: R26AuthenticatedPrincipal;
-  readonly principal?: R26AuthenticatedPrincipal;
-}
-
-const ROLE_WEIGHT: Record<R26Role, number> = {
-  viewer: 1,
-  member: 2,
-  operator: 3,
-  admin: 4,
-};
-
+export type R26AuthenticatedRequest = R26AuthRequestLike;
 function parseWithSchema<TOutput>(
   schema: z.ZodType<TOutput>,
   payload: unknown,
@@ -72,69 +57,24 @@ function parseWithSchema<TOutput>(
   return result.data;
 }
 
-function assertRoleSatisfied(
-  principal: R26AuthenticatedPrincipal,
-  requiredRole?: R26Role,
-): void {
-  if (principal.roles.length === 0) {
-    throw new ForbiddenException({
-      code: 'FORBIDDEN_ROLE',
-      message: 'Principal has no assigned workspace roles',
-      retryable: false,
-      cacheControl: 'no-store',
-    });
-  }
-  if (!requiredRole) {
-    return;
-  }
-  const minWeight = ROLE_WEIGHT[requiredRole];
-  const maxRoleWeight = Math.max(
-    ...principal.roles.map((role) => ROLE_WEIGHT[role]),
-  );
-  if (maxRoleWeight < minWeight) {
-    throw new ForbiddenException({
-      code: 'FORBIDDEN_ROLE',
-      message: `Role "${requiredRole}" or higher is required`,
-      retryable: false,
-      cacheControl: 'no-store',
-    });
-  }
-}
-
 @UseGuards(R26WorkspacePermissionGuard)
 @Controller([
   'api/v2/rj_twenty_salesforce/deal-to-cash-r20-r33-billing-sign-sync',
   'api/v2/r26/f02/deal-to-cash',
 ])
-@UseGuards(R26ProdAuthGuard)
 export class R26F02DealToCashController {
   constructor(
     @Inject(R26F02DealToCashService)
     private readonly dealToCashService: R26F02DealToCashService,
-    @Optional()
+
     @Inject(R26ProdAuthGuard)
-    private readonly authGuard?: R26ProdAuthGuard,
+    private readonly authGuard: R26ProdAuthGuard,
   ) {}
 
   private async resolveAuthenticatedPrincipal(
     req: R26AuthenticatedRequest,
     requiredRole?: R26Role,
-  ): Promise<R26AuthenticatedPrincipal> {
-    const attachedPrincipal = req.r26Principal ?? req.principal;
-    if (attachedPrincipal) {
-      assertRoleSatisfied(attachedPrincipal, requiredRole);
-      return attachedPrincipal;
-    }
-
-    if (!this.authGuard) {
-      throw new UnauthorizedException({
-        code: 'UNAUTHENTICATED',
-        message: 'Authenticated workspace principal is required',
-        retryable: false,
-        cacheControl: 'no-store',
-      });
-    }
-
+  ) {
     return this.authGuard.authenticateRequest(req, { requiredRole });
   }
 
