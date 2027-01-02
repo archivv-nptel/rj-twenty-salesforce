@@ -591,3 +591,76 @@ export const fetchR26SseSnapshot = async (
     events: parseSseFrames(rawText),
   };
 };
+
+export async function fetchQuoteProducts(
+  pricebookVersion: string,
+  currency: string,
+  options: R26ClientOptions,
+) {
+  const path =
+    resolveEndpointPath('R26-F55', options.useAlias) +
+    '/catalog?' +
+    new URLSearchParams({ pricebookVersion, currency });
+  const response = await resolveFetch(options)(
+    resolveUrl(path, options.baseUrl),
+    {
+      method: 'GET',
+      signal: options.signal,
+      credentials: 'include',
+      headers: buildSafeHeaders(options),
+    },
+  );
+  const body = await parseResponseBody(response);
+  if (!response.ok) {
+    const error = extractErrorMessage(body, response.status);
+    throw new R26ApiError(error.message, response.status, error.code, body);
+  }
+  if (
+    !isRecord(body) ||
+    body.pricebookVersion !== pricebookVersion ||
+    body.currency !== currency ||
+    !Array.isArray(body.products) ||
+    !body.products.every(
+      (entry: unknown) =>
+        isRecord(entry) &&
+        typeof entry.sku === 'string' &&
+        typeof entry.productName === 'string' &&
+        Array.isArray(entry.tiers),
+    )
+  ) {
+    throw new R26ApiError(t`Invalid pricebook`, 502);
+  }
+  return body.products as Record<string, unknown>[];
+}
+
+export async function downloadApprovedQuote(
+  id: string,
+  options: R26ClientOptions = {},
+) {
+  const path =
+    resolveEndpointPath('R26-F55', options.useAlias) +
+    '/' +
+    encodeURIComponent(id) +
+    '/pdf';
+  const response = await resolveFetch(options)(
+    resolveUrl(path, options.baseUrl),
+    {
+      credentials: 'include',
+      headers: buildSafeHeaders(options),
+      cache: 'no-store',
+      signal: options.signal,
+    },
+  );
+  if (
+    !response.ok ||
+    response.headers.get('content-type')?.split(';')[0] !== 'application/pdf'
+  ) {
+    throw new Error(t`Approved quote download failed.`);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'quote-' + id + '.pdf';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

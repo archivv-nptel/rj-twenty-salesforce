@@ -38370,3 +38370,93 @@ msgstr "Dependencies, separated by commas"
 #: src/modules/r26-prod/components/R26FormulaEditor.tsx
 msgid "Add formula"
 msgstr "Add formula"
+
+#. js-lingui-id: SsvtCo
+#: src/modules/r26-prod/api/r26Client.ts
+msgid "Invalid pricebook"
+msgstr "Invalid pricebook"
+
+#. js-lingui-id: h6ggG1
+#: src/modules/r26-prod/api/r26Client.ts
+msgid "Approved quote download failed."
+msgstr "Approved quote download failed."
+
+#. js-lingui-id: NHyyrQ
+#: src/modules/r26-prod/components/R26Batch11ConsolePage.tsx
+msgid "Build a quote using published product prices, quantities, terms and discounts."
+msgstr "Build a quote using published product prices, quantities, terms and discounts."
+
+#. js-lingui-id: /pWfaB
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Could not download the approved quote."
+msgstr "Could not download the approved quote."
+
+#. js-lingui-id: DeHgBj
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Download approved quote"
+msgstr "Download approved quote"
+
+#. js-lingui-id: 9fMZOl
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Approve this quote revision"
+msgstr "Approve this quote revision"
+
+#. js-lingui-id: 3uWKPs
+#: src/modules/r26-prod/components/R26QuoteGrid.tsx
+msgid "Pricebook unavailable. Check the version and currency."
+msgstr "Pricebook unavailable. Check the version and currency."
+
+#. js-lingui-id: PhsO66
+#: src/modules/r26-prod/components/R26QuoteGrid.tsx
+msgid "Quote items"
+msgstr "Quote items"
+
+#. js-lingui-id: 0VB+dW
+#: src/modules/r26-prod/components/R26QuoteGrid.tsx
+msgid "Loading pricebook"
+msgstr "Loading pricebook"
+
+#. js-lingui-id: OeWfAP
+#: src/modules/r26-prod/components/R26QuoteGrid.tsx
+msgid "Load pricebook"
+msgstr "Load pricebook"
+
+#. js-lingui-id: mT3tEQ
+#: src/modules/r26-prod/components/R26QuoteGrid.tsx
+msgid "Add a product"
+msgstr "Add a product"
+
+#. js-lingui-id: sQ24Vc
+#: src/modules/r26-prod/components/R26QuoteGrid.tsx
+msgid "Choose a product"
+msgstr "Choose a product"
+
+#. js-lingui-id: oBEdft
+#: src/modules/r26-prod/components/R26QuoteGrid.tsx
+msgid "Load a pricebook and add at least one product."
+msgstr "Load a pricebook and add at least one product."
+
+#. js-lingui-id: K47k8R
+#: src/modules/r26-prod/components/R26QuoteGrid.tsx
+msgid "Product"
+msgstr "Product"
+
+#. js-lingui-id: WHau/6
+#: src/modules/r26-prod/components/R26QuoteGrid.tsx
+msgid "Months"
+msgstr "Months"
+
+#. js-lingui-id: ypJ62C
+#: src/modules/r26-prod/components/R26QuoteGrid.tsx
+msgid "Discount %"
+msgstr "Discount %"
+
+#. js-lingui-id: 26pRoa
+#: src/modules/r26-prod/components/R26QuoteGrid.tsx
+msgid "Remove product"
+msgstr "Remove product"
+
+#. js-lingui-id: R3U4Al
+#: src/modules/r26-prod/components/R26QuoteGrid.tsx
+msgid "Deal desk approval required."
+msgstr "Deal desk approval required."

@@ -4,6 +4,7 @@ import { strict as assert } from 'node:assert';
 import { type DataSource } from 'typeorm';
 import { ReserveR26ClaimsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234070-reserve-r26-claims';
 import { GuardR26HierarchiesFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234068-guard-r26-hierarchies';
+import { InstallR26PricebooksFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798767540694-install-r26-pricebooks';
 import { InstallR26FoundationFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1797949407596-install-r26-foundation';
 import { getRegisteredInstanceCommandMetadata } from 'src/engine/core-modules/upgrade/decorators/registered-instance-command.decorator';
 
@@ -57,6 +58,7 @@ export async function verifyR26Upgrade(
     GuardR26HierarchiesFastInstanceCommand,
     ReserveR26ClaimsFastInstanceCommand,
     IndexR26AccountsFastInstanceCommand,
+    InstallR26PricebooksFastInstanceCommand,
     MaterializeR26FormulasSlowInstanceCommand,
   ]) {
     const step = new Step();

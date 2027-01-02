@@ -1,4 +1,6 @@
 import { R26FormulaEditor } from './R26FormulaEditor';
+import { R26QuoteGrid } from './R26QuoteGrid';
+import { downloadApprovedQuote, type R26ClientOptions } from '../api/r26Client';
 import { t } from '@lingui/core/macro';
 import { doNotTranslate } from 'twenty-shared/i18n';
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
@@ -84,6 +86,7 @@ export interface R26FeatureControlPanelProps {
   readonly onStreamCheckpoints?: (
     recordId: string,
   ) => Promise<readonly R26CheckpointEvent[]> | void;
+  readonly catalogOptions?: R26ClientOptions;
   readonly streamEndpointBase?: string;
   readonly authToken?: string;
   readonly apiKey?: string;
@@ -522,6 +525,7 @@ export const R26FeatureControlPanel = ({
   onDelete,
   onReload,
   onStreamCheckpoints,
+  catalogOptions,
   streamEndpointBase,
   authToken,
   apiKey,
@@ -1088,6 +1092,22 @@ export const R26FeatureControlPanel = ({
                     }
                   />
                 )}
+                {featureKey === 'R26-F55' && (
+                  <R26QuoteGrid
+                    key={JSON.stringify([
+                      formState.pricebookVersion,
+                      formState.currency,
+                    ])}
+                    revision={String(formState.pricebookVersion ?? '')}
+                    currency={String(formState.currency ?? '')}
+                    options={catalogOptions ?? {}}
+                    disabled={mutating}
+                    value={createBase?.lineItems}
+                    onChange={(lineItems) =>
+                      setCreateBase((current) => ({ ...current, lineItems }))
+                    }
+                  />
+                )}
                 {featureKey === 'R26-F68' && (
                   <R26CandidateEditor
                     value={createBase?.candidates}
@@ -1272,6 +1292,27 @@ export const R26FeatureControlPanel = ({
                                 }
                               />
                             )}
+                            {featureKey === 'R26-F55' && (
+                              <R26QuoteGrid
+                                key={JSON.stringify([
+                                  editFormState.pricebookVersion,
+                                  editFormState.currency,
+                                ])}
+                                revision={String(
+                                  editFormState.pricebookVersion ?? '',
+                                )}
+                                currency={String(editFormState.currency ?? '')}
+                                options={catalogOptions ?? {}}
+                                disabled={mutating}
+                                value={editBasePayload?.lineItems}
+                                onChange={(lineItems) =>
+                                  setEditBasePayload((current) => ({
+                                    ...current,
+                                    lineItems,
+                                  }))
+                                }
+                              />
+                            )}
                             {featureKey === 'R26-F68' && (
                               <R26CandidateEditor
                                 value={editBasePayload.candidates}
@@ -1355,6 +1396,56 @@ export const R26FeatureControlPanel = ({
                           >
                             {t`Stream Checkpoints`}{' '}
                           </button>
+                          {featureKey === 'R26-F55' &&
+                            record.status === 'COMPLETED' && (
+                              <button
+                                type="button"
+                                data-testid="cpq-download"
+                                style={panelStyles.buttonSecondary}
+                                onClick={() =>
+                                  void downloadApprovedQuote(
+                                    record.id,
+                                    catalogOptions,
+                                  ).catch(() =>
+                                    setLocalError(
+                                      t`Could not download the approved quote.`,
+                                    ),
+                                  )
+                                }
+                              >
+                                {t`Download approved quote`}
+                              </button>
+                            )}
+                          {featureKey === 'R26-F55' &&
+                            onUpdate &&
+                            record.status !== 'COMPLETED' &&
+                            typeof record.payload.manifest === 'object' &&
+                            record.payload.manifest !== null &&
+                            'quoteDigestSha256' in record.payload.manifest &&
+                            typeof record.payload.manifest.quoteDigestSha256 ===
+                              'string' && (
+                              <button
+                                type="button"
+                                disabled={mutating}
+                                data-testid="cpq-approve"
+                                onClick={() =>
+                                  void onUpdate(
+                                    record.id,
+                                    {
+                                      status: 'COMPLETED',
+                                      approvalDigest: (
+                                        record.payload.manifest as {
+                                          quoteDigestSha256: string;
+                                        }
+                                      ).quoteDigestSha256,
+                                    },
+                                    record.version,
+                                  )
+                                }
+                              >
+                                {t`Approve this quote revision`}
+                              </button>
+                            )}
                           {featureKey === 'R26-F68' &&
                             onUpdate &&
                             record.payload.unmerged !== true &&

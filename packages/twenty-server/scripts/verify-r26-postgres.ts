@@ -84,13 +84,13 @@ const run = async () => {
     const [rls] = await owner.query(
       "SELECT count(*) FROM pg_class WHERE relnamespace='core'::regnamespace AND relkind='r' AND relrowsecurity AND relforcerowsecurity",
     );
-    assert.equal(Number(rls.count), 115);
+    assert.equal(Number(rls.count), 116);
     const [indexes] = await owner.query(
       "SELECT count(*) FROM pg_indexes WHERE schemaname='core' AND indexdef LIKE '%jsonb_path_ops%'",
     );
     assert.equal(Number(indexes.count), 80);
     report(
-      'PASS 18 migrations, rollback and reapply, 115 forced RLS tables, 80 payload indexes',
+      'PASS 18 migrations, rollback and reapply, 116 forced RLS tables, 80 payload indexes',
     );
     await owner.query(
       `GRANT USAGE ON SCHEMA core TO ${name}; GRANT INSERT,DELETE ON core.r26_formula_outputs TO ${name}; GRANT SELECT ON ALL TABLES IN SCHEMA core TO ${name};`,
@@ -107,6 +107,7 @@ const run = async () => {
           : 'INSERT,UPDATE,DELETE';
       await owner.query(`GRANT ${grants} ON core."${table}" TO ${name}`);
     }
+    await owner.query(`GRANT INSERT ON core.r26_pricebooks TO ${name}`);
     await runtime.initialize();
     const sessions = new R26TenantRlsSessionService(runtime);
     const emitter = new EventEmitter2();
@@ -687,6 +688,55 @@ const run = async () => {
           [other],
         );
         assert.equal((await call('POST', pair.alias, {})).status, 400, code);
+        if (code === 'R26-F55') {
+          const book = {
+            pricebookVersion: body.pricebookVersion,
+            currency: body.currency,
+            products: body.lineItems,
+          };
+          assert.equal(
+            (await call('POST', pair.alias + '/catalog', book)).status,
+            403,
+          );
+          await owner.query(
+            'UPDATE core."role" SET "canCreateAllObjectRecords"=true, "canUpdateAllObjectRecords"=true, "canDestroyAllObjectRecords"=true, "canUpdateAllSettings"=true WHERE id=$1',
+            [role],
+          );
+          assert.equal(
+            (
+              await call('POST', pair.alias + '/catalog', book, {
+                cookie: 'fixture=member',
+                'x-r26-request': '1',
+              })
+            ).status,
+            201,
+          );
+          await owner.query(
+            'UPDATE core."role" SET "canCreateAllObjectRecords"=false, "canUpdateAllObjectRecords"=false, "canDestroyAllObjectRecords"=false, "canUpdateAllSettings"=false WHERE id=$1',
+            [role],
+          );
+          const lookup =
+            pair.primary +
+            '/catalog?pricebookVersion=' +
+            book.pricebookVersion +
+            '&currency=' +
+            book.currency;
+          assert.equal((await call('GET', lookup)).status, 200);
+          assert.equal(
+            (await call('GET', lookup, undefined, { 'x-api-key': foreignKey }))
+              .status,
+            404,
+          );
+          const cheap = {
+            ...body.lineItems[0],
+            tiers: [{ upToUnits: null, unitPriceCents: 1 }],
+          };
+          assert.equal(
+            (await call('POST', pair.alias, { ...body, lineItems: [cheap] }))
+              .status,
+            409,
+          );
+        }
         const race = await Promise.all([
           call('POST', pair.primary, body),
           call('POST', pair.alias, body),
@@ -811,6 +861,50 @@ const run = async () => {
         }
         const alias = pair.alias + '/' + id;
         const foreign = { 'x-api-key': foreignKey };
+        if (code === 'R26-F55') {
+          const query = {
+            query:
+              'query Read($id:ID!) { cpqQuote(id:$id) { id version opportunityId manifest { netTcvCents quoteDigestSha256 } } }',
+            variables: { id },
+          };
+          const read = await call('POST', pair.primary + '/graphql', query);
+          assert.equal(read.status, 200);
+          const record = JSON.parse(read.raw).data.cpqQuote;
+          assert.equal(record.id, id);
+          assert.equal(record.opportunityId, body.opportunityId);
+          assert.equal(
+            record.manifest.quoteDigestSha256,
+            resource(race[0].raw).payloadJson.manifest.quoteDigestSha256,
+          );
+          assert.equal((await call('GET', path + '/pdf')).status, 409);
+          assert.equal(
+            (await call('GET', path + '/pdf', undefined, foreign)).status,
+            404,
+          );
+          const denied = await call(
+            'POST',
+            pair.alias + '/graphql',
+            query,
+            foreign,
+          );
+          assert.deepEqual(JSON.parse(denied.raw), {
+            data: { cpqQuote: null },
+          });
+          assert.equal(
+            (await call('POST', pair.alias + '/graphql', query, {})).status,
+            401,
+          );
+          const secret = await call('POST', pair.alias + '/graphql', {
+            ...query,
+            query: '{ cpqQuote(id:"x") { attestationSignature } }',
+          });
+          assert.ok(JSON.parse(secret.raw).errors.length);
+          const mutation = await call('POST', pair.primary + '/graphql', {
+            query: 'mutation { delete }',
+          });
+          assert.equal(mutation.status, 400);
+          report('PASS cpqQuote scoped GraphQL and foreign record denial');
+        }
         assert.equal(
           (await call('GET', alias, undefined, foreign)).status,
           404,

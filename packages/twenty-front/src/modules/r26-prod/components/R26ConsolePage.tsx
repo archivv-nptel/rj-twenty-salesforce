@@ -734,6 +734,12 @@ export const R26ConsolePage = ({
 
         <R26FeatureControlPanel
           key={activeFeature}
+          catalogOptions={{
+            baseUrl,
+            apiKey,
+            authToken,
+            useAlias: aliasRouteEnabled,
+          }}
           featureKey={activeFeature}
           featureLabel={activeMeta.label}
           featureDescription={activeMeta.description}

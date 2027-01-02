@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Inject,
   HttpException,
   BadRequestException,
@@ -7,6 +8,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  PricebookSchema,
+  ProductSchema,
+  type Pricebook,
   CreateCpqQuoteSchema,
   F55_EVENT_TYPE,
   F55_MAX_SELF_SERVE_DISCOUNT_PCT,
@@ -46,7 +50,7 @@ export type CpqQuoteManifest = {
   netTcvCents: number;
   netAcvCents: number;
   requiresDealDeskApproval: boolean;
-  meetsQuoteSpeedSla: boolean;
+  meetsQuoteSpeedSla: boolean | null;
   quoteDigestSha256: string;
   attestationHmac: string;
 };
@@ -140,7 +144,7 @@ export function buildCpqQuoteManifest(params: {
   pricebookVersion: string;
   currency: string;
   lineItems: readonly QuoteLineItem[];
-  quoteDurationSec: number;
+  quoteDurationSec?: number;
   signingSecret: string;
 }): CpqQuoteManifest {
   const seenSkus = new Set<string>();
@@ -173,7 +177,10 @@ export function buildCpqQuoteManifest(params: {
   const requiresDealDeskApproval = pricedLines.some(
     (l) => l.requiresDealDeskApproval,
   );
-  const meetsQuoteSpeedSla = params.quoteDurationSec <= 120;
+  const meetsQuoteSpeedSla =
+    params.quoteDurationSec === undefined
+      ? null
+      : params.quoteDurationSec <= 120;
 
   const canonical = JSON.stringify({
     opportunityId: params.opportunityId,
@@ -228,6 +235,57 @@ export class R26F55CpqQuotePricerService {
     };
   }
 
+  async publish(tenantId: string, actorId: string, book: Pricebook) {
+    await this.resilience.assertRateLimit(tenantId);
+    const skus = new Set<string>();
+    for (const product of book.products) {
+      if (skus.has(product.sku)) {
+        throw new BadRequestException('Duplicate catalog SKU');
+      }
+      skus.add(product.sku);
+      priceLineItemDeterministic({
+        ...product,
+        quantity: 1,
+        termMonths: 1,
+        discountPct: 0,
+      });
+    }
+    if (!(await this.repository.publishPricebook(tenantId, actorId, book))) {
+      throw new ConflictException('Pricebook already published');
+    }
+    return book;
+  }
+  async catalog(tenantId: string, pricebookVersion: string, currency: string) {
+    const products = await this.repository.catalog(
+      tenantId,
+      pricebookVersion,
+      currency,
+    );
+    if (!products) {
+      throw new NotFoundException('Pricebook unavailable');
+    }
+    return PricebookSchema.parse({ pricebookVersion, currency, products });
+  }
+  private async verifyCatalog(
+    tenantId: string,
+    version: string,
+    currency: string,
+    items: QuoteLineItem[],
+  ) {
+    const book = await this.catalog(tenantId, version, currency);
+    for (const item of items) {
+      const product = book.products.find((product) => product.sku === item.sku);
+      if (
+        !product ||
+        JSON.stringify(product) !== JSON.stringify(ProductSchema.parse(item))
+      ) {
+        throw new ConflictException(
+          'SKU terms differ from the published pricebook',
+        );
+      }
+    }
+  }
+
   public async createQuote(
     tenantId: string,
     actorId: string,
@@ -261,6 +319,12 @@ export class R26F55CpqQuotePricerService {
       };
     }
 
+    await this.verifyCatalog(
+      tenantId,
+      input.pricebookVersion,
+      input.currency,
+      input.lineItems,
+    );
     const secret = this.envService.getValidatedConfig().signingSecret;
     const manifest = buildCpqQuoteManifest({
       tenantId,
@@ -268,7 +332,6 @@ export class R26F55CpqQuotePricerService {
       pricebookVersion: input.pricebookVersion,
       currency: input.currency,
       lineItems: input.lineItems,
-      quoteDurationSec: (performance.now() - startMs) / 1000,
       signingSecret: secret,
     });
 
@@ -276,7 +339,6 @@ export class R26F55CpqQuotePricerService {
       opportunityId: input.opportunityId,
       pricebookVersion: input.pricebookVersion,
       currency: input.currency,
-      quoteDurationSec: (performance.now() - startMs) / 1000,
       lineItems: input.lineItems,
       manifest,
       revisions: [],
@@ -301,6 +363,10 @@ export class R26F55CpqQuotePricerService {
       throw error;
     }
 
+    const saved = result.record.payloadJson.manifest as CpqQuoteManifest;
+    if (!result.replayed && saved.requiresDealDeskApproval) {
+      this.repository.requestApproval(result.record, saved, input.lineItems);
+    }
     await this.resilience.recordSuccess(tenantId);
 
     return {
@@ -309,17 +375,17 @@ export class R26F55CpqQuotePricerService {
       replayed: result.replayed,
       checkpointId: result.checkpointId,
       degradedMode: false,
-      manifest,
+      manifest: saved,
       event: buildCloudEvent({
         eventType: F55_EVENT_TYPE,
         source: '/api/v2/r26/f55/cpq-quote-pricer',
         subject: result.record.id,
         data: {
           tenantId,
-          opportunityId: manifest.opportunityId,
-          netTcvCents: manifest.netTcvCents,
-          requiresDealDeskApproval: manifest.requiresDealDeskApproval,
-          quoteDigestSha256: manifest.quoteDigestSha256,
+          opportunityId: saved.opportunityId,
+          netTcvCents: saved.netTcvCents,
+          requiresDealDeskApproval: saved.requiresDealDeskApproval,
+          quoteDigestSha256: saved.quoteDigestSha256,
           replayed: result.replayed,
         },
       }),
@@ -342,9 +408,44 @@ export class R26F55CpqQuotePricerService {
     };
   }
 
-  public async getQuote(tenantId: string, id: string): Promise<R26StateRow> {
+  public async findQuote(tenantId: string, id: string) {
     await this.resilience.assertRateLimit(tenantId);
-    const found = await this.repository.findById(FEATURE_CODE, tenantId, id);
+    return this.repository.findById(FEATURE_CODE, tenantId, id);
+  }
+
+  async approvedPdf(tenantId: string, id: string) {
+    const record = await this.getQuote(tenantId, id);
+    const approved = record.payloadJson.approval;
+    if (
+      record.status !== 'COMPLETED' ||
+      !approved ||
+      typeof approved !== 'object' ||
+      !('digest' in approved)
+    ) {
+      throw new ConflictException('Only approved quotes can be exported');
+    }
+    const input = CreateCpqQuoteSchema.parse(record.payloadJson);
+    const manifest = buildCpqQuoteManifest({
+      tenantId,
+      ...input,
+      signingSecret: this.envService.getValidatedConfig().signingSecret,
+    });
+    if (approved.digest !== manifest.quoteDigestSha256) {
+      throw new ConflictException(
+        'Quote approval no longer matches the priced lines',
+      );
+    }
+    const { renderApprovedQuote } = await import('./approved-quote-pdf');
+    return renderApprovedQuote(
+      record.id,
+      record.version,
+      manifest,
+      input.lineItems,
+    );
+  }
+
+  public async getQuote(tenantId: string, id: string): Promise<R26StateRow> {
+    const found = await this.findQuote(tenantId, id);
     if (!found) {
       throw new NotFoundException({
         code: 'RESOURCE_NOT_FOUND',
@@ -359,6 +460,7 @@ export class R26F55CpqQuotePricerService {
     actorId: string,
     id: string,
     input: UpdateCpqQuoteInput,
+    canApproveDiscount = false,
   ) {
     await this.resilience.assertRateLimit(tenantId);
     const existing = await this.getQuote(tenantId, id);
@@ -375,40 +477,89 @@ export class R26F55CpqQuotePricerService {
     const pricebookVersion =
       input.pricebookVersion ?? previous.pricebookVersion;
     const revisions = (current.revisions ?? []) as Record<string, unknown>[];
-    const terms = ({ productName, pricingModel, tiers }: QuoteLineItem) =>
-      JSON.stringify({ productName, pricingModel, tiers });
-    if (pricebookVersion === previous.pricebookVersion) {
-      for (const item of nextItems) {
-        const original = previous.lineItems.find((old) => old.sku === item.sku);
-        if (!original || terms(original) !== terms(item)) {
-          throw new ConflictException(
-            'Publish changed SKU terms under a new pricebook version',
-          );
-        }
-      }
-    } else if (
-      !input.lineItems ||
-      revisions.some((row) => row.pricebookVersion === pricebookVersion)
+    if (
+      pricebookVersion !== previous.pricebookVersion &&
+      (!input.lineItems ||
+        revisions.some((row) => row.pricebookVersion === pricebookVersion))
     ) {
       throw new ConflictException(
-        'Supply the new pricebook items and a fresh version',
+        'Supply items from a fresh pricebook revision',
       );
     }
+    await this.verifyCatalog(
+      tenantId,
+      pricebookVersion,
+      previous.currency,
+      nextItems,
+    );
+    const completing = input.status === 'COMPLETED';
+    const reviewedAt = new Date();
+    const quoteDurationSec = Math.max(
+      0,
+      (reviewedAt.getTime() - existing.createdAt.getTime()) / 1000,
+    );
     const manifest = buildCpqQuoteManifest({
       tenantId,
       ...previous,
+      quoteDurationSec: completing ? quoteDurationSec : undefined,
       pricebookVersion,
       lineItems: nextItems,
       signingSecret: this.envService.getValidatedConfig().signingSecret,
     });
-    if (input.status === 'COMPLETED' && manifest.requiresDealDeskApproval) {
-      throw new ConflictException('Deal desk approval required');
+    if (input.approvalDigest && !completing) {
+      throw new BadRequestException('Approval requires completion');
+    }
+    if (completing && (input.lineItems || input.pricebookVersion)) {
+      throw new ConflictException('Save repricing before approval');
+    }
+    if (
+      completing &&
+      manifest.requiresDealDeskApproval &&
+      !canApproveDiscount
+    ) {
+      throw new ForbiddenException(
+        'Deal desk approval requires an administrator',
+      );
+    }
+    if (
+      completing &&
+      (manifest.requiresDealDeskApproval || input.approvalDigest) &&
+      input.approvalDigest !== manifest.quoteDigestSha256
+    ) {
+      throw new ConflictException('Confirm the current quote digest');
     }
     const snapshot = {
       ...previous,
       version: existing.version,
       manifest: current.manifest,
     };
+    const signatureRequest = completing
+      ? {
+          tenantId,
+          quoteId: id,
+          version: existing.version + 1,
+          opportunityId: manifest.opportunityId,
+          quoteDigestSha256: manifest.quoteDigestSha256,
+          pricebookVersion,
+          currency: manifest.currency,
+          netTcvCents: manifest.netTcvCents,
+          approvedAt: reviewedAt.toISOString(),
+          idempotencyKey:
+            id +
+            '-' +
+            (existing.version + 1) +
+            '-' +
+            manifest.quoteDigestSha256,
+          lineItems: manifest.pricedLines.map((line, index) => ({
+            sku: line.sku,
+            description: nextItems[index].productName,
+            quantity: 1,
+            unitPriceCents: line.lineTcvCents,
+            units: nextItems[index].quantity,
+            termMonths: nextItems[index].termMonths,
+          })),
+        }
+      : null;
     const updated = await this.repository.updateOptimistic(FEATURE_CODE, {
       id,
       tenantId,
@@ -419,7 +570,22 @@ export class R26F55CpqQuotePricerService {
         ...current,
         pricebookVersion,
         revisions: [...revisions, snapshot],
-        approvedBy: input.status === 'COMPLETED' ? actorId : null,
+        signatureRequest,
+        quoteDurationSec: completing ? quoteDurationSec : null,
+        approvedBy: completing ? actorId : null,
+        approval: completing
+          ? {
+              quoteId: id,
+              approvedBy: actorId,
+              approvedAt: reviewedAt.toISOString(),
+              reviewedVersion: existing.version,
+              digest: manifest.quoteDigestSha256,
+              pricebookVersion,
+              netTcvCents: manifest.netTcvCents,
+              currency: previous.currency,
+              dealDesk: manifest.requiresDealDeskApproval,
+            }
+          : null,
         lineItems: nextItems,
         manifest,
       },
@@ -430,6 +596,12 @@ export class R26F55CpqQuotePricerService {
       unitsConsumed: 1,
     });
 
+    if (signatureRequest) {
+      this.repository.requestSignature(updated, signatureRequest);
+    }
+    if (!completing && manifest.requiresDealDeskApproval) {
+      this.repository.requestApproval(updated, manifest, nextItems);
+    }
     return {
       featureCode: FEATURE_CODE,
       record: updated,
