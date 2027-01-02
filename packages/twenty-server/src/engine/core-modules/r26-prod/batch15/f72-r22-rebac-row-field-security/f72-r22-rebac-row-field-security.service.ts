@@ -344,7 +344,7 @@ export class R26F72R22RebacRowFieldSecurityService {
       ...sanitizedInput,
       evaluation: {
         ...evaluation,
-        checkLatencyMs: 0,
+        checkLatencyMs: evaluation.checkLatencyMs,
         measuredLatencyMs: evaluation.checkLatencyMs,
       },
       degradedFallbackUsed: isDegraded,
@@ -421,10 +421,10 @@ export class R26F72R22RebacRowFieldSecurityService {
     };
   }
 
-  public async listSecurityPolicies(tenantId: string) {
+  public async listSecurityPolicies(tenantId: string, owner: string | null) {
     await this.resilience.assertRateLimit(tenantId);
     try {
-      const items = await this.store.listByTenant(F72_FEATURE_CODE, tenantId);
+      const items = await this.store.visiblePolicies(tenantId, owner);
       return {
         feature: F72_FEATURE_CODE,
         tenantId,
@@ -439,11 +439,16 @@ export class R26F72R22RebacRowFieldSecurityService {
     }
   }
 
-  public async getSecurityPolicy(tenantId: string, id: string) {
+  public async getSecurityPolicy(
+    tenantId: string,
+    id: string,
+    owner: string | null,
+  ) {
     await this.resilience.assertRateLimit(tenantId);
     let record: R26StateRow | null;
     try {
-      record = await this.store.findById(F72_FEATURE_CODE, tenantId, id);
+      record =
+        (await this.store.visiblePolicies(tenantId, owner, id))[0] ?? null;
     } catch (error: unknown) {
       if (!(error instanceof HttpException)) {
         await this.resilience.recordFailure(tenantId);
@@ -459,9 +464,11 @@ export class R26F72R22RebacRowFieldSecurityService {
   public async streamSecurityPolicy(
     tenantId: string,
     id: string,
+    owner: string | null,
   ): Promise<string> {
     await this.resilience.assertRateLimit(tenantId);
-    const record = await this.store.findById(F72_FEATURE_CODE, tenantId, id);
+    const record =
+      (await this.store.visiblePolicies(tenantId, owner, id))[0] ?? null;
     if (!record) {
       throw new NotFoundException(`R22 ReBAC policy '${id}' not found`);
     }

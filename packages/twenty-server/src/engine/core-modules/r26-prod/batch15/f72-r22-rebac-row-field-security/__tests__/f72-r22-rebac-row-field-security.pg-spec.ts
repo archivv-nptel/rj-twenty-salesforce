@@ -164,6 +164,23 @@ describe('R26-F72 Granular R22 ReBAC Row, Field & Territory Security', () => {
       basePayload,
       'idem-f72-001',
     );
+    const peer = makeReq('member-peer', 'ws-alpha');
+    expect((await controller.list(peer)).items).toHaveLength(0);
+    await expect(controller.getOne(peer, created.record.id)).rejects.toThrow(
+      NotFoundException,
+    );
+    await expect(controller.stream(peer, created.record.id)).rejects.toThrow(
+      NotFoundException,
+    );
+    expect((await controller.list(memberReq)).items).toHaveLength(1);
+    expect(
+      (
+        await controller.getOne(
+          makeReq('admin-1', 'ws-alpha'),
+          created.record.id,
+        )
+      ).record.id,
+    ).toBe(created.record.id);
     expect(created.feature).toBe(F72_FEATURE_CODE);
     expect(created.replayed).toBe(false);
     expect(created.cloudEvent.type).toBe(F72_EVENT_TYPE);

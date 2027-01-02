@@ -88,7 +88,10 @@ export class R26F72R22RebacRowFieldSecurityController {
     const principal = await this.authGuard.authenticateRequest(request, {
       requiredRole: 'viewer',
     });
-    return this.service.listSecurityPolicies(principal.tenantId);
+    return this.service.listSecurityPolicies(
+      principal.tenantId,
+      principal.roles.includes('admin') ? null : principal.actorId,
+    );
   }
 
   @Get('usage')
@@ -129,7 +132,11 @@ export class R26F72R22RebacRowFieldSecurityController {
     const principal = await this.authGuard.authenticateRequest(request, {
       requiredRole: 'viewer',
     });
-    return this.service.getSecurityPolicy(principal.tenantId, id);
+    return this.service.getSecurityPolicy(
+      principal.tenantId,
+      id,
+      principal.roles.includes('admin') ? null : principal.actorId,
+    );
   }
 
   @Get(':id/stream')
@@ -142,7 +149,11 @@ export class R26F72R22RebacRowFieldSecurityController {
     const principal = await this.authGuard.authenticateRequest(request, {
       requiredRole: 'viewer',
     });
-    return this.service.streamSecurityPolicy(principal.tenantId, id);
+    return this.service.streamSecurityPolicy(
+      principal.tenantId,
+      id,
+      principal.roles.includes('admin') ? null : principal.actorId,
+    );
   }
 
   @Patch(':id')

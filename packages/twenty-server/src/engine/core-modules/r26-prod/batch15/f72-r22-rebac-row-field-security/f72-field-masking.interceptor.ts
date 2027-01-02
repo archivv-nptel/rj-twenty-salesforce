@@ -46,14 +46,6 @@ type R26RequestWithPrincipal = {
   readonly r26Principal?: R26PrincipalWithPermissions;
 };
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const proto = Object.getPrototypeOf(value) as unknown;
-  return proto === Object.prototype || proto === null;
-}
-
 function canPrincipalUnmask(
   principal: R26PrincipalWithPermissions | undefined,
 ): boolean {
@@ -97,14 +89,16 @@ function walkAndMask(
     return result;
   }
 
-  if (!isPlainObject(value)) {
+  if (value instanceof Date) {
     return value;
   }
 
   seen.add(value);
   const masked: Record<string, unknown> = {};
   for (const [key, entryValue] of Object.entries(value)) {
-    if (SENSITIVE_FIELD_KEYS.has(key.toLowerCase())) {
+    if (
+      SENSITIVE_FIELD_KEYS.has(key.replace(/[^a-z0-9]/gi, '').toLowerCase())
+    ) {
       masked[key] = REDACTED_MARKER;
     } else {
       masked[key] = walkAndMask(entryValue, depth + 1, seen);
