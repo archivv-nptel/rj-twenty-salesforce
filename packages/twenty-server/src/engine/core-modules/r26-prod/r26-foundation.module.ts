@@ -15,7 +15,9 @@ import { R26F62BuyingIntentFeedController } from 'src/engine/core-modules/r26-pr
 import { R26F62BuyingIntentFeedService } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/f62-buying-intent-feed.service';
 import { R26F61MultiTouchAttributionController } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.controller';
 import { R26F61MultiTouchAttributionService } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.service';
+import { R26F05RevenueForecastController } from 'src/engine/core-modules/r26-prod/batch1/f05-revenue-forecasting/f05-revenue-forecasting.controller';
 import { R26F55CpqQuotePricerController } from 'src/engine/core-modules/r26-prod/batch11/f55-cpq-quote-pricer/f55-cpq-quote-pricer.controller';
+import { R26F05RevenueForecastService } from 'src/engine/core-modules/r26-prod/batch1/f05-revenue-forecasting/f05-revenue-forecasting.service';
 import { R26F55CpqQuotePricerService } from 'src/engine/core-modules/r26-prod/batch11/f55-cpq-quote-pricer/f55-cpq-quote-pricer.service';
 import { R26F02DealToCashController } from 'src/engine/core-modules/r26-prod/batch1/f02-deal-to-cash/f02-deal-to-cash.controller';
 import { R26F47FxSplitCreditController } from 'src/engine/core-modules/r26-prod/batch10/f47-fx-split-credit/f47-fx-split-credit.controller';
@@ -83,6 +85,7 @@ const PROVIDERS = [
   R26F63OutboundAbTestingService,
   R26F62BuyingIntentFeedService,
   R26F61MultiTouchAttributionService,
+  R26F05RevenueForecastService,
   R26F55CpqQuotePricerService,
   R26F02DealToCashService,
   R26F47FxSplitCreditService,
@@ -140,6 +143,7 @@ const R26_CONTROLLERS = [
   R26F63OutboundAbTestingController,
   R26F62BuyingIntentFeedController,
   R26F61MultiTouchAttributionController,
+  R26F05RevenueForecastController,
   R26F55CpqQuotePricerController,
   R26F02DealToCashController,
   R26F47FxSplitCreditController,

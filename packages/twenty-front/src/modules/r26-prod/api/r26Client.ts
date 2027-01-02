@@ -346,7 +346,17 @@ export const listR26Records = async (
     if (!rawItems) {
       throw new R26ApiError(t`Invalid list response`, 502);
     }
-    const items = rawItems.map((entry) => normalizeRecord(entry, featureKey));
+    const items = rawItems.map((entry) =>
+      normalizeRecord(
+        featureKey === 'R26-F05' &&
+          isRecord(entry) &&
+          isRecord(entry.forecast) &&
+          isRecord(entry.record)
+          ? entry.record
+          : entry,
+        featureKey,
+      ),
+    );
     const degradedMode =
       typeof body.degradedMode === 'boolean'
         ? body.degradedMode
