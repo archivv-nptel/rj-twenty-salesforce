@@ -385,6 +385,7 @@ import { InstallR26FoundationFastInstanceCommand } from 'src/database/commands/u
 import { GuardR26HierarchiesFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234068-guard-r26-hierarchies';
 import { ReserveR26ClaimsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234070-reserve-r26-claims';
 import { IndexR26AccountsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234072-index-r26-accounts';
+import { ProjectR26AttributionTouchesSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000100-project-r26-attribution-touches';
 import { MaterializeR26FormulasSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000120-materialize-r26-formulas';
 
 export const INSTANCE_COMMANDS = [
@@ -773,5 +774,6 @@ export const INSTANCE_COMMANDS = [
   GuardR26HierarchiesFastInstanceCommand,
   ReserveR26ClaimsFastInstanceCommand,
   IndexR26AccountsFastInstanceCommand,
+  ProjectR26AttributionTouchesSlowInstanceCommand,
   MaterializeR26FormulasSlowInstanceCommand,
 ];

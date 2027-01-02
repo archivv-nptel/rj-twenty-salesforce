@@ -1,4 +1,5 @@
 import { IndexR26AccountsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234072-index-r26-accounts';
+import { ProjectR26AttributionTouchesSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000100-project-r26-attribution-touches';
 import { MaterializeR26FormulasSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000120-materialize-r26-formulas';
 import { strict as assert } from 'node:assert';
 import { type DataSource } from 'typeorm';
@@ -57,6 +58,7 @@ export async function verifyR26Upgrade(
     GuardR26HierarchiesFastInstanceCommand,
     ReserveR26ClaimsFastInstanceCommand,
     IndexR26AccountsFastInstanceCommand,
+    ProjectR26AttributionTouchesSlowInstanceCommand,
     MaterializeR26FormulasSlowInstanceCommand,
   ]) {
     const step = new Step();

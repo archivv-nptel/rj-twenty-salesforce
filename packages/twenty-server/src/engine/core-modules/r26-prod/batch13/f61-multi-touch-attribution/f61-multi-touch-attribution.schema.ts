@@ -50,7 +50,7 @@ export const CreateMultiTouchAttributionSchema = z.object({
 export const UpdateMultiTouchAttributionSchema = z.object({
   dealId: z.string().optional(),
   accountId: z.string().optional(),
-  consentReceiptId: z.string().optional(),
+  consentReceiptId: z.string().trim().min(8).max(128).optional(),
   expectedVersion: z.number().int().min(1),
   model: AttributionModelSchema.optional(),
   revenueCents: z.number().int().positive().max(1000000000000).optional(),

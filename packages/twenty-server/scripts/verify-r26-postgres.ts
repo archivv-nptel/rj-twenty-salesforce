@@ -1,4 +1,5 @@
 import { MaterializeR26FormulasSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000120-materialize-r26-formulas';
+import { ProjectR26AttributionTouchesSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000100-project-r26-attribution-touches';
 import 'reflect-metadata';
 import { CANDIDATE_LOOKUP_SQL } from 'src/engine/core-modules/r26-prod/batch14/repositories/r26-batch14-state.repository';
 import { format } from 'node:util';
@@ -7,7 +8,8 @@ import { MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { strict as assert } from 'node:assert';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { attributionReceiptMessage } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/attribution-receipt';
+import { createHmac, createHash, randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { globSync, readFileSync } from 'node:fs';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -29,6 +31,8 @@ function report(...parts: unknown[]) {
 }
 
 const run = async () => {
+  const attributionSecret = randomBytes(32).toString('hex');
+  process.env.R26_ATTRIBUTION_RECEIPT_SECRET = attributionSecret;
   process.env.R26_SIGNING_SECRET = randomBytes(32).toString('hex');
   process.env.R26_ENCRYPTION_KEY = randomBytes(32).toString('hex');
   const url = process.env.R26_TEST_DATABASE_URL;
@@ -84,16 +88,16 @@ const run = async () => {
     const [rls] = await owner.query(
       "SELECT count(*) FROM pg_class WHERE relnamespace='core'::regnamespace AND relkind='r' AND relrowsecurity AND relforcerowsecurity",
     );
-    assert.equal(Number(rls.count), 115);
+    assert.equal(Number(rls.count), 116);
     const [indexes] = await owner.query(
       "SELECT count(*) FROM pg_indexes WHERE schemaname='core' AND indexdef LIKE '%jsonb_path_ops%'",
     );
     assert.equal(Number(indexes.count), 80);
     report(
-      'PASS 18 migrations, rollback and reapply, 115 forced RLS tables, 80 payload indexes',
+      'PASS 18 migrations, rollback and reapply, 116 forced RLS tables, 80 payload indexes',
     );
     await owner.query(
-      `GRANT USAGE ON SCHEMA core TO ${name}; GRANT INSERT,DELETE ON core.r26_formula_outputs TO ${name}; GRANT SELECT ON ALL TABLES IN SCHEMA core TO ${name};`,
+      `GRANT USAGE ON SCHEMA core TO ${name}; GRANT INSERT,DELETE ON core.r26_attribution_touches TO ${name}; GRANT INSERT,DELETE ON core.r26_formula_outputs TO ${name}; GRANT SELECT ON ALL TABLES IN SCHEMA core TO ${name};`,
     );
     for (const table of [
       ...owner.entityMetadatas.map((m) => m.tableName),
@@ -624,6 +628,7 @@ const run = async () => {
           createHash('sha256').update(foreignKey).digest('hex'),
         ],
       );
+      let browserReceipt = '';
       for (const code of contracts) {
         const pair = R26_ENDPOINTS[code];
         assert.ok(routes.has(pair.primary), code + ' missing controller');
@@ -644,7 +649,22 @@ const run = async () => {
           ];
         }
         if (code === 'R26-F61') {
-          body.consentReceiptId = randomUUID();
+          const expires = Math.floor(Date.now() / 1000) + 3600;
+          browserReceipt =
+            'v1.' +
+            expires +
+            '.' +
+            createHmac('sha256', attributionSecret)
+              .update(attributionReceiptMessage(other, body, expires))
+              .digest('hex');
+          body.consentReceiptId = browserReceipt;
+          browserReceipt =
+            'v1.' +
+            (expires + 1) +
+            '.' +
+            createHmac('sha256', attributionSecret)
+              .update(attributionReceiptMessage(other, body, expires + 1))
+              .digest('hex');
         }
         if (code === 'R26-F62') {
           body.consentReceiptId = randomUUID();
@@ -687,6 +707,17 @@ const run = async () => {
           [other],
         );
         assert.equal((await call('POST', pair.alias, {})).status, 400, code);
+        if (code === 'R26-F61') {
+          assert.equal(
+            (
+              await call('POST', pair.primary, {
+                ...body,
+                consentReceiptId: randomUUID(),
+              })
+            ).status,
+            403,
+          );
+        }
         const race = await Promise.all([
           call('POST', pair.primary, body),
           call('POST', pair.alias, body),
@@ -703,6 +734,45 @@ const run = async () => {
         const id = resource(race[0].raw).id;
         assert.ok(id);
         assert.equal(resource(race[1].raw).id, id);
+        if (code === 'R26-F61') {
+          const backfill =
+            new ProjectR26AttributionTouchesSlowInstanceCommand();
+          await owner.query(
+            'DELETE FROM core.r26_attribution_touches WHERE ledger_id=$1',
+            [id],
+          );
+          await backfill.runDataMigration(owner);
+          await backfill.runDataMigration(owner);
+          const tally = async (workspace: string) =>
+            sessions.runInTenantContext(workspace, (manager) =>
+              manager.query(
+                'SELECT count(*)::int AS count,sum(revenue_cents)::bigint AS total FROM core.r26_attribution_touches WHERE ledger_id=$1',
+                [id],
+              ),
+            );
+          assert.deepEqual(await tally(other), [
+            {
+              count: body.touchpoints.length,
+              total: String(body.revenueCents),
+            },
+          ]);
+          assert.deepEqual(await tally(foreignTenant), [
+            { count: 0, total: null },
+          ]);
+          await assert.rejects(
+            owner.query(
+              "UPDATE core.rj_twenty_salesforce_multi_touch_attribution_f61 SET payload_json=jsonb_set(payload_json,'{revenueCents}','0') WHERE id=$1",
+              [id],
+            ),
+            { code: '23514' },
+          );
+          assert.deepEqual(await tally(other), [
+            {
+              count: body.touchpoints.length,
+              total: String(body.revenueCents),
+            },
+          ]);
+        }
         if (code === 'R26-F42') {
           const step = new MaterializeR26FormulasSlowInstanceCommand();
           await owner.query(
@@ -984,6 +1054,28 @@ const run = async () => {
             'PASS PG16 trigram lookup, tenant lookup and concurrent undo with restored relationships',
           );
         }
+        if (code === 'R26-F61') {
+          const [revision] = await owner.query(
+            'SELECT DISTINCT revision FROM core.r26_attribution_touches WHERE ledger_id=$1',
+            [id],
+          );
+          assert.equal(revision.revision, 2);
+          assert.equal(
+            (await call('POST', path + '/revoke', { expectedVersion: 2 }))
+              .status,
+            200,
+          );
+          assert.deepEqual(
+            await owner.query(
+              'SELECT touch_id FROM core.r26_attribution_touches WHERE ledger_id=$1',
+              [id],
+            ),
+            [],
+          );
+          report(
+            'PASS attributed touch conservation, foreign workspace denial, rollback and consent erasure',
+          );
+        }
         assert.equal((await call('DELETE', alias)).status, 200, code);
         assert.equal((await call('GET', path)).status, 404, code);
         assert.equal(
@@ -1043,7 +1135,10 @@ const run = async () => {
               baseUrl,
               ...contracts,
             ],
-            { stdio: 'inherit' },
+            {
+              stdio: 'inherit',
+              env: { ...process.env, R26_BROWSER_RECEIPT: browserReceipt },
+            },
           );
           browser.on('error', reject);
           browser.on('exit', (status) =>

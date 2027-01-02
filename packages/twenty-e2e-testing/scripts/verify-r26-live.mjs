@@ -50,13 +50,35 @@ try {
       const editor = page.getByTestId('r26-json-editor');
       const input = JSON.parse(await editor.inputValue());
       assert.equal(input.consentReceiptId, '');
-      await editor.fill(
-        JSON.stringify({
-          ...input,
-          consentReceiptId: 'fixture-receipt-' + code,
-        }),
-      );
-      await page.getByTestId('r26-toggle-json-mode').click();
+      if (code === 'R26-F61') {
+        await page.getByTestId('r26-toggle-json-mode').click();
+        await page.getByTestId('attribution-import').setInputFiles({
+          name: 'events.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from(
+            JSON.stringify({
+              ...input,
+              consentReceiptId: process.env.R26_BROWSER_RECEIPT,
+            }),
+          ),
+        });
+        await page.waitForFunction(
+          () =>
+            document
+              .getElementById('r26-create-R26-F61-consentReceiptId')
+              ?.value.startsWith('v1.'),
+          null,
+          { timeout: 5000 },
+        );
+      } else {
+        await editor.fill(
+          JSON.stringify({
+            ...input,
+            consentReceiptId: 'fixture-receipt-' + code,
+          }),
+        );
+        await page.getByTestId('r26-toggle-json-mode').click();
+      }
     }
     if (code === 'R26-F68') {
       await button('Add candidate').click();

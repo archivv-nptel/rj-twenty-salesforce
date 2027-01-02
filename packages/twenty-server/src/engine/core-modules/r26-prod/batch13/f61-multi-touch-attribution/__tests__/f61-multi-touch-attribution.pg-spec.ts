@@ -1,3 +1,6 @@
+import { createHmac, randomBytes } from 'node:crypto';
+import { attributionReceiptMessage } from '../attribution-receipt';
+import { CreateMultiTouchAttributionSchema } from '../f61-multi-touch-attribution.schema';
 import {
   featureRepository,
   featureStoreArgs,
@@ -10,11 +13,8 @@ import {
   ForbiddenException,
   NotFoundException,
   UnauthorizedException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
-import {
-  type R26Batch13UsageLedgerEntity,
-  type R26F61MultiTouchAttributionStateEntity,
-} from 'src/engine/core-modules/r26-prod/batch13/entities/r26-batch13.entities';
 import { R26F61MultiTouchAttributionController } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.controller';
 import { R26F61MultiTouchAttributionService } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.service';
 import { TypeOrmR26Batch13StateRepository } from 'src/engine/core-modules/r26-prod/batch13/repositories/r26-batch13-state.repository';
@@ -27,76 +27,6 @@ import {
 import { R26ProdEnvService } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
 registerFeatureFixture();
 
-function createMockRepo<T extends { id?: string }>() {
-  const rows: T[] = [];
-  let seq = 1;
-  return {
-    rows,
-    create: jest.fn((data: Partial<T>) => ({
-      id: `id-${seq++}`,
-      version: 1,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      ...data,
-    })),
-    save: jest.fn(async (entity: T) => {
-      const idx = rows.findIndex((r) => r.id === entity.id);
-      if (idx >= 0) {
-        rows[idx] = entity;
-      } else {
-        rows.push(entity);
-      }
-      return entity;
-    }),
-    findOne: jest.fn(async (opts: { where: Record<string, unknown> }) => {
-      return (
-        rows.find((row) =>
-          Object.entries(opts.where).every(
-            ([k, v]) => (row as Record<string, unknown>)[k] === v,
-          ),
-        ) ?? null
-      );
-    }),
-    find: jest.fn(async (opts?: { where?: Record<string, unknown> }) => {
-      if (!opts?.where) {
-        return [...rows];
-      }
-      return rows.filter((row) =>
-        Object.entries(opts.where ?? {}).every(
-          ([k, v]) => (row as Record<string, unknown>)[k] === v,
-        ),
-      );
-    }),
-    update: jest.fn(
-      async (
-        criteria: Record<string, unknown>,
-        patch: Record<string, unknown>,
-      ) => {
-        const target = rows.find((row) =>
-          Object.entries(criteria).every(
-            ([k, v]) => (row as Record<string, unknown>)[k] === v,
-          ),
-        );
-        if (!target) {
-          return { affected: 0 };
-        }
-        Object.assign(target, patch);
-        return { affected: 1 };
-      },
-    ),
-    delete: jest.fn(async (criteria: Record<string, unknown>) => {
-      const before = rows.length;
-      for (let i = rows.length - 1; i >= 0; i -= 1) {
-        const row = rows[i] as Record<string, unknown>;
-        if (Object.entries(criteria).every(([k, v]) => row[k] === v)) {
-          rows.splice(i, 1);
-        }
-      }
-      return { affected: before - rows.length };
-    }),
-  };
-}
-
 describe('R26-F61 Multi-Touch Attribution Ledger (R12 Social + R05 Web + R07)', () => {
   const signingSecret = 'r26-test-signing-secret-f61-32bytes!!';
 
@@ -104,9 +34,6 @@ describe('R26-F61 Multi-Touch Attribution Ledger (R12 Social + R05 Web + R07)', 
     process.env.R26_SIGNING_SECRET = signingSecret;
     process.env.R26_ENCRYPTION_KEY =
       '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
-
-    const f61Repo = createMockRepo<R26F61MultiTouchAttributionStateEntity>();
-    const ledgerRepo = createMockRepo<R26Batch13UsageLedgerEntity>();
 
     const stateRepo = new TypeOrmR26Batch13StateRepository(
       ...featureStoreArgs(),
@@ -165,7 +92,7 @@ describe('R26-F61 Multi-Touch Attribution Ledger (R12 Social + R05 Web + R07)', 
       },
     });
 
-    return { controller, f61Repo, ledgerRepo, makeReq };
+    return { controller, makeReq };
   }
 
   const validPayload = {
@@ -210,6 +137,117 @@ describe('R26-F61 Multi-Touch Attribution Ledger (R12 Social + R05 Web + R07)', 
     ],
   };
 
+  const issuer = randomBytes(32).toString('hex');
+  const priorKey = process.env.R26_ATTRIBUTION_RECEIPT_SECRET;
+  afterAll(() => {
+    if (priorKey === undefined) {
+      delete process.env.R26_ATTRIBUTION_RECEIPT_SECRET;
+    } else {
+      process.env.R26_ATTRIBUTION_RECEIPT_SECRET = priorKey;
+    }
+  });
+  function grant(expires: number) {
+    const input = CreateMultiTouchAttributionSchema.parse(validPayload);
+    const signature = createHmac('sha256', issuer)
+      .update(attributionReceiptMessage('ws-alpha', input, expires))
+      .digest('hex');
+    return 'v1.' + expires + '.' + signature;
+  }
+  beforeEach(() => {
+    process.env.R26_ATTRIBUTION_RECEIPT_SECRET = issuer;
+    validPayload.consentReceiptId = grant(Math.floor(Date.now() / 1000) + 3600);
+  });
+  it('checks the tenant, expiry, issuer and exact source events before recording usage', async () => {
+    const { controller, makeReq } = buildHarness();
+    const request = makeReq('member-1', 'ws-alpha');
+    await expect(
+      controller.create(
+        makeReq('member-2', 'ws-beta'),
+        validPayload,
+        'bad-workspace',
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    for (const change of [
+      { consentReceiptId: 'unsigned-identifier' },
+      { consentReceiptId: grant(Math.floor(Date.now() / 1000) - 60) },
+      { accountId: 'another-account' },
+      {
+        touchpoints: validPayload.touchpoints.map((t) => ({
+          ...t,
+          channel: 'altered',
+        })),
+      },
+    ]) {
+      await expect(
+        controller.create(request, { ...validPayload, ...change }, 'bad-grant'),
+      ).rejects.toThrow(ForbiddenException);
+    }
+    delete process.env.R26_ATTRIBUTION_RECEIPT_SECRET;
+    await expect(
+      controller.create(request, validPayload, 'missing-key'),
+    ).rejects.toThrow(ServiceUnavailableException);
+    expect((await controller.usage(request)).totalUnits).toBe(0);
+  });
+  it('handles delivery retries, rejects duplicate receipts and erases source data on revocation', async () => {
+    const { controller, makeReq } = buildHarness();
+    const operator = makeReq('operator-1', 'ws-alpha');
+    const member = makeReq('member-1', 'ws-alpha');
+    await expect(
+      controller.receive(member, 'R12_SOCIAL', validPayload),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      controller.receive(operator, 'UNKNOWN', validPayload),
+    ).rejects.toThrow(BadRequestException);
+    const first = await controller.receive(
+      operator,
+      'R12_SOCIAL',
+      validPayload,
+    );
+    expect(
+      (await controller.receive(operator, 'R05_WEB', validPayload)).replayed,
+    ).toBe(true);
+    await expect(
+      controller.create(member, validPayload, 'other-key'),
+    ).rejects.toThrow(ConflictException);
+    const id = first.record.id;
+    await expect(
+      controller.revoke(operator, id, { expectedVersion: 2 }),
+    ).rejects.toThrow(ConflictException);
+    const revoked = await controller.revoke(operator, id, {
+      expectedVersion: 1,
+    });
+    expect(revoked.payloadJson.revoked).toBe(true);
+    expect(revoked.payloadJson.touchpoints).toBeUndefined();
+    await expect(
+      controller.receive(operator, 'R12_SOCIAL', validPayload),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      controller.update(member, id, { expectedVersion: 2 }),
+    ).rejects.toThrow(ForbiddenException);
+    await controller.remove(operator, id);
+    await expect(
+      controller.create(member, validPayload, 'after-delete'),
+    ).rejects.toThrow(ConflictException);
+  });
+  it('prevents a second grant from allocating the same deal and replays the saved revision', async () => {
+    const { controller, makeReq } = buildHarness();
+    const req = makeReq('member-1', 'ws-alpha');
+    const first = await controller.create(req, validPayload, 'ledger-first');
+    const another = {
+      ...validPayload,
+      consentReceiptId: grant(Math.floor(Date.now() / 1000) + 7200),
+    };
+    await expect(
+      controller.create(req, another, 'ledger-other'),
+    ).rejects.toThrow(ConflictException);
+    const updated = await controller.update(req, first.record.id, {
+      expectedVersion: 1,
+      model: 'LINEAR',
+    });
+    const replay = await controller.create(req, validPayload, 'ledger-first');
+    expect(replay.attribution).toEqual(updated.attribution);
+    expect(replay.record.version).toBe(2);
+  });
   it('computes W-shaped attribution conserving exact revenue cents, merges dark social, supports idempotency replay, 409 conflict, optimistic locking, SSE, and immutable ledger on delete', async () => {
     const { controller, makeReq } = buildHarness();
     const memberReq = makeReq('member-1', 'ws-alpha');
@@ -251,6 +289,12 @@ describe('R26-F61 Multi-Touch Attribution Ledger (R12 Social + R05 Web + R07)', 
       controller.getOne(otherTenantReq, created.record.id),
     ).rejects.toThrow(NotFoundException);
 
+    await expect(
+      controller.update(memberReq, created.record.id, {
+        expectedVersion: 1,
+        touchpoints: validPayload.touchpoints.slice(1),
+      }),
+    ).rejects.toThrow(ForbiddenException);
     const updated = await controller.update(memberReq, created.record.id, {
       expectedVersion: 1,
       model: 'LINEAR',

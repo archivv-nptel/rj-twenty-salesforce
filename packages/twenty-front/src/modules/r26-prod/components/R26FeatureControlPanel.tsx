@@ -610,6 +610,56 @@ export const R26FeatureControlPanel = ({
     });
   }, [records, searchQuery, statusFilter]);
 
+  const importAttributionEvents = async (file: File) => {
+    try {
+      if (file.size > 2 * 1024 * 1024) {
+        throw new Error();
+      }
+      const batch: unknown = JSON.parse(await file.text());
+      if (
+        !isPlainObject(batch) ||
+        typeof batch.consentReceiptId !== 'string' ||
+        !/^v1\.\d{10}\.[0-9a-f]{64}$/.test(batch.consentReceiptId) ||
+        typeof batch.dealId !== 'string' ||
+        typeof batch.accountId !== 'string' ||
+        !Array.isArray(batch.touchpoints) ||
+        !batch.touchpoints.length ||
+        batch.touchpoints.length > 200 ||
+        !batch.touchpoints.every(
+          (item) =>
+            isPlainObject(item) &&
+            typeof item.touchId === 'string' &&
+            typeof item.source === 'string' &&
+            typeof item.occurredAtIso === 'string',
+        )
+      ) {
+        throw new Error();
+      }
+      const imported = {
+        ...createBase,
+        consentReceiptId: batch.consentReceiptId,
+        dealId: batch.dealId,
+        accountId: batch.accountId,
+        touchpoints: batch.touchpoints,
+      };
+      setCreateBase(imported);
+      setFormState((current) => ({
+        ...current,
+        ...buildFormState(fields, {
+          ...current,
+          consentReceiptId: imported.consentReceiptId,
+          accountId: imported.accountId,
+          dealId: imported.dealId,
+        }),
+      }));
+      setLocalError(null);
+    } catch {
+      setLocalError(
+        t`Select a signed attribution JSON file with up to 200 events and a size of 2 MB or less.`,
+      );
+    }
+  };
+
   const handleToggleJsonMode = () => {
     setLocalError(null);
 
@@ -1087,6 +1137,23 @@ export const R26FeatureControlPanel = ({
                       setCreateBase((current) => ({ ...current, fields }))
                     }
                   />
+                )}
+                {featureKey === 'R26-F61' && (
+                  <label>
+                    {t`Import signed social, web and product events. The server verifies consent when you save.`}
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      data-testid="attribution-import"
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = '';
+                        if (file) {
+                          void importAttributionEvents(file);
+                        }
+                      }}
+                    />
+                  </label>
                 )}
                 {featureKey === 'R26-F68' && (
                   <R26CandidateEditor

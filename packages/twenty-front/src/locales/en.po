@@ -38370,3 +38370,13 @@ msgstr "Dependencies, separated by commas"
 #: src/modules/r26-prod/components/R26FormulaEditor.tsx
 msgid "Add formula"
 msgstr "Add formula"
+
+#. js-lingui-id: J769G6
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Select a signed attribution JSON file with up to 200 events and a size of 2 MB or less."
+msgstr "Select a signed attribution JSON file with up to 200 events and a size of 2 MB or less."
+
+#. js-lingui-id: 1TjGFY
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Import signed social, web and product events. The server verifies consent when you save."
+msgstr "Import signed social, web and product events. The server verifies consent when you save."

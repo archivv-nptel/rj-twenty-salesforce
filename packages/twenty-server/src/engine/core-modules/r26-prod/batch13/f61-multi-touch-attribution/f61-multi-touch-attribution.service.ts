@@ -1,5 +1,7 @@
+import { verifyAttributionReceipt } from './attribution-receipt';
 import {
   ConflictException,
+  ForbiddenException,
   BadRequestException,
   HttpException,
   Inject,
@@ -255,16 +257,17 @@ export class R26F61MultiTouchAttributionService {
 
     const signingSecret = this.envService.getValidatedConfig().signingSecret;
     const isDegraded = await this.resilience.isTenantDegraded(tenantId);
-    const attribution = computeMultiTouchAttribution(
+    const calculated = computeMultiTouchAttribution(
       tenantId,
       input,
       signingSecret,
     );
 
+    verifyAttributionReceipt(tenantId, input);
     const status: R26StateStatus = isDegraded ? 'DEGRADED' : 'COMPLETED';
     const payloadJson: Record<string, unknown> = {
       ...input,
-      attribution,
+      attribution: calculated,
       degradedFallbackUsed: isDegraded,
     };
 
@@ -285,6 +288,11 @@ export class R26F61MultiTouchAttributionService {
         unitsConsumed: input.touchpoints.length,
       });
     } catch (error: unknown) {
+      if (error instanceof Error && 'code' in error && error.code === '23P01') {
+        throw new ConflictException(
+          'The deal already has an attribution ledger',
+        );
+      }
       if (!(error instanceof HttpException)) {
         await this.resilience.recordFailure(tenantId);
       }
@@ -292,6 +300,11 @@ export class R26F61MultiTouchAttributionService {
     }
 
     const { record, replayed } = idempotentResult;
+    if (record.payloadJson.revoked === true) {
+      throw new ForbiddenException('Attribution consent revoked');
+    }
+    const attribution = record.payloadJson
+      .attribution as MultiTouchAttributionResult;
     const measuredLatencyMs = Number((performance.now() - startMs).toFixed(3));
     const cloudEvent = buildCloudEvent({
       eventType: F61_EVENT_TYPE,
@@ -380,6 +393,37 @@ export class R26F61MultiTouchAttributionService {
     return formatSseStream(events);
   }
 
+  async revokeGrant(
+    tenantId: string,
+    actorId: string,
+    id: string,
+    expectedVersion: number,
+  ) {
+    const { record } = await this.getAttributionLedger(tenantId, id);
+    if (record.payloadJson.revoked === true) {
+      throw new ConflictException('Grant already revoked');
+    }
+    const receipt = record.payloadJson.consentReceiptId;
+    if (typeof receipt !== 'string') {
+      throw new ConflictException('No grant to revoke');
+    }
+    return this.store.updateOptimistic(F61_FEATURE_CODE, {
+      id,
+      tenantId,
+      actorId,
+      expectedVersion,
+      status: 'FAILED',
+      stage: 'CONSENT_REVOKED',
+      unitsConsumed: 0,
+      payloadJson: {
+        revoked: true,
+        revokedBy: actorId,
+        revokedAt: new Date().toISOString(),
+        receiptHash: createHash('sha256').update(receipt).digest('hex'),
+      },
+    });
+  }
+
   public async updateAttributionLedger(
     tenantId: string,
     actorId: string,
@@ -393,17 +437,16 @@ export class R26F61MultiTouchAttributionService {
       throw new NotFoundException(`Attribution ledger '${id}' not found`);
     }
 
+    if (existing.payloadJson.revoked === true) {
+      throw new ForbiddenException('Attribution consent revoked');
+    }
     const prev =
       existing.payloadJson as unknown as CreateMultiTouchAttributionInput;
     if (
       (input.dealId !== undefined && input.dealId !== prev.dealId) ||
-      (input.accountId !== undefined && input.accountId !== prev.accountId) ||
-      (input.consentReceiptId !== undefined &&
-        input.consentReceiptId !== prev.consentReceiptId)
+      (input.accountId !== undefined && input.accountId !== prev.accountId)
     ) {
-      throw new ConflictException(
-        'Deal, account and consent are bound at creation',
-      );
+      throw new ConflictException('Deal and account are bound at creation');
     }
     const previousTouches = new Map(
       prev.touchpoints.map((touch) => [touch.touchId, touch]),
@@ -420,7 +463,7 @@ export class R26F61MultiTouchAttributionService {
       }
     }
     const merged: CreateMultiTouchAttributionInput = {
-      consentReceiptId: prev.consentReceiptId,
+      consentReceiptId: input.consentReceiptId ?? prev.consentReceiptId,
       dealId: prev.dealId,
       accountId: prev.accountId,
       currency: prev.currency,
@@ -436,6 +479,7 @@ export class R26F61MultiTouchAttributionService {
       signingSecret,
     );
 
+    verifyAttributionReceipt(tenantId, merged);
     const updated = await this.store.updateOptimistic(F61_FEATURE_CODE, {
       tenantId,
       id,
