@@ -733,6 +733,12 @@ export const R26ConsolePage = ({
         )}
 
         <R26FeatureControlPanel
+          rateOptions={{
+            baseUrl,
+            authToken,
+            apiKey,
+            useAlias: aliasRouteEnabled,
+          }}
           key={activeFeature}
           featureKey={activeFeature}
           featureLabel={activeMeta.label}

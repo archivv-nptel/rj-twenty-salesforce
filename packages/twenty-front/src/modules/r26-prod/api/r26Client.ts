@@ -591,3 +591,45 @@ export const fetchR26SseSnapshot = async (
     events: parseSseFrames(rawText),
   };
 };
+
+export async function getDatedFxRate(
+  key: {
+    sourceCurrency: string;
+    baseCurrency: string;
+    fxRateDate: string;
+    fxRateSource: 'ECB' | 'FED';
+  },
+  options: R26ClientOptions = {},
+) {
+  const path =
+    resolveEndpointPath('R26-F47', options.useAlias) +
+    '/rates?' +
+    new URLSearchParams(key);
+  const response = await resolveFetch(options)(
+    resolveUrl(path, options.baseUrl),
+    {
+      credentials: 'include',
+      headers: buildSafeHeaders(options),
+      signal: options.signal,
+      cache: 'no-store',
+    },
+  );
+  const data = await parseResponseBody(response);
+  if (
+    !response.ok ||
+    !data ||
+    typeof data !== 'object' ||
+    Object.entries(key).some(
+      ([field, expected]) =>
+        (data as Record<string, unknown>)[field] !== expected,
+    ) ||
+    !('lockedFxRate' in data) ||
+    typeof data.lockedFxRate !== 'number' ||
+    !Number.isFinite(data.lockedFxRate) ||
+    data.lockedFxRate <= 0 ||
+    data.lockedFxRate >= 1e12
+  ) {
+    throw new Error(t`Invalid dated FX quote`);
+  }
+  return data.lockedFxRate;
+}

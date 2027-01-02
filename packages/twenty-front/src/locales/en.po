@@ -38370,3 +38370,38 @@ msgstr "Dependencies, separated by commas"
 #: src/modules/r26-prod/components/R26FormulaEditor.tsx
 msgid "Add formula"
 msgstr "Add formula"
+
+#. js-lingui-id: 7vU3Qh
+#: src/modules/r26-prod/api/r26Client.ts
+msgid "Invalid dated FX quote"
+msgstr "Invalid dated FX quote"
+
+#. js-lingui-id: 7uq+oB
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Reopen allocation"
+msgstr "Reopen allocation"
+
+#. js-lingui-id: CaT2r6
+#: src/modules/r26-prod/components/R26FeatureControlPanel.tsx
+msgid "Lock closing allocation"
+msgstr "Lock closing allocation"
+
+#. js-lingui-id: IlkFhW
+#: src/modules/r26-prod/components/R26FxPicker.tsx
+msgid "Fetch the closing rate for this date and currency pair"
+msgstr "Fetch the closing rate for this date and currency pair"
+
+#. js-lingui-id: RdTo2X
+#: src/modules/r26-prod/components/R26FxPicker.tsx
+msgid "Use ECB rate"
+msgstr "Use ECB rate"
+
+#. js-lingui-id: jeJSAF
+#: src/modules/r26-prod/components/R26FxPicker.tsx
+msgid "Use Federal Reserve rate"
+msgstr "Use Federal Reserve rate"
+
+#. js-lingui-id: lrUxGX
+#: src/modules/r26-prod/components/R26FxPicker.tsx
+msgid "Quote unavailable. The existing rate is unchanged."
+msgstr "Quote unavailable. The existing rate is unchanged."

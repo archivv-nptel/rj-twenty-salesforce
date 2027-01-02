@@ -384,6 +384,7 @@ import { AddConditionalAvailabilityToViewFieldFastInstanceCommand } from 'src/da
 import { InstallR26FoundationFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1797949407596-install-r26-foundation';
 import { GuardR26HierarchiesFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234068-guard-r26-hierarchies';
 import { ReserveR26ClaimsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234070-reserve-r26-claims';
+import { CacheR26FxRatesFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798767445348-cache-r26-fx-rates';
 import { IndexR26AccountsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234072-index-r26-accounts';
 import { MaterializeR26FormulasSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000120-materialize-r26-formulas';
 
@@ -773,5 +774,6 @@ export const INSTANCE_COMMANDS = [
   GuardR26HierarchiesFastInstanceCommand,
   ReserveR26ClaimsFastInstanceCommand,
   IndexR26AccountsFastInstanceCommand,
+  CacheR26FxRatesFastInstanceCommand,
   MaterializeR26FormulasSlowInstanceCommand,
 ];

@@ -1,4 +1,6 @@
 import { R26FormulaEditor } from './R26FormulaEditor';
+import { R26FxPicker } from './R26FxPicker';
+import { type R26ClientOptions } from '../api/r26Client';
 import { t } from '@lingui/core/macro';
 import { doNotTranslate } from 'twenty-shared/i18n';
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
@@ -56,6 +58,7 @@ export type R26StatusFilterValue =
   | 'FAILED';
 
 export interface R26FeatureControlPanelProps {
+  readonly rateOptions?: R26ClientOptions;
   readonly featureKey: string;
   readonly featureLabel?: string;
   readonly featureDescription?: string;
@@ -524,6 +527,7 @@ export const R26FeatureControlPanel = ({
   onStreamCheckpoints,
   streamEndpointBase,
   authToken,
+  rateOptions,
   apiKey,
   recordTestIdPrefix = 'r26-record',
   emptyStateTestId = 'r26-empty-state',
@@ -1097,6 +1101,14 @@ export const R26FeatureControlPanel = ({
                     }
                   />
                 )}
+                {featureKey === 'R26-F47' && (
+                  <R26FxPicker
+                    fields={formState}
+                    setFields={setFormState}
+                    options={rateOptions}
+                    disabled={mutating}
+                  />
+                )}
                 {fields.map((field) =>
                   renderFieldInput(
                     field,
@@ -1284,6 +1296,14 @@ export const R26FeatureControlPanel = ({
                                 }
                               />
                             )}
+                            {featureKey === 'R26-F47' && (
+                              <R26FxPicker
+                                fields={editFormState}
+                                setFields={setEditFormState}
+                                options={rateOptions}
+                                disabled={mutating}
+                              />
+                            )}
                             {fields.map((field) =>
                               renderFieldInput(
                                 field,
@@ -1355,6 +1375,27 @@ export const R26FeatureControlPanel = ({
                           >
                             {t`Stream Checkpoints`}{' '}
                           </button>
+                          {featureKey === 'R26-F47' && onUpdate && (
+                            <button
+                              type="button"
+                              data-testid="fx-close"
+                              disabled={mutating}
+                              style={panelStyles.buttonSecondary}
+                              onClick={() =>
+                                void onUpdate(
+                                  record.id,
+                                  record.status === 'COMPLETED'
+                                    ? { status: 'ACTIVE', reopen: true }
+                                    : { status: 'COMPLETED' },
+                                  record.version,
+                                )
+                              }
+                            >
+                              {record.status === 'COMPLETED'
+                                ? t`Reopen allocation`
+                                : t`Lock closing allocation`}
+                            </button>
+                          )}
                           {featureKey === 'R26-F68' &&
                             onUpdate &&
                             record.payload.unmerged !== true &&

@@ -1,3 +1,4 @@
+import { CacheR26FxRatesFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798767445348-cache-r26-fx-rates';
 import { IndexR26AccountsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234072-index-r26-accounts';
 import { MaterializeR26FormulasSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000120-materialize-r26-formulas';
 import { strict as assert } from 'node:assert';
@@ -57,6 +58,7 @@ export async function verifyR26Upgrade(
     GuardR26HierarchiesFastInstanceCommand,
     ReserveR26ClaimsFastInstanceCommand,
     IndexR26AccountsFastInstanceCommand,
+    CacheR26FxRatesFastInstanceCommand,
     MaterializeR26FormulasSlowInstanceCommand,
   ]) {
     const step = new Step();

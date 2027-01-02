@@ -84,16 +84,16 @@ const run = async () => {
     const [rls] = await owner.query(
       "SELECT count(*) FROM pg_class WHERE relnamespace='core'::regnamespace AND relkind='r' AND relrowsecurity AND relforcerowsecurity",
     );
-    assert.equal(Number(rls.count), 115);
+    assert.equal(Number(rls.count), 116);
     const [indexes] = await owner.query(
       "SELECT count(*) FROM pg_indexes WHERE schemaname='core' AND indexdef LIKE '%jsonb_path_ops%'",
     );
     assert.equal(Number(indexes.count), 80);
     report(
-      'PASS 18 migrations, rollback and reapply, 115 forced RLS tables, 80 payload indexes',
+      'PASS 18 migrations, rollback and reapply, 116 forced RLS tables, 80 payload indexes',
     );
     await owner.query(
-      `GRANT USAGE ON SCHEMA core TO ${name}; GRANT INSERT,DELETE ON core.r26_formula_outputs TO ${name}; GRANT SELECT ON ALL TABLES IN SCHEMA core TO ${name};`,
+      `GRANT USAGE ON SCHEMA core TO ${name}; GRANT INSERT ON core.r26_fx_rates TO ${name}; GRANT INSERT,DELETE ON core.r26_formula_outputs TO ${name}; GRANT SELECT ON ALL TABLES IN SCHEMA core TO ${name};`,
     );
     for (const table of [
       ...owner.entityMetadatas.map((m) => m.tableName),
@@ -811,6 +811,75 @@ const run = async () => {
         }
         const alias = pair.alias + '/' + id;
         const foreign = { 'x-api-key': foreignKey };
+        if (code === 'R26-F47') {
+          const daily = {
+            fxRateSource: 'FED',
+            fxRateDate: '2026-12-17',
+            pairs: [{ sourceCurrency: 'USD', baseCurrency: 'USD' }],
+          };
+          const sync = await call('POST', pair.alias + '/rates/sync', daily);
+          assert.equal(sync.status, 200);
+          assert.equal(JSON.parse(sync.raw)[0].lockedFxRate, 1);
+          assert.equal(
+            (
+              await call('POST', pair.primary + '/rates/sync', {
+                ...daily,
+                fxRateDate: '2026-02-30',
+              })
+            ).status,
+            400,
+          );
+          assert.equal(
+            (
+              await call('POST', pair.primary + '/rates/sync', {
+                ...daily,
+                pairs: [{ ...daily.pairs[0], rate: 8 }],
+              })
+            ).status,
+            400,
+          );
+          const query = {
+            query:
+              'query Read($id:ID!) { fxCredit(id:$id) { id version dealId normalizedBaseCents allocations { repId allocatedBaseCents } } }',
+            variables: { id },
+          };
+          const read = await call('POST', pair.primary + '/graphql', query);
+          assert.equal(read.status, 200);
+          const record = JSON.parse(read.raw).data.fxCredit;
+          assert.equal(record.id, id);
+          assert.equal(record.dealId, body.dealId);
+          assert.equal(
+            record.normalizedBaseCents,
+            record.allocations.reduce(
+              (total: number, row: { allocatedBaseCents: number }) =>
+                total + row.allocatedBaseCents,
+              0,
+            ),
+          );
+          const denied = await call(
+            'POST',
+            pair.alias + '/graphql',
+            query,
+            foreign,
+          );
+          assert.deepEqual(JSON.parse(denied.raw), {
+            data: { fxCredit: null },
+          });
+          assert.equal(
+            (await call('POST', pair.alias + '/graphql', query, {})).status,
+            401,
+          );
+          const secret = await call('POST', pair.alias + '/graphql', {
+            ...query,
+            query: '{ fxCredit(id:"x") { attestationSignature } }',
+          });
+          assert.ok(JSON.parse(secret.raw).errors.length);
+          const mutation = await call('POST', pair.primary + '/graphql', {
+            query: 'mutation { delete }',
+          });
+          assert.equal(mutation.status, 400);
+          report('PASS fxCredit scoped GraphQL and foreign record denial');
+        }
         assert.equal(
           (await call('GET', alias, undefined, foreign)).status,
           404,
@@ -1031,6 +1100,10 @@ const run = async () => {
       }
       report('PASS role inheritance and incomplete write grants denied');
       if (process.env.R26_LIVE_BROWSER === '1') {
+        await owner.query(
+          "INSERT INTO core.r26_fx_rates(tenant_id,provider,source_ccy,base_ccy,rate_date,rate) VALUES ($1,'ECB','GBP','USD','2026-12-18',1.29)",
+          [other],
+        );
         await owner.query(
           'UPDATE core.r26_resilience SET tokens=120 WHERE tenant_id=$1',
           [other],

@@ -45,6 +45,20 @@ try {
         .getByTestId('formula-expression-0')
         .fill('amount * quantity + 5');
     }
+    if (code === 'R26-F47') {
+      await page.getByTestId('fx-ecb').click();
+      await page.waitForFunction(
+        () =>
+          document.getElementById('r26-create-R26-F47-lockedFxRate')?.value ===
+          '1.29',
+        null,
+        { timeout: 5000 },
+      );
+      assert.equal(
+        await page.locator('#r26-create-R26-F47-fxRateSource').inputValue(),
+        'ECB',
+      );
+    }
     if (code === 'R26-F61' || code === 'R26-F62') {
       await page.getByTestId('r26-toggle-json-mode').click();
       const editor = page.getByTestId('r26-json-editor');
@@ -105,6 +119,22 @@ try {
       .waitFor();
     await page.reload();
     await page.getByTestId('r26-version-badge-' + id).waitFor();
+    if (code === 'R26-F47') {
+      await row
+        .getByRole('button', { name: 'Lock closing allocation' })
+        .click();
+      await page
+        .getByText(/Updated record .*version 3/)
+        .first()
+        .waitFor();
+      await page.reload();
+      await row.getByRole('button', { name: 'Reopen allocation' }).click();
+      await page
+        .getByText(/Updated record .*version 4/)
+        .first()
+        .waitFor();
+      assert.match(await row.innerText(), /"closeRevisions"/);
+    }
     if (code === 'R26-F68') {
       await button('Undo merge').click();
       await page
