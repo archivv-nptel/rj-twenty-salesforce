@@ -15,6 +15,10 @@ export type LedgerEntry = {
   actorId: string;
   version: number;
   reverses?: string;
+  allocationId?: string;
+  allocationVersion?: number;
+  fxRateDate?: string;
+  lockedFxRate?: number;
 };
 
 export function postCredit(

@@ -51,6 +51,24 @@ const PostingSchema = z.discriminatedUnion('kind', [
 ]);
 export type QuotaPosting = z.infer<typeof PostingSchema>;
 export const UpdateTerritoryQuotaSchema = z.object({
+  lead: z
+    .object({
+      leadId: entryId,
+      leadGeo: z.string().trim().min(2).max(32),
+      leadSegment: TerritoryRuleSchema.shape.segment,
+    })
+    .strict()
+    .optional(),
+  closedDeal: z
+    .object({
+      entryId,
+      allocationId: z.uuid(),
+      allocationVersion: z.number().int().positive(),
+      leadGeo: z.string().trim().min(2).max(32),
+      leadSegment: TerritoryRuleSchema.shape.segment,
+    })
+    .strict()
+    .optional(),
   posting: PostingSchema.optional(),
   expectedVersion: z.number().int().min(1),
   rules: z.array(TerritoryRuleSchema).min(1).max(100).optional(),

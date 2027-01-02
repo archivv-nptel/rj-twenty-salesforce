@@ -124,6 +124,19 @@ try {
     if (code === 'R26-F42') {
       assert.match(await row.innerText(), /"subtotal": 207/);
     }
+    if (code === 'R26-F46') {
+      await row.getByTestId('quota-actions').click();
+      await row.getByTestId('quota-source').fill('lead-account-46');
+      await row.getByRole('button', { name: 'Apply action' }).click();
+      await page
+        .getByText(/Updated record .*version 3/)
+        .first()
+        .waitFor();
+      await page.reload();
+      await row.waitFor();
+      assert.match(await row.innerText(), /lead-account-46/);
+      assert.match(await row.innerText(), /ae-alice/);
+    }
     await button('Delete').click();
     await page
       .getByText(/Deleted record /)

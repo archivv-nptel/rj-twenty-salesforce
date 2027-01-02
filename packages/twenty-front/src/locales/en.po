@@ -38370,3 +38370,78 @@ msgstr "Dependencies, separated by commas"
 #: src/modules/r26-prod/components/R26FormulaEditor.tsx
 msgid "Add formula"
 msgstr "Add formula"
+
+#. js-lingui-id: jRvoiU
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Route a lead or reconcile a deal"
+msgstr "Route a lead or reconcile a deal"
+
+#. js-lingui-id: c2MVMN
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Assign lead"
+msgstr "Assign lead"
+
+#. js-lingui-id: cFV4Ru
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Credit closed allocation"
+msgstr "Credit closed allocation"
+
+#. js-lingui-id: QNUzSh
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Reverse entry"
+msgstr "Reverse entry"
+
+#. js-lingui-id: pUVmiP
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Lead ID"
+msgstr "Lead ID"
+
+#. js-lingui-id: 26oKgo
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Closed allocation ID"
+msgstr "Closed allocation ID"
+
+#. js-lingui-id: da6k6n
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Original entry ID"
+msgstr "Original entry ID"
+
+#. js-lingui-id: nPH1WK
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Allocation version"
+msgstr "Allocation version"
+
+#. js-lingui-id: xedxPb
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Geography"
+msgstr "Geography"
+
+#. js-lingui-id: RqGEko
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Segment"
+msgstr "Segment"
+
+#. js-lingui-id: x472HU
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Small business"
+msgstr "Small business"
+
+#. js-lingui-id: xYPL7i
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Mid-market"
+msgstr "Mid-market"
+
+#. js-lingui-id: GpB8YV
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Enterprise"
+msgstr "Enterprise"
+
+#. js-lingui-id: zYtLKd
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Strategic"
+msgstr "Strategic"
+
+#. js-lingui-id: fCYGTd
+#: src/modules/r26-prod/components/R26QuotaActions.tsx
+msgid "Apply action"
+msgstr "Apply action"

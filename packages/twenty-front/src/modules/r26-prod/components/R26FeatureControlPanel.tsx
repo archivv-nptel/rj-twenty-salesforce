@@ -1,4 +1,5 @@
 import { R26FormulaEditor } from './R26FormulaEditor';
+import { R26QuotaActions } from './R26QuotaActions';
 import { t } from '@lingui/core/macro';
 import { doNotTranslate } from 'twenty-shared/i18n';
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
@@ -1320,6 +1321,15 @@ export const R26FeatureControlPanel = ({
                       </div>
                     ) : (
                       <>
+                        {featureKey === 'R26-F46' &&
+                          onUpdate &&
+                          record.status !== 'COMPLETED' && (
+                            <R26QuotaActions
+                              record={record}
+                              onUpdate={onUpdate}
+                              disabled={mutating}
+                            />
+                          )}
                         {featureKey === 'R26-F68' ? (
                           <>
                             <R26MergeSummary payload={record.payload} />
