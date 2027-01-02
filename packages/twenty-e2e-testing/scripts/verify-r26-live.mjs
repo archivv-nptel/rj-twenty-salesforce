@@ -45,6 +45,10 @@ try {
         .getByTestId('formula-expression-0')
         .fill('amount * quantity + 5');
     }
+    if (code === 'R26-F62') {
+      assert.ok(process.env.R26_FIXTURE_INTENT_RECEIPT);
+      await page.getByTestId('intent-stream-id').waitFor();
+    }
     if (code === 'R26-F61' || code === 'R26-F62') {
       await page.getByTestId('r26-toggle-json-mode').click();
       const editor = page.getByTestId('r26-json-editor');
@@ -53,7 +57,10 @@ try {
       await editor.fill(
         JSON.stringify({
           ...input,
-          consentReceiptId: 'fixture-receipt-' + code,
+          consentReceiptId:
+            code === 'R26-F62'
+              ? process.env.R26_FIXTURE_INTENT_RECEIPT
+              : 'fixture-receipt-' + code,
         }),
       );
       await page.getByTestId('r26-toggle-json-mode').click();

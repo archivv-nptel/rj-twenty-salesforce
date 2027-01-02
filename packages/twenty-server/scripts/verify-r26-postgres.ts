@@ -7,7 +7,9 @@ import { MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { strict as assert } from 'node:assert';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { consentMessage } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/intent-delivery';
+import { CreateBuyingIntentFeedSchema } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/f62-buying-intent-feed.schema';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { globSync, readFileSync } from 'node:fs';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -31,6 +33,10 @@ function report(...parts: unknown[]) {
 const run = async () => {
   process.env.R26_SIGNING_SECRET = randomBytes(32).toString('hex');
   process.env.R26_ENCRYPTION_KEY = randomBytes(32).toString('hex');
+  const intentKey = randomBytes(32).toString('hex');
+  process.env.R26_INTENT_CONSENT_SECRET = intentKey;
+  process.env.R26_INTENT_WEBHOOK_G2_SECRET = randomBytes(32).toString('hex');
+  let browserReceipt = '';
   const url = process.env.R26_TEST_DATABASE_URL;
   if (!url || !['localhost', '127.0.0.1'].includes(new URL(url).hostname)) {
     throw new Error('Use a disposable local PostgreSQL 16 test server');
@@ -647,7 +653,17 @@ const run = async () => {
           body.consentReceiptId = randomUUID();
         }
         if (code === 'R26-F62') {
-          body.consentReceiptId = randomUUID();
+          const issued = Math.floor(Date.now() / 1000) - 1;
+          const expires = issued + 3600;
+          const input = CreateBuyingIntentFeedSchema.parse({
+            ...body,
+            consentReceiptId: randomUUID(),
+          });
+          const signature = createHmac('sha256', intentKey)
+            .update(consentMessage(other, input, issued, expires))
+            .digest('hex');
+          browserReceipt = ['v1', issued, expires, signature].join('.');
+          body.consentReceiptId = browserReceipt;
         }
         const key = randomUUID();
         const call = async (
@@ -687,6 +703,49 @@ const run = async () => {
           [other],
         );
         assert.equal((await call('POST', pair.alias, {})).status, 400, code);
+        if (code === 'R26-F62') {
+          assert.equal(
+            (
+              await call('POST', pair.alias, {
+                ...body,
+                accountId: 'wrong-account',
+              })
+            ).status,
+            403,
+          );
+          assert.equal(
+            (
+              await call('POST', pair.alias + '/stream/import', {
+                entryId: '-',
+                key: foreignTenant,
+              })
+            ).status,
+            400,
+          );
+          const signals = body.signals.map(
+            (signal: Record<string, unknown>) => ({
+              ...signal,
+              source: 'g2',
+              occurredAt: new Date(Date.now() - 60000).toISOString(),
+            }),
+          );
+          assert.equal(
+            (
+              await call(
+                'POST',
+                pair.primary + '/webhook',
+                {
+                  provider: 'g2',
+                  eventId: randomUUID(),
+                  sentAt: Math.floor(Date.now() / 1000),
+                  feed: { ...body, signals },
+                },
+                { ...headers, 'x-r26-signature': '0'.repeat(64) },
+              )
+            ).status,
+            403,
+          );
+        }
         const race = await Promise.all([
           call('POST', pair.primary, body),
           call('POST', pair.alias, body),
@@ -1043,7 +1102,13 @@ const run = async () => {
               baseUrl,
               ...contracts,
             ],
-            { stdio: 'inherit' },
+            {
+              stdio: 'inherit',
+              env: {
+                ...process.env,
+                R26_FIXTURE_INTENT_RECEIPT: browserReceipt,
+              },
+            },
           );
           browser.on('error', reject);
           browser.on('exit', (status) =>

@@ -53,6 +53,9 @@ export class R26F62BuyingIntentFeedController {
         'Idempotency-Key header (>= 4 chars) is required',
       );
     }
+    if (idempotencyKey.trim().startsWith('intent:')) {
+      throw new BadRequestException('Reserved delivery key');
+    }
     const parsed = CreateBuyingIntentFeedSchema.safeParse(body);
     if (!parsed.success) {
       throw new BadRequestException(parsed.error.flatten());
@@ -62,6 +65,42 @@ export class R26F62BuyingIntentFeedController {
       principal.actorId,
       idempotencyKey.trim(),
       parsed.data,
+    );
+  }
+
+  @Post('webhook')
+  @HttpCode(201)
+  @Header('Cache-Control', 'no-store')
+  async webhook(
+    @Req() request: R26AuthRequestLike,
+    @Body() body: unknown,
+    @Headers('x-r26-signature') signature?: string,
+  ) {
+    const principal = await this.authGuard.authenticateRequest(request, {
+      requiredRole: 'operator',
+    });
+    return this.service.receiveWebhook(
+      principal.tenantId,
+      principal.actorId,
+      body,
+      signature,
+    );
+  }
+
+  @Post('stream/import')
+  @HttpCode(201)
+  @Header('Cache-Control', 'no-store')
+  async importStream(
+    @Req() request: R26AuthRequestLike,
+    @Body() body: unknown,
+  ) {
+    const principal = await this.authGuard.authenticateRequest(request, {
+      requiredRole: 'operator',
+    });
+    return this.service.importStream(
+      principal.tenantId,
+      principal.actorId,
+      body,
     );
   }
 

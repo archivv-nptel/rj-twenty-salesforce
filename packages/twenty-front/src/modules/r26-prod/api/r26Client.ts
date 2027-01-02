@@ -362,11 +362,12 @@ export const listR26Records = async (
   throw new R26ApiError(t`Invalid list response`, 502);
 };
 
-export const createR26Record = async (
+const submitR26Record = async (
   featureKey: R26FeatureKey,
   payload: Record<string, unknown>,
   idempotencyKey: string,
   options?: R26ClientOptions,
+  suffix: string = '',
 ): Promise<R26StateRecord> => {
   const trimmedKey = idempotencyKey.trim();
   if (!trimmedKey) {
@@ -378,7 +379,7 @@ export const createR26Record = async (
 
   const fetchFn = resolveFetch(options);
   const url = resolveUrl(
-    resolveEndpointPath(featureKey, options?.useAlias),
+    resolveEndpointPath(featureKey, options?.useAlias) + suffix,
     options?.baseUrl,
   );
 
@@ -406,6 +407,25 @@ export const createR26Record = async (
 
   return unwrapRecordEnvelope(body, featureKey);
 };
+
+export const createR26Record = (
+  featureKey: R26FeatureKey,
+  payload: Record<string, unknown>,
+  idempotencyKey: string,
+  options?: R26ClientOptions,
+) => submitR26Record(featureKey, payload, idempotencyKey, options);
+
+export const importIntentEntry = (
+  entryId: string,
+  options?: R26ClientOptions,
+) =>
+  submitR26Record(
+    'R26-F62',
+    { entryId },
+    'stream-' + entryId,
+    options,
+    '/stream/import',
+  );
 
 export const updateR26Record = async (
   featureKey: R26FeatureKey,

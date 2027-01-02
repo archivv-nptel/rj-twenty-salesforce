@@ -38370,3 +38370,18 @@ msgstr "Dependencies, separated by commas"
 #: src/modules/r26-prod/components/R26FormulaEditor.tsx
 msgid "Add formula"
 msgstr "Add formula"
+
+#. js-lingui-id: yaIo3R
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Redis stream entry ID"
+msgstr "Redis stream entry ID"
+
+#. js-lingui-id: FLH52s
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Import signed signals"
+msgstr "Import signed signals"
+
+#. js-lingui-id: yWhe4I
+#: src/modules/r26-prod/components/R26ConsolePage.tsx
+msgid "Use the event ID from the workspace stream or paste a consent receipt with matching signals in the form below."
+msgstr "Use the event ID from the workspace stream or paste a consent receipt with matching signals in the form below."
