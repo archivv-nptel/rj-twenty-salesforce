@@ -3,7 +3,9 @@ import { R26F68FuzzyDedupeMergeController } from 'src/engine/core-modules/r26-pr
 import { R26F68FuzzyDedupeMergeService } from 'src/engine/core-modules/r26-prod/batch14/f68-fuzzy-dedupe-merge/f68-fuzzy-dedupe-merge.service';
 import { R26F66PartnerPrmDealRegController } from 'src/engine/core-modules/r26-prod/batch14/f66-partner-prm-deal-reg/f66-partner-prm-deal-reg.controller';
 import { R26F66PartnerPrmDealRegService } from 'src/engine/core-modules/r26-prod/batch14/f66-partner-prm-deal-reg/f66-partner-prm-deal-reg.service';
+import { R26F09RebacIsolationController } from 'src/engine/core-modules/r26-prod/batch2/f09-rebac-isolation/f09-rebac-isolation.controller';
 import { R26F64AccountHierarchyWhitespaceController } from 'src/engine/core-modules/r26-prod/batch13/f64-account-hierarchy-whitespace/f64-account-hierarchy-whitespace.controller';
+import { R26F09RebacIsolationService } from 'src/engine/core-modules/r26-prod/batch2/f09-rebac-isolation/f09-rebac-isolation.service';
 import { R26F64AccountHierarchyWhitespaceService } from 'src/engine/core-modules/r26-prod/batch13/f64-account-hierarchy-whitespace/f64-account-hierarchy-whitespace.service';
 import { R26F63OutboundAbTestingController } from 'src/engine/core-modules/r26-prod/batch13/f63-outbound-ab-testing/f63-outbound-ab-testing.controller';
 import { R26F63OutboundAbTestingService } from 'src/engine/core-modules/r26-prod/batch13/f63-outbound-ab-testing/f63-outbound-ab-testing.service';
@@ -71,6 +73,7 @@ const PROVIDERS = [
   TerritoryRecordListener,
   R26F68FuzzyDedupeMergeService,
   R26F66PartnerPrmDealRegService,
+  R26F09RebacIsolationService,
   R26F64AccountHierarchyWhitespaceService,
   R26F63OutboundAbTestingService,
   R26F62BuyingIntentFeedService,
@@ -125,6 +128,7 @@ class R26RuntimeController {
 const R26_CONTROLLERS = [
   R26F68FuzzyDedupeMergeController,
   R26F66PartnerPrmDealRegController,
+  R26F09RebacIsolationController,
   R26F64AccountHierarchyWhitespaceController,
   R26F63OutboundAbTestingController,
   R26F62BuyingIntentFeedController,
