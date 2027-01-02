@@ -1,10 +1,12 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { TerritoryRecordListener } from '../territory-record.listener';
 import {
   featureRepository,
   featureStoreArgs,
   featureGuard,
   registerFeatureFixture,
 } from 'src/engine/core-modules/r26-prod/testing/r26-feature-fixture';
-import { randomUUID } from 'node:crypto';
+
 import {
   BadRequestException,
   ConflictException,
@@ -12,13 +14,9 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { type Repository } from 'typeorm';
+
 registerFeatureFixture();
 
-import {
-  type R26Batch10CheckpointEntity,
-  type R26Batch10UsageLedgerEntity,
-} from 'src/engine/core-modules/r26-prod/batch10/entities/r26-batch10.entities';
 import { R26F46TerritoryQuotaLedgerController } from 'src/engine/core-modules/r26-prod/batch10/f46-territory-quota-ledger/f46-territory-quota-ledger.controller';
 import {
   F46_ALIAS_ROUTE,
@@ -35,85 +33,6 @@ import {
   type R26Role,
 } from 'src/engine/core-modules/r26-prod/security/r26-prod-auth.guard';
 import { R26ProdEnvService } from 'src/engine/core-modules/r26-prod/security/r26-prod-env';
-
-function createMockTypeOrmRepo<T extends { id?: string }>() {
-  const rows: T[] = [];
-  const repo = {
-    create: jest.fn((partial: Partial<T>) => ({ ...partial }) as unknown as T),
-    save: jest.fn(async (entity: T) => {
-      const now = new Date();
-      const saved = {
-        ...entity,
-        id: entity.id ?? randomUUID(),
-        createdAt: now,
-        updatedAt: now,
-      } as unknown as T;
-      const idx = rows.findIndex((r) => r.id === saved.id);
-      if (idx >= 0) {
-        rows[idx] = saved;
-      } else {
-        rows.push(saved);
-      }
-      return saved;
-    }),
-    findOne: jest.fn(async ({ where }: { where: Record<string, unknown> }) => {
-      return (
-        rows.find((r) =>
-          Object.entries(where).every(
-            ([k, v]) => (r as Record<string, unknown>)[k] === v,
-          ),
-        ) ?? null
-      );
-    }),
-    find: jest.fn(
-      async ({
-        where,
-        take,
-      }: {
-        where?: Record<string, unknown>;
-        take?: number;
-      }) => {
-        const filtered = where
-          ? rows.filter((r) =>
-              Object.entries(where).every(
-                ([k, v]) => (r as Record<string, unknown>)[k] === v,
-              ),
-            )
-          : [...rows];
-        return typeof take === 'number' ? filtered.slice(0, take) : filtered;
-      },
-    ),
-    update: jest.fn(
-      async (where: Record<string, unknown>, patch: Partial<T>) => {
-        let affected = 0;
-        for (let i = 0; i < rows.length; i += 1) {
-          const row = rows[i];
-          const matches = Object.entries(where).every(
-            ([k, v]) => (row as Record<string, unknown>)[k] === v,
-          );
-          if (matches) {
-            rows[i] = { ...row, ...patch, updatedAt: new Date() };
-            affected += 1;
-          }
-        }
-        return { affected };
-      },
-    ),
-    delete: jest.fn(async (where: Record<string, unknown>) => {
-      const before = rows.length;
-      for (let i = rows.length - 1; i >= 0; i -= 1) {
-        const matches = Object.entries(where).every(
-          ([k, v]) => (rows[i] as Record<string, unknown>)[k] === v,
-        );
-        if (matches) {
-          rows.splice(i, 1);
-        }
-      }
-      return { affected: before - rows.length };
-    }),
-  };
-  return { repo: repo as unknown as Repository<T>, rows };
-}
 
 const TEST_SIGNING_SECRET = 'r26-batch10-f46-signing-secret-0123456789abcde';
 const TEST_ENCRYPTION_KEY = 'r26-batch10-f46-encryption-key-0123456789abcde';
@@ -148,9 +67,6 @@ describe('R26-F46 Dynamic Territory Assignment & Quota Attainment Ledger', () =>
   });
 
   function setup() {
-    const ledger = createMockTypeOrmRepo<R26Batch10UsageLedgerEntity>();
-    const ckpt = createMockTypeOrmRepo<R26Batch10CheckpointEntity>();
-
     const repository = new TypeOrmR26Batch10StateRepository(
       ...featureStoreArgs(),
     );
@@ -179,7 +95,7 @@ describe('R26-F46 Dynamic Territory Assignment & Quota Attainment Ledger', () =>
       authGuard,
       service,
     );
-    return { controller, ledger, ckpt };
+    return { controller, repository, service };
   }
 
   it('registers primary and alias controller paths', () => {
@@ -337,6 +253,243 @@ describe('R26-F46 Dynamic Territory Assignment & Quota Attainment Ledger', () =>
       { actorId: 'operator-id', cents: 1255 },
       { actorId: 'operator-id', cents: -1255 },
     ]);
+  });
+  it('binds native lead and won events to authorized workspace rows only', async () => {
+    const { controller, repository, service } = setup();
+    const workspaceId = 'native-territory';
+    const bus = new EventEmitter2();
+    const listener = new TerritoryRecordListener(
+      bus,
+      featureStoreArgs()[0],
+      {
+        findActiveMembership: async (userId, tenant) => ({
+          userId,
+          workspaceId: tenant,
+          active: true,
+          roles: userId === 'rep' ? ['operator'] : ['viewer'],
+        }),
+      },
+      service,
+    );
+    listener.onModuleInit();
+    const create = await controller.create(
+      buildReq(workspaceId, 'rep', ['operator']),
+      'native-ledger',
+      {
+        fiscalQuarter: 'FY28-Q1',
+        rules: [
+          {
+            ruleId: 'aa',
+            territoryCode: 'west',
+            ownerRepId: 'first',
+            geoMatch: 'CA',
+            segment: 'SMB',
+            quotaUsd: 100,
+          },
+        ],
+      },
+    );
+    const read = () => service.getLedger(workspaceId, create.record!.id);
+    const after = {
+      createdAt: '2028-01-01',
+      territoryGeo: 'CA',
+      territorySegment: 'SMB',
+      stage: 'CUSTOMER',
+      normalizedBaseCents: 99999,
+    };
+    const send = (
+      name: string,
+      recordId: string,
+      userId = 'rep',
+      tenant = workspaceId,
+    ) =>
+      bus.emitAsync(name, {
+        workspaceId: tenant,
+        name,
+        events: [
+          {
+            eventId: 'event-' + recordId,
+            userId,
+            recordId,
+            properties: { before: { stage: 'NEW' }, after },
+          },
+        ],
+      });
+    await send('person.created', 'blocked', 'viewer');
+    await send('company.created', 'foreign', 'rep', 'somewhere-else');
+    expect((await read()).version).toBe(1);
+    await send('company.created', 'company');
+    await send('person.created', 'person');
+    expect((await read()).payloadJson.assignments).toMatchObject([
+      { leadId: 'company', ownerRepId: 'first' },
+      { leadId: 'person', ownerRepId: 'first' },
+    ]);
+    await repository.createIdempotent('R26-F47', {
+      tenantId: workspaceId,
+      actorId: 'rep',
+      idempotencyKey: 'source',
+      status: 'COMPLETED',
+      payloadJson: {
+        dealId: 'opportunity',
+        fxRateDate: '2028-02-01',
+        baseCurrency: 'USD',
+        normalizedBaseCents: 2350,
+        lockedFxRate: 1.175,
+      },
+    });
+    await send('opportunity.updated', 'other');
+    await send('opportunity.updated', 'opportunity');
+    await send('opportunity.updated', 'opportunity');
+    expect((await read()).version).toBe(4);
+    expect((await read()).payloadJson.history).toMatchObject([
+      { sourceId: 'opportunity', cents: 2350, ownerRepId: 'first' },
+    ]);
+    listener.onModuleDestroy();
+    expect(bus.listenerCount('person.created')).toBe(0);
+  });
+  it('routes closed allocations once and reverses the original cents after the source reopens', async () => {
+    const { controller, repository } = setup();
+    const tenantId = 'tenant-alloc';
+    const request = buildReq(tenantId, 'rep', ['operator']);
+    const create = await controller.create(request, 'alloc-ledger', {
+      fiscalQuarter: 'FY28-Q1',
+      rules: [
+        {
+          ruleId: 'aa',
+          territoryCode: 'west',
+          ownerRepId: 'first',
+          geoMatch: 'CA',
+          segment: 'SMB',
+          quotaUsd: 100,
+        },
+      ],
+    });
+    const id = create.record!.id;
+    const payloadJson = {
+      dealId: 'opportunity-1',
+      fxRateDate: '2028-03-31',
+      baseCurrency: 'USD',
+      normalizedBaseCents: 2350,
+      lockedFxRate: 1.175,
+    };
+    const allocation = await repository.createIdempotent('R26-F47', {
+      tenantId,
+      actorId: 'rep',
+      idempotencyKey: 'allocation',
+      status: 'COMPLETED',
+      payloadJson,
+    });
+    const closedDeal = {
+      entryId: 'first',
+      allocationId: allocation.record.id,
+      allocationVersion: 1,
+      leadGeo: 'ca',
+      leadSegment: 'SMB',
+    };
+    await expect(
+      controller.update(buildReq(tenantId, 'rep', ['member']), id, {
+        expectedVersion: 1,
+        closedDeal,
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      controller.update(request, id, {
+        expectedVersion: 1,
+        closedDeal: { ...closedDeal, allocationVersion: 2 },
+      }),
+    ).rejects.toThrow(ConflictException);
+    await expect(
+      controller.update(request, id, {
+        expectedVersion: 1,
+        closedDeal: { ...closedDeal, cents: 1 },
+      }),
+    ).rejects.toThrow(BadRequestException);
+    const credit = await controller.update(request, id, {
+      expectedVersion: 1,
+      closedDeal,
+    });
+    expect(credit.manifest.totalAttainedUsd).toBe(23.5);
+    await expect(
+      controller.update(request, id, {
+        expectedVersion: 2,
+        closedDeal: { ...closedDeal, entryId: 'second' },
+      }),
+    ).rejects.toThrow(ConflictException);
+    await repository.updateOptimistic('R26-F47', {
+      tenantId,
+      id: allocation.record.id,
+      actorId: 'rep',
+      expectedVersion: 1,
+      status: 'ACTIVE',
+      payloadJson: { ...payloadJson, normalizedBaseCents: 500 },
+    });
+    const undo = await controller.update(request, id, {
+      expectedVersion: 2,
+      posting: { kind: 'REVERSE', entryId: 'undo', reverses: 'first' },
+    });
+    expect(undo.manifest.totalAttainedUsd).toBe(0);
+    expect(undo.record.payloadJson.history).toMatchObject([
+      { ownerRepId: 'first', cents: 2350, allocationVersion: 1 },
+      { cents: -2350, lockedFxRate: 1.175 },
+    ]);
+  });
+  it('persists lead assignments without granting credits or taking a caller-specified rep', async () => {
+    const { controller } = setup();
+    const req = buildReq('tenant-routing', 'rep', ['operator']);
+    const created = await controller.create(req, 'lead-routing', {
+      fiscalQuarter: 'FY28-Q1',
+      rules: [
+        {
+          ruleId: 'west',
+          territoryCode: 'CA',
+          ownerRepId: 'alice',
+          geoMatch: 'CA',
+          segment: 'SMB',
+          quotaUsd: 500,
+        },
+      ],
+    });
+    const id = created.record!.id;
+    const lead = { leadId: 'lead-1', leadGeo: 'ca', leadSegment: 'SMB' };
+    await expect(
+      controller.update(req, id, {
+        expectedVersion: 1,
+        lead: { ...lead, ownerRepId: 'mallory' },
+      }),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      controller.update(req, id, {
+        expectedVersion: 1,
+        lead: { ...lead, leadGeo: 'NY' },
+      }),
+    ).rejects.toThrow(BadRequestException);
+    const assigned = await controller.update(req, id, {
+      expectedVersion: 1,
+      lead,
+    });
+    expect(assigned.manifest.totalAttainedUsd).toBe(0);
+    await expect(
+      controller.receiveEvent(req, id, { expectedVersion: 2, lead }),
+    ).rejects.toThrow(ConflictException);
+    await expect(
+      controller.receiveEvent(req, id, {
+        expectedVersion: 2,
+        lead,
+        status: 'COMPLETED',
+      }),
+    ).rejects.toThrow(BadRequestException);
+    const next = await controller.receiveEvent(req, id, {
+      expectedVersion: 2,
+      lead: { ...lead, leadId: 'lead-2' },
+    });
+    expect(next.record.payloadJson.assignments).toHaveLength(2);
+    expect(next.manifest.totalAttainedUsd).toBe(0);
+    expect(assigned.record.payloadJson.assignments).toMatchObject([
+      { ...lead, actorId: 'rep', ownerRepId: 'alice', version: 2 },
+    ]);
+    await expect(
+      controller.update(req, id, { expectedVersion: 1, lead }),
+    ).rejects.toThrow(ConflictException);
   });
   it('enforces auth, RBAC, tenant isolation, and degraded fallback', async () => {
     const { controller } = setup();

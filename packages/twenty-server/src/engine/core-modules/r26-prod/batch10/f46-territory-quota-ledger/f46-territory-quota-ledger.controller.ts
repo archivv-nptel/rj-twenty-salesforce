@@ -1,6 +1,7 @@
 import { R26WorkspacePermissionGuard } from 'src/engine/core-modules/r26-prod/security/r26-workspace-permission.guard';
 import {
   BadRequestException,
+  ForbiddenException,
   Body,
   Controller,
   UseGuards,
@@ -133,6 +134,40 @@ export class R26F46TerritoryQuotaLedgerController {
     return this.service.streamCheckpoints(auth.tenantId, id);
   }
 
+  @Post(':id/events')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async receiveEvent(
+    @Req() req: R26AuthRequestLike,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    const auth = await this.authGuard.authenticateRequest(req, {
+      requiredRole: 'operator',
+    });
+    const parsed = UpdateTerritoryQuotaSchema.pick({
+      expectedVersion: true,
+      lead: true,
+      closedDeal: true,
+    })
+      .strict()
+      .safeParse(body);
+    if (
+      !parsed.success ||
+      Boolean(parsed.data.lead) === Boolean(parsed.data.closedDeal)
+    ) {
+      throw new BadRequestException(
+        'Expected a single lead or closed allocation event',
+      );
+    }
+    return this.service.updateLedger(
+      auth.tenantId,
+      auth.actorId,
+      id,
+      parsed.data,
+    );
+  }
+
   @Patch(':id')
   @Header('Cache-Control', 'no-store')
   public async update(
@@ -149,6 +184,12 @@ export class R26F46TerritoryQuotaLedgerController {
         code: 'VALIDATION_ERROR',
         issues: parsed.error.issues,
       });
+    }
+    if (
+      (parsed.data.closedDeal || parsed.data.posting) &&
+      !auth.roles.some((role) => role === 'operator' || role === 'admin')
+    ) {
+      throw new ForbiddenException('Quota posting requires an operator');
     }
     return this.service.updateLedger(
       auth.tenantId,

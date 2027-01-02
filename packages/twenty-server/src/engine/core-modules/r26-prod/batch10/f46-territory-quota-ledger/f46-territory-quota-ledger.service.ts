@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import {
   HttpException,
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -289,6 +290,7 @@ export class R26F46TerritoryQuotaLedgerService {
     }
 
     await this.resilience.recordSuccess(tenantId);
+    const saved = result.record.payloadJson.manifest as TerritoryQuotaManifest;
 
     return {
       featureCode: FEATURE_CODE,
@@ -296,16 +298,16 @@ export class R26F46TerritoryQuotaLedgerService {
       replayed: result.replayed,
       checkpointId: result.checkpointId,
       degradedMode: false,
-      manifest,
+      manifest: saved,
       event: buildCloudEvent({
         eventType: F46_EVENT_TYPE,
         source: '/api/v2/r26/f46/territory-quota-ledger',
         subject: result.record.id,
         data: {
           tenantId,
-          fiscalQuarter: manifest.fiscalQuarter,
-          attainmentPct: manifest.attainmentPct,
-          ledgerDigestSha256: manifest.ledgerDigestSha256,
+          fiscalQuarter: saved.fiscalQuarter,
+          attainmentPct: saved.attainmentPct,
+          ledgerDigestSha256: saved.ledgerDigestSha256,
           replayed: result.replayed,
         },
       }),
@@ -348,6 +350,12 @@ export class R26F46TerritoryQuotaLedgerService {
   ) {
     await this.resilience.assertRateLimit(tenantId);
     const existing = await this.getLedger(tenantId, id);
+    if (
+      existing.version !== input.expectedVersion ||
+      existing.status === 'COMPLETED'
+    ) {
+      throw new ConflictException('Stale or closed reporting period');
+    }
     const current = existing.payloadJson;
 
     const nextRules =
@@ -376,15 +384,97 @@ export class R26F46TerritoryQuotaLedgerService {
       throw new BadRequestException('Post new attainment as a credit');
     }
     const history = (current.history as LedgerEntry[]) ?? [];
-    const posting = input.posting;
+    let posting = input.posting;
+    const close = input.closedDeal;
+    let source:
+      | {
+          allocationId: string;
+          allocationVersion: number;
+          fxRateDate: string;
+          lockedFxRate: number;
+        }
+      | undefined;
+    if (close) {
+      if (posting || input.rules || input.precedenceEdges) {
+        throw new BadRequestException(
+          'Reconcile independently of rule changes and manual credits',
+        );
+      }
+      const allocation = await this.repository.findById(
+        'R26-F47',
+        tenantId,
+        close.allocationId,
+      );
+      if (!allocation) {
+        throw new NotFoundException('Deal allocation not found');
+      }
+      const {
+        dealId,
+        normalizedBaseCents,
+        baseCurrency,
+        fxRateDate,
+        lockedFxRate,
+      } = allocation.payloadJson;
+      if (
+        allocation.version !== close.allocationVersion ||
+        allocation.status !== 'COMPLETED' ||
+        baseCurrency !== 'USD' ||
+        typeof dealId !== 'string' ||
+        !dealId.trim() ||
+        typeof normalizedBaseCents !== 'number' ||
+        !Number.isSafeInteger(normalizedBaseCents) ||
+        normalizedBaseCents < 1 ||
+        normalizedBaseCents > 100000000000 ||
+        typeof lockedFxRate !== 'number' ||
+        !Number.isFinite(lockedFxRate) ||
+        lockedFxRate <= 0 ||
+        typeof fxRateDate !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(fxRateDate) ||
+        !Number.isFinite(Date.parse(fxRateDate))
+      ) {
+        throw new ConflictException('Expected a current closed USD allocation');
+      }
+      const quarter =
+        'FY' +
+        fxRateDate.slice(2, 4) +
+        '-Q' +
+        Math.ceil(Number(fxRateDate.slice(5, 7)) / 3);
+      if (quarter !== current.fiscalQuarter) {
+        throw new ConflictException('Allocation outside reporting period');
+      }
+      source = {
+        allocationId: allocation.id,
+        allocationVersion: allocation.version,
+        fxRateDate,
+        lockedFxRate,
+      };
+      posting = {
+        kind: 'CREDIT',
+        sourceId: dealId,
+        entryId: close.entryId,
+        leadGeo: close.leadGeo,
+        leadSegment: close.leadSegment,
+        cents: normalizedBaseCents,
+      };
+    }
+    if (
+      input.lead &&
+      (posting || input.rules || input.precedenceEdges || input.status)
+    ) {
+      throw new BadRequestException(
+        'Route a lead separately from ledger changes',
+      );
+    }
     const sampleLeadGeo =
-      posting?.kind === 'CREDIT'
+      input.lead?.leadGeo ??
+      (posting?.kind === 'CREDIT'
         ? posting.leadGeo
-        : String(current.sampleLeadGeo);
+        : String(current.sampleLeadGeo));
     const sampleLeadSegment =
-      posting?.kind === 'CREDIT'
+      input.lead?.leadSegment ??
+      (posting?.kind === 'CREDIT'
         ? posting.leadSegment
-        : String(current.sampleLeadSegment);
+        : String(current.sampleLeadSegment));
     const params = {
       tenantId,
       fiscalQuarter: String(current.fiscalQuarter),
@@ -396,6 +486,43 @@ export class R26F46TerritoryQuotaLedgerService {
       history,
     };
     const routing = buildTerritoryQuotaManifest(params);
+    const assignments = (current.assignments ?? []) as {
+      leadId: string;
+      ruleId: string;
+      ownerRepId: string;
+      actorId: string;
+      version: number;
+      leadGeo: string;
+      leadSegment: string;
+    }[];
+    if (input.lead) {
+      if (!routing.matchedRuleId || !routing.matchedOwnerRepId) {
+        throw new BadRequestException('No territory matches this lead');
+      }
+      const previousAssignment = [...assignments]
+        .reverse()
+        .find((row) => row.leadId === input.lead?.leadId);
+      if (
+        previousAssignment &&
+        previousAssignment.ruleId === routing.matchedRuleId &&
+        previousAssignment.ownerRepId === routing.matchedOwnerRepId &&
+        previousAssignment.leadGeo.toUpperCase() ===
+          input.lead.leadGeo.toUpperCase() &&
+        previousAssignment.leadSegment === input.lead.leadSegment
+      ) {
+        throw new ConflictException('Lead already assigned to this territory');
+      }
+      if (assignments.length >= 1000) {
+        throw new ConflictException('Assignment log is full');
+      }
+      assignments.push({
+        ...input.lead,
+        ruleId: routing.matchedRuleId,
+        ownerRepId: routing.matchedOwnerRepId,
+        actorId,
+        version: existing.version + 1,
+      });
+    }
     const nextHistory = posting
       ? postCredit(
           history,
@@ -405,6 +532,10 @@ export class R26F46TerritoryQuotaLedgerService {
           existing.version + 1,
         )
       : history;
+    if (source) {
+      const index = nextHistory.length - 1;
+      nextHistory[index] = { ...nextHistory[index], ...source };
+    }
     const manifest = posting
       ? buildTerritoryQuotaManifest({ ...params, history: nextHistory })
       : routing;
@@ -417,6 +548,7 @@ export class R26F46TerritoryQuotaLedgerService {
       status: input.status ?? existing.status,
       payloadJson: {
         ...current,
+        assignments,
         history: nextHistory,
         sampleLeadGeo,
         sampleLeadSegment,
@@ -424,7 +556,11 @@ export class R26F46TerritoryQuotaLedgerService {
         precedenceEdges: nextEdges,
         manifest,
       },
-      stage: posting ? 'TERRITORY_' + posting.kind : 'TERRITORY_LEDGER_UPDATED',
+      stage: input.lead
+        ? 'LEAD_ASSIGNED'
+        : posting
+          ? 'TERRITORY_' + posting.kind
+          : 'TERRITORY_LEDGER_UPDATED',
       unitsConsumed: 1,
     });
 
