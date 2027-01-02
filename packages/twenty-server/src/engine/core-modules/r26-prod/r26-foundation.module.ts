@@ -13,7 +13,9 @@ import { R26F61MultiTouchAttributionController } from 'src/engine/core-modules/r
 import { R26F61MultiTouchAttributionService } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.service';
 import { R26F55CpqQuotePricerController } from 'src/engine/core-modules/r26-prod/batch11/f55-cpq-quote-pricer/f55-cpq-quote-pricer.controller';
 import { R26F55CpqQuotePricerService } from 'src/engine/core-modules/r26-prod/batch11/f55-cpq-quote-pricer/f55-cpq-quote-pricer.service';
+import { R26F02DealToCashController } from 'src/engine/core-modules/r26-prod/batch1/f02-deal-to-cash/f02-deal-to-cash.controller';
 import { R26F47FxSplitCreditController } from 'src/engine/core-modules/r26-prod/batch10/f47-fx-split-credit/f47-fx-split-credit.controller';
+import { R26F02DealToCashService } from 'src/engine/core-modules/r26-prod/batch1/f02-deal-to-cash/f02-deal-to-cash.service';
 import { R26F47FxSplitCreditService } from 'src/engine/core-modules/r26-prod/batch10/f47-fx-split-credit/f47-fx-split-credit.service';
 import { R26F46TerritoryQuotaLedgerController } from 'src/engine/core-modules/r26-prod/batch10/f46-territory-quota-ledger/f46-territory-quota-ledger.controller';
 import { R26F46TerritoryQuotaLedgerService } from 'src/engine/core-modules/r26-prod/batch10/f46-territory-quota-ledger/f46-territory-quota-ledger.service';
@@ -76,6 +78,7 @@ const PROVIDERS = [
   R26F62BuyingIntentFeedService,
   R26F61MultiTouchAttributionService,
   R26F55CpqQuotePricerService,
+  R26F02DealToCashService,
   R26F47FxSplitCreditService,
   R26F46TerritoryQuotaLedgerService,
   R26F42VisualFormulaDagService,
@@ -130,6 +133,7 @@ const R26_CONTROLLERS = [
   R26F62BuyingIntentFeedController,
   R26F61MultiTouchAttributionController,
   R26F55CpqQuotePricerController,
+  R26F02DealToCashController,
   R26F47FxSplitCreditController,
   R26F46TerritoryQuotaLedgerController,
   R26F42VisualFormulaDagController,
