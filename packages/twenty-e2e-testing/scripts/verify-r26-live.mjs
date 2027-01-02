@@ -38,6 +38,13 @@ try {
       .getByRole('tab', { selected: true, name: new RegExp(code) })
       .waitFor();
     await empty.waitFor();
+    if (code === 'R26-F42') {
+      await button('Add formula').click();
+      await page.getByTestId('formula-remove-2').click();
+      await page
+        .getByTestId('formula-expression-0')
+        .fill('amount * quantity + 5');
+    }
     if (code === 'R26-F61' || code === 'R26-F62') {
       await page.getByTestId('r26-toggle-json-mode').click();
       const editor = page.getByTestId('r26-json-editor');
@@ -86,6 +93,11 @@ try {
       await row.getByRole('cell', { name: 'Enterprise Software' }).waitFor();
     }
     await button('Edit').click();
+    if (code === 'R26-F42') {
+      const expression = row.getByTestId('formula-expression-0');
+      assert.equal(await expression.inputValue(), 'amount * quantity + 5');
+      await expression.fill('amount * quantity + 7');
+    }
     await button('Save Update').click();
     await page
       .getByText(/Updated record .*version 2/)
@@ -108,6 +120,9 @@ try {
       await row.getByText('Merge data', { exact: true }).click();
       assert.match(await row.innerText(), /"unmerged": true/);
       assert.match(await row.innerText(), /Acme Corporation Limited/);
+    }
+    if (code === 'R26-F42') {
+      assert.match(await row.innerText(), /"subtotal": 207/);
     }
     await button('Delete').click();
     await page

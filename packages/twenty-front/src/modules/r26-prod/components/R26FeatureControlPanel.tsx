@@ -1,3 +1,4 @@
+import { R26FormulaEditor } from './R26FormulaEditor';
 import { t } from '@lingui/core/macro';
 import { doNotTranslate } from 'twenty-shared/i18n';
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
@@ -1078,6 +1079,15 @@ export const R26FeatureControlPanel = ({
               </div>
             ) : (
               <div>
+                {featureKey === 'R26-F42' && (
+                  <R26FormulaEditor
+                    value={createBase?.fields}
+                    disabled={mutating}
+                    onChange={(fields) =>
+                      setCreateBase((current) => ({ ...current, fields }))
+                    }
+                  />
+                )}
                 {featureKey === 'R26-F68' && (
                   <R26CandidateEditor
                     value={createBase?.candidates}
@@ -1250,6 +1260,18 @@ export const R26FeatureControlPanel = ({
                           />
                         ) : (
                           <div>
+                            {featureKey === 'R26-F42' && (
+                              <R26FormulaEditor
+                                value={editBasePayload?.fields}
+                                disabled={mutating}
+                                onChange={(fields) =>
+                                  setEditBasePayload((current) => ({
+                                    ...current,
+                                    fields,
+                                  }))
+                                }
+                              />
+                            )}
                             {featureKey === 'R26-F68' && (
                               <R26CandidateEditor
                                 value={editBasePayload.candidates}

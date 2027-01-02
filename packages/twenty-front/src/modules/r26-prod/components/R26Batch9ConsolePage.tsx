@@ -25,6 +25,21 @@ const FEATURE_CATALOG: readonly R26FeatureMetadata[] = [
     get description() {
       return t`Declarative visual formula field expressions compiled and evaluated via an acyclic dependency DAG with cycle detection.`;
     },
+    fields: [
+      {
+        name: 'objectApiName',
+        label: t`Object API name`,
+        type: 'text',
+        required: true,
+        defaultValue: templates['R26-F42'].objectApiName,
+      },
+      {
+        name: 'sourceRecordId',
+        label: t`Workspace record ID`,
+        type: 'text',
+        description: t`Use Quote, QuotaLedger or FxCredit and a record ID to read saved amounts. Leave blank for sample values. Use Advanced JSON to change sample values.`,
+      },
+    ],
     defaultTemplate: templates['R26-F42'],
   },
   {

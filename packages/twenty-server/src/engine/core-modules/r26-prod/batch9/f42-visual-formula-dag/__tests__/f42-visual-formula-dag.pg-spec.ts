@@ -1,3 +1,4 @@
+import { TypeOrmR26Batch11StateRepository } from 'src/engine/core-modules/r26-prod/batch11/repositories/r26-batch11-state.repository';
 import {
   featureStoreArgs,
   featureGuard,
@@ -282,4 +283,81 @@ describe('R26-F42 Visual Formula Fields & Dependency DAG Engine', () => {
       }),
     ).rejects.toThrow(ForbiddenException);
   });
+});
+
+it('rebinds the saved graph to tenant quote revisions and ignores submitted amounts', async () => {
+  const { controller, makeAuthReq } = buildTestHarness();
+  const req = makeAuthReq('tenant-alpha');
+  const quotes = new TypeOrmR26Batch11StateRepository(...featureStoreArgs());
+  const quote = await quotes.createIdempotent('R26-F55', {
+    tenantId: 'tenant-alpha',
+    actorId: 'user-1',
+    idempotencyKey: 'q-test',
+    status: 'ACTIVE',
+    payloadJson: { manifest: { netTcvCents: 12345 } },
+  });
+  const payload = {
+    objectApiName: 'Quote',
+    sourceRecordId: quote.record.id,
+    sampleBindings: { netTcvCents: 1 },
+    fields: [
+      {
+        fieldName: 'total',
+        expression: 'netTcvCents / 100',
+        returnType: 'CURRENCY',
+      },
+    ],
+  };
+  await expect(
+    controller.create(makeAuthReq('tenant-beta'), 'test-key', payload),
+  ).rejects.toThrow('Formula source unavailable');
+  await expect(
+    controller.create(req, 'test-key', {
+      ...payload,
+      objectApiName: 'Unknown',
+    }),
+  ).rejects.toThrow('Unsupported formula source');
+  const created = await controller.create(req, 'test-key', payload);
+  if (!('record' in created)) {
+    throw new Error('Expected formula record');
+  }
+  expect(created.record.payloadJson).toMatchObject({
+    sourceVersion: 1,
+    values: { total: 123.45 },
+  });
+  await quotes.updateOptimistic('R26-F55', {
+    tenantId: 'tenant-alpha',
+    actorId: 'user-1',
+    id: quote.record.id,
+    expectedVersion: 1,
+    payloadJson: { manifest: { netTcvCents: 450 } },
+  });
+  await expect(
+    controller.update(req, created.record.id, {
+      expectedVersion: 1,
+      sourceRecordId: '',
+      sampleBindings: { netTcvCents: 10 },
+    }),
+  ).rejects.toThrow('cannot silently fall back');
+  await expect(
+    controller.update(req, created.record.id, {
+      expectedVersion: 1,
+      expectedSourceVersion: 1,
+    }),
+  ).rejects.toThrow('Formula source changed');
+  const edited = await controller.update(req, created.record.id, {
+    expectedSourceVersion: 2,
+    expectedVersion: 1,
+  });
+  expect(edited.record.payloadJson).toMatchObject({
+    sourceVersion: 2,
+    values: { total: 4.5 },
+  });
+  const replay = await controller.create(req, 'test-key', payload);
+  if (!('record' in replay)) {
+    throw new Error('Expected saved formula');
+  }
+  expect(replay.cloudEvent.data.compiledGraphDigest).toBe(
+    edited.record.payloadJson.compiledGraphDigest,
+  );
 });
