@@ -1,3 +1,4 @@
+const defaultCurrency = 'USD';
 type Company = {
   accountId: string;
   accountName: string;
@@ -23,13 +24,18 @@ export function R26CompanyTree({
               <summary>
                 {node.accountName}
                 {!node.arrVisibilityMasked &&
-                typeof node.directArrUsd === 'number'
-                  ? ' · ' +
-                    new Intl.NumberFormat('en-US', {
+                typeof node.directArrUsd === 'number' ? (
+                  <span style={{ marginInlineStart: 8 }}>
+                    {new Intl.NumberFormat(undefined, {
                       style: 'currency',
-                      currency: 'USD',
-                    }).format(node.directArrUsd)
-                  : null}
+                      currency:
+                        typeof payload.currency === 'string' &&
+                        /^[A-Z]{3}$/.test(payload.currency)
+                          ? payload.currency
+                          : defaultCurrency,
+                    }).format(node.directArrUsd)}
+                  </span>
+                ) : null}
               </summary>
               <div style={{ paddingInlineStart: 16 }}>
                 {render(node.accountId, depth + 1)}

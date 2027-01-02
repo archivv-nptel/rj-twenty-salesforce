@@ -351,7 +351,9 @@ export class R26F64AccountHierarchyWhitespaceService {
       );
       for (const node of parsed.data.accounts) {
         const company = companies.find((c) => c.accountId === node.accountId);
-        if (!company) throw new BadRequestException('Unbound company');
+        if (!company) {
+          throw new BadRequestException('Unbound company');
+        }
         node.accountName = company.accountName;
         node.arrVisibilityMasked = true;
         node.annualRecurringRevenueUsd = company.annualRecurringRevenueUsd ?? 0;

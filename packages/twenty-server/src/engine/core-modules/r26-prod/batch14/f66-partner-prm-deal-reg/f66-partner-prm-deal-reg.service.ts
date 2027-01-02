@@ -469,8 +469,9 @@ export class R26F66PartnerPrmDealRegService {
     const registration = record.payloadJson.registration as {
       estimatedCommissionUsd: number;
     };
-    if (record.status !== 'COMPLETED' || !input.r20PayoutAccountId)
+    if (record.status !== 'COMPLETED' || !input.r20PayoutAccountId) {
       throw new ConflictException('Approved deal and payout account required');
+    }
     const partnerId = input.partnerId;
     const accountId = input.r20PayoutAccountId;
     const amountCents = Math.round(registration.estimatedCommissionUsd * 100);
@@ -483,8 +484,9 @@ export class R26F66PartnerPrmDealRegService {
         !token ||
         !URL.canParse(url) ||
         new URL(url).protocol !== 'https:'
-      )
+      ) {
         throw new ServiceUnavailableException('Partner gateway unavailable');
+      }
       return fetch(url, {
         method: 'POST',
         headers: {
@@ -520,9 +522,12 @@ export class R26F66PartnerPrmDealRegService {
           permission: z.literal('partner:payout'),
         })
         .safeParse(await call('R22')).success
-    )
+    ) {
       throw new ForbiddenException();
-    if (record.payloadJson.payout) return record.payloadJson.payout;
+    }
+    if (record.payloadJson.payout) {
+      return record.payloadJson.payout;
+    }
     const result = binding
       .extend({
         id: z.literal(id),
@@ -532,8 +537,9 @@ export class R26F66PartnerPrmDealRegService {
         paid: z.literal(true),
       })
       .safeParse(await call('R20'));
-    if (!result.success)
+    if (!result.success) {
       throw new ServiceUnavailableException('Missing payout receipt');
+    }
     await this.repository.updateOptimistic(F66_FEATURE_CODE, {
       tenantId,
       actorId,
@@ -574,8 +580,9 @@ export class R26F66PartnerPrmDealRegService {
     ) {
       throw new ConflictException('Protection window locked at registration');
     }
-    if (existing.payloadJson.payout)
+    if (existing.payloadJson.payout) {
       throw new ConflictException('Payout is final');
+    }
     const existingInput = (existing.payloadJson.input ??
       {}) as CreatePartnerDealRegInput;
     const mergedInput: CreatePartnerDealRegInput = {

@@ -563,14 +563,17 @@ export class R26F63OutboundAbTestingService {
     const domain = normalizeAccountDomain(event.domain);
     const seen = (data.outcomeIds ?? []) as string[];
     const key = event.source + ':' + event.eventId;
-    if (seen.includes(key)) return row;
+    if (seen.includes(key)) {
+      return row;
+    }
     if (
       event.action === 'won'
         ? data.metric !== 'win_rate' || event.source !== 'R25'
         : event.source !== 'R16' ||
           (event.action === 'reply' && data.metric !== 'reply_rate')
-    )
+    ) {
       throw new ConflictException('Unexpected metric source');
+    }
     const arms = data.variants as AbVariantInput[];
     const { assignedVariant } = assignDomainToVariant({
       tenantId,
@@ -584,8 +587,9 @@ export class R26F63OutboundAbTestingService {
     if (
       seen.includes(marker) ||
       (event.action !== 'sent' && !seen.includes('exposure:' + domain))
-    )
+    ) {
       throw new ConflictException('Duplicate or unexposed account');
+    }
     const variants = arms.map((v) =>
       v !== assignedVariant
         ? v
@@ -619,8 +623,9 @@ export class R26F63OutboundAbTestingService {
       throw new ConflictException('Stale or completed experiment');
     }
     const prior = prevPayload.variants as AbVariantInput[];
-    if (prevPayload.outcomeIds && !outcomeIds && input.variants)
+    if (prevPayload.outcomeIds && !outcomeIds && input.variants) {
       throw new ConflictException('Signed outcomes required');
+    }
     const updatedArms = input.variants ?? prior;
     if (
       (input.targetAccountDomain !== undefined &&
@@ -715,8 +720,9 @@ export class R26F63OutboundAbTestingService {
       unitsConsumed = variants.length;
     }
 
-    if (outcomeIds || prevPayload.outcomeIds)
+    if (outcomeIds || prevPayload.outcomeIds) {
       nextPayload.outcomeIds = outcomeIds ?? prevPayload.outcomeIds;
+    }
     const nextStatus: R26StateStatus = input.status ?? existing.status;
 
     return this.store.updateOptimistic(FEATURE_CODE, {

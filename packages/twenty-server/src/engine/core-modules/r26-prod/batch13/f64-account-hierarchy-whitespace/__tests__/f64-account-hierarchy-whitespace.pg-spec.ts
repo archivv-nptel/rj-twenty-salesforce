@@ -117,11 +117,14 @@ describe('R26-F64 Parent-Child Global Account Hierarchy & Whitespace Matrix', ()
       findActiveMembership: async (userId: string, workspaceId: string) => ({
         userId,
         workspaceId,
-        roles: userId.startsWith('viewer')
-          ? ['viewer']
-          : userId.startsWith('member')
-            ? ['member']
-            : ['operator'],
+        roles:
+          userId === 'admin'
+            ? ['admin']
+            : userId.startsWith('viewer')
+              ? ['viewer']
+              : userId.startsWith('member')
+                ? ['member']
+                : ['operator'],
         active: true,
       }),
     });
@@ -137,6 +140,33 @@ describe('R26-F64 Parent-Child Global Account Hierarchy & Whitespace Matrix', ()
     controller = new R26F64AccountHierarchyWhitespaceController(service);
   });
 
+  it('binds names to a live workspace Company and protects its ARR', async () => {
+    const tenant = '11111111-1111-4111-8111-111111111111';
+    const body = {
+      ...VALID_HIERARCHY_PAYLOAD,
+      bindCompanies: true,
+      accounts: [
+        {
+          ...VALID_HIERARCHY_PAYLOAD.accounts[0],
+          accountId: '22222222-2222-4222-8222-222222222222',
+        },
+      ],
+    };
+    const saved = await controller.create(
+      makeAuthReq(tenant, 'admin', ['admin']),
+      body,
+      'bound-company',
+    );
+    expect(JSON.stringify(saved.result)).toContain('Bound Company');
+    expect(JSON.stringify(saved.result)).not.toContain('123456');
+    await expect(
+      controller.create(
+        makeAuthReq(tenant, 'member-1', ['member']),
+        body,
+        'reject-company',
+      ),
+    ).rejects.toThrow(ForbiddenException);
+  });
   it('computes 5-level ARR rollup with masked subsidiary privacy, whitespace matrix, attestation, and idempotent replay', async () => {
     const req = makeAuthReq('tenant-a', 'member-1', ['member']);
     const first = await controller.create(

@@ -48,11 +48,13 @@ describe('R26-F68 Real-Time Fuzzy Deduplication & Golden-Record Merge', () => {
 
     const envService = new R26ProdEnvService();
     const resolveRoles = (userId: string): R26Role[] =>
-      userId.includes('viewer')
-        ? ['viewer']
-        : userId.includes('operator')
-          ? ['operator']
-          : ['member'];
+      userId === 'native-admin'
+        ? ['admin']
+        : userId.includes('viewer')
+          ? ['viewer']
+          : userId.includes('operator')
+            ? ['operator']
+            : ['member'];
 
     const authGuard = new R26ProdAuthGuard(
       envService,
@@ -131,6 +133,43 @@ describe('R26-F68 Real-Time Fuzzy Deduplication & Golden-Record Merge', () => {
     ],
   };
 
+  it('moves and restores native CRM relationships in the same transaction as the merge', async () => {
+    const tenant = '11111111-1111-4111-8111-111111111111';
+    const { controller, makeReq } = buildHarness();
+    const req = makeReq('native-admin', tenant);
+    const ids = [
+      '22222222-2222-4222-8222-222222222222',
+      '33333333-3333-4333-8333-333333333333',
+    ];
+    const snapshot = () =>
+      featureStoreArgs()[0].runInTenantContext(tenant, (m) =>
+        m.query<{ parent: string }[]>(
+          'SELECT id,"companyId" AS parent FROM workspace_fixture.person UNION ALL SELECT id,"companyId" FROM workspace_fixture.opportunity ORDER BY id',
+        ),
+      );
+    const before = await snapshot();
+    const created = await controller.create(
+      req,
+      {
+        ...validPayload,
+        nativeCrm: true,
+        candidates: validPayload.candidates
+          .slice(0, 2)
+          .map((c, i) => ({ ...c, recordId: ids[i] })),
+      },
+      'native-bind',
+    );
+    expect((await snapshot()).map((r) => r.parent)).toEqual(
+      Array(4).fill(created.dedupe.clusters[0].primaryRecordId),
+    );
+    await expect(
+      controller.unmerge(makeReq('member', tenant), created.record.id, {
+        expectedVersion: 1,
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    await controller.unmerge(req, created.record.id, { expectedVersion: 1 });
+    expect(await snapshot()).toEqual(before);
+  });
   it('registers primary and alias routes with exact contract parity', () => {
     const controllerPaths = Reflect.getMetadata(
       'path',
@@ -166,7 +205,8 @@ describe('R26-F68 Real-Time Fuzzy Deduplication & Golden-Record Merge', () => {
     expect(created.preMergeSnapshot.records).toHaveLength(3);
     expect(created.preMergeSnapshot.mergedAtIso).toBeTruthy();
     expect(created.dedupe.slaWithin50ms).toBe(true);
-    expect(created.slaWithin50ms).toBe(created.measuredLatencyMs <= 50);
+    expect(created.measuredLatencyMs).toBeLessThanOrEqual(50);
+    expect(created.slaWithin50ms).toBe(true);
     await expect(
       controller.create(
         memberReq,

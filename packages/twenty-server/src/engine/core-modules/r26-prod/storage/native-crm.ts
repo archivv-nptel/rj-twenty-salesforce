@@ -7,8 +7,9 @@ async function workspace(manager: EntityManager, tenant: string) {
     'SELECT "databaseSchema" FROM core.workspace WHERE id=$1',
     [tenant],
   );
-  if (!row || !/^workspace_[a-z0-9_]{1,50}$/.test(row.databaseSchema))
+  if (!row || !/^workspace_[a-z0-9_]{1,50}$/.test(row.databaseSchema)) {
     throw new ForbiddenException('Missing workspace binding');
+  }
   return '"' + row.databaseSchema + '"';
 }
 export async function companies(
@@ -29,8 +30,9 @@ export async function companies(
       '."company" WHERE id=ANY($1::uuid[]) AND "deletedAt" IS NULL AND ("annualRecurringRevenueCurrencyCode" IS NULL OR "annualRecurringRevenueCurrencyCode"=\'USD\')',
     [ids],
   );
-  if (rows.length !== ids.length)
+  if (rows.length !== ids.length) {
     throw new ConflictException('Missing or non-USD company');
+  }
   return rows;
 }
 const groups = z.array(
@@ -70,16 +72,21 @@ export async function reparent(
       ' WHERE id=ANY($1::uuid[]) AND "deletedAt" IS NULL ORDER BY id FOR UPDATE',
     [ids],
   );
-  if (rows.length !== ids.length)
+  if (rows.length !== ids.length) {
     throw new ConflictException('Unbound CRM records');
+  }
   for (const kind of Object.keys(links) as (keyof typeof links)[]) {
-    if ((kind === 'contact') === company) continue;
+    if ((kind === 'contact') === company) {
+      continue;
+    }
     const table = schema + (kind === 'person' ? '."person"' : '."opportunity"');
     const field = '"' + links[kind] + '"';
     for (const group of clusters) {
       const to = group.primaryRecordId;
       const sources = group.mergedRecordIds.filter((id) => id !== to);
-      if (!sources.length) continue;
+      if (!sources.length) {
+        continue;
+      }
       const moved = await manager.query<{ id: string; source: string }[]>(
         'WITH old AS (SELECT id,' +
           field +
@@ -94,8 +101,9 @@ export async function reparent(
           '=$2,"updatedAt"=now() FROM old WHERE t.id=old.id RETURNING t.id,old.source) SELECT * FROM changed',
         [sources, to],
       );
-      for (const item of moved)
+      for (const item of moved) {
         changes.push({ kind, id: item.id, from: item.source, to });
+      }
     }
   }
   return changes;
@@ -119,7 +127,8 @@ export async function restore(
         '=$3 RETURNING id) SELECT id FROM changed',
       [from, id, to],
     );
-    if (rows.length !== 1)
+    if (rows.length !== 1) {
       throw new ConflictException('CRM relationship changed after merge');
+    }
   }
 }

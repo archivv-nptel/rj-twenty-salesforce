@@ -346,10 +346,11 @@ export class R26StateRepository<
           });
         }
         if (featureCode === 'R26-F68' && existing.payloadJson.nativeChanges) {
-          if (payloadJson.unmerged !== true || existing.payloadJson.unmerged)
+          if (payloadJson.unmerged !== true || existing.payloadJson.unmerged) {
             throw new ConflictException(
               'Undo the native merge before making changes',
             );
+          }
           await restore(manager, tenantId, existing.payloadJson.nativeChanges);
           delete payloadJson.nativeChanges;
         }
@@ -415,8 +416,9 @@ export class R26StateRepository<
             message: 'Record not found',
           });
         }
-        if (featureCode === 'R26-F68' && existing.payloadJson.nativeChanges)
+        if (featureCode === 'R26-F68' && existing.payloadJson.nativeChanges) {
           throw new ConflictException('Undo before deletion');
+        }
         const removed = await manager
           .getRepository<ObjectLiteral>(this.entities.checkpoints)
           .delete(this.parent(tenantId, featureCode, id));

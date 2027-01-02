@@ -17,7 +17,9 @@ export function verifyOutcome(
   signature: string | undefined,
 ) {
   const parsed = event.safeParse(body);
-  if (!parsed.success) throw new BadRequestException('Invalid outcome');
+  if (!parsed.success) {
+    throw new BadRequestException('Invalid outcome');
+  }
   const data = parsed.data;
   const secret = process.env['R26_' + data.source + '_OUTCOME_SECRET'];
   if (
@@ -26,12 +28,14 @@ export function verifyOutcome(
     !signature ||
     !/^[0-9a-f]{64}$/.test(signature) ||
     Math.abs(Date.now() - data.timestamp) > 300000
-  )
+  ) {
     throw new ForbiddenException();
+  }
   const expected = createHmac('sha256', secret)
     .update(JSON.stringify([tenant, id, data]))
     .digest();
-  if (!timingSafeEqual(expected, Buffer.from(signature, 'hex')))
+  if (!timingSafeEqual(expected, Buffer.from(signature, 'hex'))) {
     throw new ForbiddenException();
+  }
   return data;
 }

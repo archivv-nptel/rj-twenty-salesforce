@@ -78,7 +78,18 @@ const run = async () => {
     await owner.query('CREATE SCHEMA core');
     // Only the upstream columns used by the auth adapters are required in the disposable database.
     await owner.query(`
-    CREATE TABLE core."apiKey"(id uuid PRIMARY KEY, "workspaceId" uuid, name text, "expiresAt" timestamptz, "revokedAt" timestamptz);
+    CREATE TABLE core.workspace(id uuid PRIMARY KEY, "databaseSchema" text NOT NULL);
+    CREATE SCHEMA workspace_fixture;
+    INSERT INTO core.workspace VALUES ('11111111-1111-4111-8111-111111111111','workspace_fixture');
+    CREATE TABLE workspace_fixture.company(id uuid PRIMARY KEY, name text, "deletedAt" timestamptz, "annualRecurringRevenueAmountMicros" bigint, "annualRecurringRevenueCurrencyCode" text);
+    INSERT INTO workspace_fixture.company VALUES ('22222222-2222-4222-8222-222222222222','Bound Company',null,123456000000,'USD'),('33333333-3333-4333-8333-333333333333','Other Company',null,0,'USD');
+    CREATE TABLE workspace_fixture.person(id uuid PRIMARY KEY,"companyId" uuid REFERENCES workspace_fixture.company(id),"updatedAt" timestamptz,"deletedAt" timestamptz);
+    CREATE TABLE workspace_fixture.opportunity(id uuid PRIMARY KEY,"companyId" uuid REFERENCES workspace_fixture.company(id),"pointOfContactId" uuid REFERENCES workspace_fixture.person(id),"updatedAt" timestamptz);
+    INSERT INTO workspace_fixture.person(id,"companyId") SELECT gen_random_uuid(),id FROM workspace_fixture.company;
+    INSERT INTO workspace_fixture.opportunity(id,"companyId") SELECT gen_random_uuid(),id FROM workspace_fixture.company;
+    GRANT USAGE ON SCHEMA workspace_fixture TO ${name};
+    GRANT SELECT,UPDATE ON ALL TABLES IN SCHEMA workspace_fixture TO ${name};
+    CREATE TABLE core."apiKey" (id uuid PRIMARY KEY, "workspaceId" uuid, name text, "expiresAt" timestamptz, "revokedAt" timestamptz);
     CREATE TABLE core."userWorkspace"(id uuid PRIMARY KEY, "userId" uuid, "workspaceId" uuid, "deletedAt" timestamptz);
     CREATE TABLE core."roleTarget"("userWorkspaceId" uuid, "workspaceId" uuid, "roleId" uuid, "isSystemSideEffect" boolean);
     CREATE TABLE core."role"(id uuid PRIMARY KEY, "workspaceId" uuid, "canUpdateAllSettings" boolean,"canDestroyAllObjectRecords" boolean,"canCreateAllObjectRecords" boolean,"canUpdateAllObjectRecords" boolean,"canReadAllObjectRecords" boolean);
