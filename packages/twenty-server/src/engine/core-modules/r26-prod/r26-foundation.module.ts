@@ -1,5 +1,7 @@
 import { TerritoryRecordListener } from 'src/engine/core-modules/r26-prod/batch10/f46-territory-quota-ledger/territory-record.listener';
+import { R26F01TerritoryRebacController } from 'src/engine/core-modules/r26-prod/batch1/f01-territory-rebac/f01-territory-rebac.controller';
 import { R26F68FuzzyDedupeMergeController } from 'src/engine/core-modules/r26-prod/batch14/f68-fuzzy-dedupe-merge/f68-fuzzy-dedupe-merge.controller';
+import { R26F01TerritoryRebacService } from 'src/engine/core-modules/r26-prod/batch1/f01-territory-rebac/f01-territory-rebac.service';
 import { R26F68FuzzyDedupeMergeService } from 'src/engine/core-modules/r26-prod/batch14/f68-fuzzy-dedupe-merge/f68-fuzzy-dedupe-merge.service';
 import { R26F66PartnerPrmDealRegController } from 'src/engine/core-modules/r26-prod/batch14/f66-partner-prm-deal-reg/f66-partner-prm-deal-reg.controller';
 import { R26F66PartnerPrmDealRegService } from 'src/engine/core-modules/r26-prod/batch14/f66-partner-prm-deal-reg/f66-partner-prm-deal-reg.service';
@@ -69,6 +71,7 @@ import { R26TenantResilienceGuard } from 'src/engine/core-modules/r26-prod/secur
 
 const PROVIDERS = [
   TerritoryRecordListener,
+  R26F01TerritoryRebacService,
   R26F68FuzzyDedupeMergeService,
   R26F66PartnerPrmDealRegService,
   R26F64AccountHierarchyWhitespaceService,
@@ -123,6 +126,7 @@ class R26RuntimeController {
 }
 
 const R26_CONTROLLERS = [
+  R26F01TerritoryRebacController,
   R26F68FuzzyDedupeMergeController,
   R26F66PartnerPrmDealRegController,
   R26F64AccountHierarchyWhitespaceController,
