@@ -503,6 +503,14 @@ const panelStyles: Record<string, CSSProperties> = {
   },
 };
 
+export const emailReviewDraft = (payload: Record<string, unknown>) => {
+  const copy = { ...payload };
+  if (copy.reviewDisposition === null) {
+    delete copy.reviewDisposition;
+  }
+  return copy;
+};
+
 export const R26FeatureControlPanel = ({
   featureKey,
   featureLabel,
@@ -786,7 +794,11 @@ export const R26FeatureControlPanel = ({
     }
 
     if (onUpdate) {
-      await onUpdate(recordId, payload, parsedVersion);
+      await onUpdate(
+        recordId,
+        featureKey === 'R26-F04' ? emailReviewDraft(payload) : payload,
+        parsedVersion,
+      );
       setEditingRecordId(null);
     }
   };

@@ -13,7 +13,9 @@ import { R26F63OutboundAbTestingController } from 'src/engine/core-modules/r26-p
 import { R26F63OutboundAbTestingService } from 'src/engine/core-modules/r26-prod/batch13/f63-outbound-ab-testing/f63-outbound-ab-testing.service';
 import { R26F62BuyingIntentFeedController } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/f62-buying-intent-feed.controller';
 import { R26F62BuyingIntentFeedService } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/f62-buying-intent-feed.service';
+import { R26F04EmailEdgeSyncController } from 'src/engine/core-modules/r26-prod/batch1/f04-email-edge-sync/f04-email-edge-sync.controller';
 import { R26F61MultiTouchAttributionController } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.controller';
+import { R26F04EmailEdgeSyncService } from 'src/engine/core-modules/r26-prod/batch1/f04-email-edge-sync/f04-email-edge-sync.service';
 import { R26F61MultiTouchAttributionService } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/f61-multi-touch-attribution.service';
 import { R26F55CpqQuotePricerController } from 'src/engine/core-modules/r26-prod/batch11/f55-cpq-quote-pricer/f55-cpq-quote-pricer.controller';
 import { R26F55CpqQuotePricerService } from 'src/engine/core-modules/r26-prod/batch11/f55-cpq-quote-pricer/f55-cpq-quote-pricer.service';
@@ -82,6 +84,7 @@ const PROVIDERS = [
   R26F64AccountHierarchyWhitespaceService,
   R26F63OutboundAbTestingService,
   R26F62BuyingIntentFeedService,
+  R26F04EmailEdgeSyncService,
   R26F61MultiTouchAttributionService,
   R26F55CpqQuotePricerService,
   R26F02DealToCashService,
@@ -139,6 +142,7 @@ const R26_CONTROLLERS = [
   R26F64AccountHierarchyWhitespaceController,
   R26F63OutboundAbTestingController,
   R26F62BuyingIntentFeedController,
+  R26F04EmailEdgeSyncController,
   R26F61MultiTouchAttributionController,
   R26F55CpqQuotePricerController,
   R26F02DealToCashController,
