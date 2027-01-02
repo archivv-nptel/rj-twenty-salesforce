@@ -1,3 +1,6 @@
+import { fxCreditSchema } from './fx-credit-query';
+import { queryWorkspaceRecord } from '../../security/query-workspace-record';
+import { dailyQuoteSchema, rateKeySchema } from './dated-rate';
 import { R26WorkspacePermissionGuard } from 'src/engine/core-modules/r26-prod/security/r26-workspace-permission.guard';
 import {
   BadRequestException,
@@ -130,6 +133,71 @@ export class R26F47FxSplitCreditController {
     return this.service.setTenantDegraded(
       principal.tenantId,
       parsed.data.degraded,
+    );
+  }
+
+  @Post('rates/sync')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async syncRates(@Req() req: R26AuthRequestLike, @Body() body: unknown) {
+    const principal = await this.authGuard.authenticateRequest(req, {
+      requiredRole: 'operator',
+    });
+    const request = dailyQuoteSchema.safeParse(body);
+    if (!request.success) {
+      throw new BadRequestException(
+        'Expected a provider, date and up to 16 currency pairs',
+      );
+    }
+    return this.service.syncRates(principal.tenantId, request.data);
+  }
+
+  @Get('rates')
+  @Header('Cache-Control', 'no-store')
+  async getRate(@Req() req: R26AuthRequestLike, @Query() query: unknown) {
+    const principal = await this.authGuard.authenticateRequest(req, {
+      requiredRole: 'member',
+    });
+    const parsed = rateKeySchema.strict().safeParse(query);
+    if (!parsed.success) {
+      throw new BadRequestException(
+        'Expected provider, date and currency pair',
+      );
+    }
+    return {
+      ...parsed.data,
+      lockedFxRate: await this.service.lookupRate(
+        principal.tenantId,
+        parsed.data,
+      ),
+    };
+  }
+
+  @Post('graphql')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async queryRecord(@Req() req: R26AuthRequestLike, @Body() body: unknown) {
+    const principal = await this.authGuard.authenticateRequest(req, {
+      requiredRole: 'viewer',
+    });
+    return queryWorkspaceRecord(
+      fxCreditSchema,
+      body,
+      'fxCredit',
+      async (id) => {
+        const record = await this.service.getAttributionById(
+          principal.tenantId,
+          id,
+        );
+        return record
+          ? {
+              ...record.payloadJson,
+              id: record.id,
+              status: record.status,
+              version: record.version,
+            }
+          : null;
+      },
     );
   }
 

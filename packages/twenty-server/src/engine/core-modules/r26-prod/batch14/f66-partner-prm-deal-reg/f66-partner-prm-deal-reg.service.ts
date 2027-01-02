@@ -1,7 +1,10 @@
+import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import {
   BadRequestException,
+  ServiceUnavailableException,
+  ForbiddenException,
   ConflictException,
   HttpException,
   Inject,
@@ -460,6 +463,95 @@ export class R26F66PartnerPrmDealRegService {
     };
   }
 
+  public async payout(tenantId: string, actorId: string, id: string) {
+    const { record } = await this.getDealRegistration(tenantId, id, null);
+    const input = record.payloadJson.input as CreatePartnerDealRegInput;
+    const registration = record.payloadJson.registration as {
+      estimatedCommissionUsd: number;
+    };
+    if (record.status !== 'COMPLETED' || !input.r20PayoutAccountId) {
+      throw new ConflictException('Approved deal and payout account required');
+    }
+    const partnerId = input.partnerId;
+    const accountId = input.r20PayoutAccountId;
+    const amountCents = Math.round(registration.estimatedCommissionUsd * 100);
+    const key = tenantId + ':' + id;
+    const call = async (service: 'R22' | 'R20'): Promise<unknown> => {
+      const url = process.env['R26_' + service + '_PARTNER_URL'],
+        token = process.env['R26_' + service + '_PARTNER_TOKEN'];
+      if (
+        !url ||
+        !token ||
+        !URL.canParse(url) ||
+        new URL(url).protocol !== 'https:'
+      ) {
+        throw new ServiceUnavailableException('Partner gateway unavailable');
+      }
+      return fetch(url, {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer ' + token,
+          'content-type': 'application/json',
+          'idempotency-key': key,
+        },
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+        body: JSON.stringify({
+          tenantId,
+          actorId,
+          partnerId,
+          accountId,
+          id,
+          amountCents,
+          currency: 'USD',
+        }),
+      })
+        .then(async (r) => (r.ok ? await r.json() : null))
+        .catch(() => null);
+    };
+    const binding = z.object({
+      tenantId: z.literal(tenantId),
+      partnerId: z.literal(partnerId),
+      accountId: z.literal(accountId),
+    });
+    if (
+      !binding
+        .extend({
+          actorId: z.literal(actorId),
+          allowed: z.literal(true),
+          permission: z.literal('partner:payout'),
+        })
+        .safeParse(await call('R22')).success
+    ) {
+      throw new ForbiddenException();
+    }
+    if (record.payloadJson.payout) {
+      return record.payloadJson.payout;
+    }
+    const result = binding
+      .extend({
+        id: z.literal(id),
+        amountCents: z.literal(amountCents),
+        currency: z.literal('USD'),
+        payoutId: z.string().min(1),
+        paid: z.literal(true),
+      })
+      .safeParse(await call('R20'));
+    if (!result.success) {
+      throw new ServiceUnavailableException('Missing payout receipt');
+    }
+    await this.repository.updateOptimistic(F66_FEATURE_CODE, {
+      tenantId,
+      actorId,
+      id,
+      expectedVersion: record.version,
+      stage: 'PARTNER_PAID',
+      status: 'COMPLETED',
+      unitsConsumed: 1,
+      payloadJson: { ...record.payloadJson, payout: result.data },
+    });
+    return result.data;
+  }
   public async updateDealRegistration(
     tenantId: string,
     actorId: string,
@@ -487,6 +579,9 @@ export class R26F66PartnerPrmDealRegService {
           .protectionWindowDays
     ) {
       throw new ConflictException('Protection window locked at registration');
+    }
+    if (existing.payloadJson.payout) {
+      throw new ConflictException('Payout is final');
     }
     const existingInput = (existing.payloadJson.input ??
       {}) as CreatePartnerDealRegInput;

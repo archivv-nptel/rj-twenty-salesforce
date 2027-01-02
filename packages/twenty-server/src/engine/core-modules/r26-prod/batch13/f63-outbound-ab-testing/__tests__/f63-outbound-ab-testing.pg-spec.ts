@@ -1,3 +1,5 @@
+import { verifyOutcome } from '../trusted-outcome';
+import { createHmac } from 'node:crypto';
 import {
   featureStoreArgs,
   featureGuard,
@@ -379,4 +381,81 @@ describe('R26-F63 Outbound Sequence & Pricing-Offer A/B Testing', () => {
       TEST_SIGNING_SECRET,
     );
   });
+});
+
+it('binds signed outcomes to the workspace and experiment', () => {
+  const old = process.env.R26_R16_OUTCOME_SECRET;
+  const key = 'x'.repeat(40);
+  process.env.R26_R16_OUTCOME_SECRET = key;
+  try {
+    const event = {
+      source: 'R16',
+      eventId: 'delivery',
+      domain: 'example.org',
+      action: 'sent',
+      timestamp: Date.now(),
+    };
+    const signature = createHmac('sha256', key)
+      .update(JSON.stringify(['tenant', 'id', event]))
+      .digest('hex');
+    expect(verifyOutcome('tenant', 'id', event, signature)).toEqual(event);
+    expect(() => verifyOutcome('other', 'id', event, signature)).toThrow(
+      ForbiddenException,
+    );
+  } finally {
+    if (old === undefined) {
+      delete process.env.R26_R16_OUTCOME_SECRET;
+    } else {
+      process.env.R26_R16_OUTCOME_SECRET = old;
+    }
+  }
+});
+
+it('ingests R16 deliveries and R25 wins once per account in PostgreSQL', async () => {
+  const { controller, envService } = createHarness();
+  const req = buildReq(envService, 'tenant-a', 'user-op', ['operator']);
+  const saved = await controller.create(req, 'outcomes-test', {
+    ...VALID_EXPERIMENT_BODY,
+    metric: 'win_rate',
+    variants: VALID_EXPERIMENT_BODY.variants.map((v) => ({
+      ...v,
+      sent: 0,
+      conversions: 0,
+    })),
+  });
+  const id = saved.id!;
+  const previous = process.env;
+  process.env = {
+    ...previous,
+    R26_R16_OUTCOME_SECRET: 's'.repeat(40),
+    R26_R25_OUTCOME_SECRET: 'w'.repeat(40),
+  };
+  try {
+    const ingest = (source: 'R16' | 'R25', action: string) => {
+      const data = {
+        source,
+        eventId: action,
+        domain: 'acmecorp.com',
+        action,
+        timestamp: Date.now(),
+      };
+      const signature = createHmac(
+        'sha256',
+        (source === 'R16' ? 's' : 'w').repeat(40),
+      )
+        .update(JSON.stringify(['tenant-a', id, data]))
+        .digest('hex');
+      return controller.outcome(req, id, data, signature);
+    };
+    await expect(ingest('R25', 'won')).rejects.toThrow(ConflictException);
+    await ingest('R16', 'sent');
+    const win = await ingest('R25', 'won');
+    expect(win.version).toBe(3);
+    expect(win.payloadJson.variants).toContainEqual(
+      expect.objectContaining({ sent: 1, conversions: 1 }),
+    );
+    expect((await ingest('R25', 'won')).version).toBe(3);
+  } finally {
+    process.env = previous;
+  }
 });

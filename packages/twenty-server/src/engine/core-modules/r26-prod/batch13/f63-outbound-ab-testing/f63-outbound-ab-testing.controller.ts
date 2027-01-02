@@ -131,6 +131,25 @@ export class R26F63OutboundAbTestingController {
     return this.service.streamCheckpoints(auth.tenantId, id);
   }
 
+  @Post(':id/outcomes')
+  @HttpCode(200)
+  public async outcome(
+    @Req() req: R26AuthRequestLike,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Headers('x-outcome-signature') signature?: string,
+  ) {
+    const auth = await this.authGuard.authenticateRequest(req, {
+      requiredRole: 'operator',
+    });
+    return this.service.ingest(
+      auth.tenantId,
+      auth.actorId,
+      id,
+      body,
+      signature,
+    );
+  }
   @Patch(':id')
   @Header('Cache-Control', 'no-store')
   public async update(

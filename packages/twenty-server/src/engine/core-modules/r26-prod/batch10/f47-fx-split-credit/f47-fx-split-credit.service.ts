@@ -1,4 +1,10 @@
 import {
+  fetchDatedRate,
+  rateKeySchema,
+  type RateKey,
+  type DailyQuoteRequest,
+} from './dated-rate';
+import {
   ConflictException,
   NotFoundException,
   Inject,
@@ -237,6 +243,70 @@ export class R26F47FxSplitCreditService {
     return { tenantId, degraded };
   }
 
+  async syncRates(tenantId: string, request: DailyQuoteRequest) {
+    const { fxRateDate, fxRateSource, pairs } = request;
+    const unique = new Map(
+      pairs.map((pair) => [pair.sourceCurrency + pair.baseCurrency, pair]),
+    );
+    const keys = [...unique.keys()]
+      .sort()
+      .map((pair) => ({ ...unique.get(pair)!, fxRateDate, fxRateSource }));
+    await this.resilience.assertRateLimit(tenantId, keys.length);
+    const quotes: (RateKey & { lockedFxRate: number })[] = [];
+    for (let start = 0; start < keys.length; start += 4) {
+      const chunk = await Promise.all(
+        keys.slice(start, start + 4).map(async (key) => {
+          const existing =
+            key.sourceCurrency === key.baseCurrency
+              ? 1
+              : await this.store.datedRate(tenantId, key);
+          const lockedFxRate = existing ?? (await fetchDatedRate(key));
+          return { ...key, lockedFxRate };
+        }),
+      );
+      quotes.push(...chunk);
+    }
+    return this.store.lockDailyRates(tenantId, quotes);
+  }
+
+  async lookupRate(tenantId: string, key: RateKey) {
+    await this.resilience.assertRateLimit(tenantId);
+    return this.retrieveRate(tenantId, key);
+  }
+  async retrieveRate(tenantId: string, key: RateKey) {
+    if (key.sourceCurrency === key.baseCurrency) {
+      return 1;
+    }
+    const cached = await this.store.datedRate(tenantId, key);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const fresh = await fetchDatedRate(key);
+    const locked = await this.store.datedRate(tenantId, key, fresh);
+    if (locked === undefined) {
+      throw new ConflictException('Could not lock rate');
+    }
+    return locked;
+  }
+
+  private async verifyRate(tenantId: string, input: CreateFxSplitCreditInput) {
+    if (
+      input.sourceCurrency.toUpperCase() === input.baseCurrency.toUpperCase() &&
+      input.lockedFxRate !== 1
+    ) {
+      throw new BadRequestException('Same-currency rates must equal one');
+    }
+    if (input.fxRateSource === 'LOCKED_CLOSE_DATE') {
+      return;
+    }
+    const rate = await this.retrieveRate(tenantId, rateKeySchema.parse(input));
+    if (rate !== input.lockedFxRate) {
+      throw new ConflictException(
+        'The submitted rate differs from the dated feed',
+      );
+    }
+  }
+
   public async createAttribution(
     tenantId: string,
     actorId: string,
@@ -246,6 +316,7 @@ export class R26F47FxSplitCreditService {
     const startMs = performance.now();
     await this.resilience.assertRateLimit(tenantId);
 
+    await this.verifyRate(tenantId, input);
     const signingSecret = this.envService.getValidatedConfig().signingSecret;
     const attribution = computeFxSplitAttribution({
       dealId: input.dealId,
@@ -304,6 +375,12 @@ export class R26F47FxSplitCreditService {
       throw error;
     }
     const { record, replayed } = idempotentResult;
+    const committed = replayed
+      ? computeFxSplitAttribution({
+          ...CreateFxSplitCreditSchema.parse(record.payloadJson),
+          signingSecret,
+        })
+      : attribution;
 
     const latencyMs = Math.max(
       0.01,
@@ -315,12 +392,12 @@ export class R26F47FxSplitCreditService {
       subject: `${tenantId}/${record.id}`,
       data: {
         id: record.id,
-        dealId: attribution.dealId,
+        dealId: committed.dealId,
         status: record.status,
         replayed,
-        normalizedBaseAmount: attribution.normalizedBaseAmount,
-        baseCurrency: attribution.baseCurrency,
-        attributionDigest: attribution.attributionDigest,
+        normalizedBaseAmount: committed.normalizedBaseAmount,
+        baseCurrency: committed.baseCurrency,
+        attributionDigest: committed.attributionDigest,
         auditChecksum: record.auditChecksum,
       },
     });
@@ -329,7 +406,7 @@ export class R26F47FxSplitCreditService {
       feature: F47_FEATURE_CODE,
       record,
       replayed,
-      attribution,
+      attribution: committed,
       cloudEvent,
       latencyMs,
     };
@@ -405,12 +482,16 @@ export class R26F47FxSplitCreditService {
       );
     }
     const splits = input.splits ?? previous.splits;
-    const attribution = computeFxSplitAttribution({
+    const nextRate = {
       ...previous,
       splits,
       lockedFxRate: input.lockedFxRate ?? previous.lockedFxRate,
       fxRateDate: input.fxRateDate ?? previous.fxRateDate,
       fxRateSource: input.fxRateSource ?? previous.fxRateSource,
+    };
+    await this.verifyRate(tenantId, nextRate);
+    const attribution = computeFxSplitAttribution({
+      ...nextRate,
       signingSecret: this.envService.getValidatedConfig().signingSecret,
     });
     const revisions = (existingPayload.closeRevisions ?? []) as Record<

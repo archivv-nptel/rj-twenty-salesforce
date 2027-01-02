@@ -1,3 +1,4 @@
+import { verifyOutcome } from './trusted-outcome';
 import {
   ConflictException,
   Inject,
@@ -549,11 +550,69 @@ export class R26F63OutboundAbTestingService {
     return record;
   }
 
+  public async ingest(
+    tenantId: string,
+    actorId: string,
+    id: string,
+    body: unknown,
+    signature?: string,
+  ) {
+    const event = verifyOutcome(tenantId, id, body, signature);
+    const row = await this.getExperiment(tenantId, id);
+    const data = row.payloadJson;
+    const domain = normalizeAccountDomain(event.domain);
+    const seen = (data.outcomeIds ?? []) as string[];
+    const key = event.source + ':' + event.eventId;
+    if (seen.includes(key)) {
+      return row;
+    }
+    if (
+      event.action === 'won'
+        ? data.metric !== 'win_rate' || event.source !== 'R25'
+        : event.source !== 'R16' ||
+          (event.action === 'reply' && data.metric !== 'reply_rate')
+    ) {
+      throw new ConflictException('Unexpected metric source');
+    }
+    const arms = data.variants as AbVariantInput[];
+    const { assignedVariant } = assignDomainToVariant({
+      tenantId,
+      experimentName: String(data.experimentName),
+      normalizedDomain: domain,
+      variants: arms,
+      totalWeight: arms.reduce((n, v) => n + v.weight, 0),
+    });
+    const marker =
+      (event.action === 'sent' ? 'exposure:' : 'conversion:') + domain;
+    if (
+      seen.includes(marker) ||
+      (event.action !== 'sent' && !seen.includes('exposure:' + domain))
+    ) {
+      throw new ConflictException('Duplicate or unexposed account');
+    }
+    const variants = arms.map((v) =>
+      v !== assignedVariant
+        ? v
+        : {
+            ...v,
+            sent: v.sent + Number(event.action === 'sent'),
+            conversions: v.conversions + Number(event.action !== 'sent'),
+          },
+    );
+    return this.updateExperiment(
+      tenantId,
+      actorId,
+      id,
+      { expectedVersion: row.version, variants },
+      [...seen, key, marker],
+    );
+  }
   public async updateExperiment(
     tenantId: string,
     actorId: string,
     id: string,
     input: UpdateOutboundAbTestInput,
+    outcomeIds?: string[],
   ): Promise<R26StateRow> {
     const existing = await this.getExperiment(tenantId, id);
     const prevPayload = existing.payloadJson as Record<string, unknown>;
@@ -564,6 +623,9 @@ export class R26F63OutboundAbTestingService {
       throw new ConflictException('Stale or completed experiment');
     }
     const prior = prevPayload.variants as AbVariantInput[];
+    if (prevPayload.outcomeIds && !outcomeIds && input.variants) {
+      throw new ConflictException('Signed outcomes required');
+    }
     const updatedArms = input.variants ?? prior;
     if (
       (input.targetAccountDomain !== undefined &&
@@ -658,6 +720,9 @@ export class R26F63OutboundAbTestingService {
       unitsConsumed = variants.length;
     }
 
+    if (outcomeIds || prevPayload.outcomeIds) {
+      nextPayload.outcomeIds = outcomeIds ?? prevPayload.outcomeIds;
+    }
     const nextStatus: R26StateStatus = input.status ?? existing.status;
 
     return this.store.updateOptimistic(FEATURE_CODE, {

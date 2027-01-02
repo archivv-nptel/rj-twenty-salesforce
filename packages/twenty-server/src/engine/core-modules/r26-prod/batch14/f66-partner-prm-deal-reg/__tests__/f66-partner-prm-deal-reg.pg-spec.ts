@@ -166,6 +166,62 @@ describe('R26-F66 Partner & Channel PRM Deal-Registration Portal', () => {
     }
   });
 
+  it('checks R22 before R20 and reuses a persisted receipt on retry', async () => {
+    const req = buildAuthRequest('tenant-alpha', 'actor-op', ['operator']);
+    const result = await controller.create(req, VALID_PAYLOAD, 'payable-claim');
+    if (!('record' in result)) {
+      throw new Error('Expected a claim');
+    }
+    const id = result.record.id;
+    await controller.update(req, id, {
+      expectedVersion: 1,
+      status: 'COMPLETED',
+    });
+    const env = process.env;
+    process.env = {
+      ...env,
+      R26_R22_PARTNER_URL: 'https://roles.example.test',
+      R26_R20_PARTNER_URL: 'https://payments.example.test',
+      R26_R22_PARTNER_TOKEN: 'roles',
+      R26_R20_PARTNER_TOKEN: 'payments',
+    };
+    let allowed = false,
+      charges = 0;
+    const transport = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (url, options) => {
+        const request = JSON.parse(String(options?.body)) as Record<
+          string,
+          unknown
+        >;
+        if (String(url).includes('roles.')) {
+          return Response.json({
+            ...request,
+            allowed,
+            permission: 'partner:payout',
+          });
+        }
+        charges++;
+        return Response.json({ ...request, paid: true, payoutId: 'receipt-1' });
+      });
+    try {
+      await expect(controller.payout(req, id)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(charges).toBe(0);
+      allowed = true;
+      const receipt = await controller.payout(req, id);
+      expect(receipt).toMatchObject({
+        amountCents: 2400000,
+        payoutId: 'receipt-1',
+      });
+      expect(await controller.payout(req, id)).toEqual(receipt);
+      expect(charges).toBe(1);
+    } finally {
+      transport.mockRestore();
+      process.env = env;
+    }
+  });
   it('blocks duplicate active protected domain claims with 409 PARTNER_DEAL_DOMAIN_CONFLICT', async () => {
     const req = buildAuthRequest('tenant-alpha', 'actor-1', ['member']);
     await expect(
@@ -309,6 +365,12 @@ describe('R26-F66 Partner & Channel PRM Deal-Registration Portal', () => {
     ).rejects.toThrow(NotFoundException);
 
     // Optimistic update
+    await expect(
+      controller.payout(memberReq, created.record.id),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      controller.payout(operatorReq, created.record.id),
+    ).rejects.toThrow(ConflictException);
     const updated = await controller.update(operatorReq, created.record.id, {
       expectedVersion: 1,
       partnerTier: 'PLATINUM',

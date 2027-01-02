@@ -3,6 +3,7 @@ import { performance } from 'node:perf_hooks';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   Inject,
   Injectable,
@@ -622,7 +623,7 @@ export class R26F68FuzzyDedupeMergeService {
       tenantId,
       input,
       signingSecret,
-      startMs,
+      performance.now(),
     );
     const snapshot = buildPersistedPreMergeSnapshot(input, computed);
 
@@ -769,6 +770,7 @@ export class R26F68FuzzyDedupeMergeService {
     expectedVersion: number,
     source: 'UNMERGE_COMPLETED' | 'REVERTED' = 'UNMERGE_COMPLETED',
     token?: string,
+    nativeAdmin = false,
   ) {
     const startMs = performance.now();
     await this.resilience.assertRateLimit(tenantId);
@@ -786,6 +788,11 @@ export class R26F68FuzzyDedupeMergeService {
     }
 
     const prevPayload = existing.payloadJson as Record<string, unknown>;
+    if (prevPayload.nativeChanges && !nativeAdmin) {
+      throw new ForbiddenException(
+        'Native CRM undo requires workspace administrator',
+      );
+    }
     const prevDedupe = prevPayload.dedupe as FuzzyDedupeMergeResult | undefined;
     const savedSnapshot = prevPayload.preMergeSnapshot as
       | PersistedPreMergeSnapshot
@@ -877,6 +884,7 @@ export class R26F68FuzzyDedupeMergeService {
     actorId: string,
     id: string,
     input: UpdateFuzzyDedupeMergeInput,
+    nativeAdmin = false,
   ) {
     if (input.revertMerge) {
       if (
@@ -897,6 +905,7 @@ export class R26F68FuzzyDedupeMergeService {
         input.expectedVersion,
         'REVERTED',
         input.unmergeTokenSha256,
+        nativeAdmin,
       );
     }
     const startMs = performance.now();
@@ -929,7 +938,7 @@ export class R26F68FuzzyDedupeMergeService {
       tenantId,
       mergedInput,
       signingSecret,
-      startMs,
+      performance.now(),
     );
     const preMergeSnapshot = buildPersistedPreMergeSnapshot(
       mergedInput,

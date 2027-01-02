@@ -1,9 +1,12 @@
+import { CacheR26FxRatesFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798800000121-cache-r26-fx-rates';
 import { IndexR26AccountsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234072-index-r26-accounts';
+import { ProjectR26AttributionTouchesSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000123-project-r26-attribution-touches';
 import { MaterializeR26FormulasSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000120-materialize-r26-formulas';
 import { strict as assert } from 'node:assert';
 import { type DataSource } from 'typeorm';
 import { ReserveR26ClaimsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234070-reserve-r26-claims';
 import { GuardR26HierarchiesFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798257234068-guard-r26-hierarchies';
+import { InstallR26PricebooksFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1798800000122-install-r26-pricebooks';
 import { InstallR26FoundationFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1797949407596-install-r26-foundation';
 import { getRegisteredInstanceCommandMetadata } from 'src/engine/core-modules/upgrade/decorators/registered-instance-command.decorator';
 
@@ -58,6 +61,9 @@ export async function verifyR26Upgrade(
     ReserveR26ClaimsFastInstanceCommand,
     IndexR26AccountsFastInstanceCommand,
     MaterializeR26FormulasSlowInstanceCommand,
+    CacheR26FxRatesFastInstanceCommand,
+    InstallR26PricebooksFastInstanceCommand,
+    ProjectR26AttributionTouchesSlowInstanceCommand,
   ]) {
     const step = new Step();
     await owner.transaction(async (manager) => {

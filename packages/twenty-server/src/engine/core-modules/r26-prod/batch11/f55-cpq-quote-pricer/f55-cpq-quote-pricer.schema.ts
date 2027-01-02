@@ -23,13 +23,16 @@ export const QuoteLineItemSchema = z.object({
 
 export const CreateCpqQuoteSchema = z.object({
   opportunityId: z.string().min(2).max(120),
-  pricebookVersion: z.string().min(2).max(64),
+  pricebookVersion: z.string().trim().min(2).max(64),
   currency: z.enum(['USD', 'EUR', 'GBP', 'INR']).default('USD'),
   lineItems: z.array(QuoteLineItemSchema).min(1).max(50),
-  quoteDurationSec: z.number().min(0).default(42),
 });
 
 export const UpdateCpqQuoteSchema = z.object({
+  approvalDigest: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
   pricebookVersion: z.string().trim().min(2).max(64).optional(),
   expectedVersion: z.number().int().min(1),
   lineItems: z.array(QuoteLineItemSchema).min(1).max(50).optional(),
@@ -44,3 +47,18 @@ export type PriceTier = z.infer<typeof PriceTierSchema>;
 export type QuoteLineItem = z.infer<typeof QuoteLineItemSchema>;
 export type CreateCpqQuoteInput = z.infer<typeof CreateCpqQuoteSchema>;
 export type UpdateCpqQuoteInput = z.infer<typeof UpdateCpqQuoteSchema>;
+
+export const PricebookKeySchema = CreateCpqQuoteSchema.pick({
+  pricebookVersion: true,
+  currency: true,
+});
+export const ProductSchema = QuoteLineItemSchema.pick({
+  sku: true,
+  productName: true,
+  pricingModel: true,
+  tiers: true,
+});
+export const PricebookSchema = PricebookKeySchema.extend({
+  products: z.array(ProductSchema).min(1).max(500),
+});
+export type Pricebook = z.infer<typeof PricebookSchema>;

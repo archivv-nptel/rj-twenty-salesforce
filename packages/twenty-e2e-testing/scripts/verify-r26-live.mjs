@@ -45,18 +45,58 @@ try {
         .getByTestId('formula-expression-0')
         .fill('amount * quantity + 5');
     }
+    if (code === 'R26-F47') {
+      await page.getByTestId('fx-ecb').click();
+      await page.waitForFunction(
+        () =>
+          document.getElementById('r26-create-R26-F47-lockedFxRate')?.value ===
+          '1.29',
+        null,
+        { timeout: 5000 },
+      );
+      assert.equal(
+        await page.locator('#r26-create-R26-F47-fxRateSource').inputValue(),
+        'ECB',
+      );
+    }
+    if (code === 'R26-F62') {
+      assert.ok(process.env.R26_FIXTURE_INTENT_RECEIPT);
+      await page.getByTestId('intent-stream-id').waitFor();
+    }
     if (code === 'R26-F61' || code === 'R26-F62') {
       await page.getByTestId('r26-toggle-json-mode').click();
       const editor = page.getByTestId('r26-json-editor');
       const input = JSON.parse(await editor.inputValue());
       assert.equal(input.consentReceiptId, '');
-      await editor.fill(
-        JSON.stringify({
-          ...input,
-          consentReceiptId: 'fixture-receipt-' + code,
-        }),
-      );
-      await page.getByTestId('r26-toggle-json-mode').click();
+      if (code === 'R26-F61') {
+        await page.getByTestId('r26-toggle-json-mode').click();
+        await page.getByTestId('attribution-import').setInputFiles({
+          name: 'events.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from(
+            JSON.stringify({
+              ...input,
+              consentReceiptId: process.env.R26_BROWSER_RECEIPT,
+            }),
+          ),
+        });
+        await page.waitForFunction(
+          () =>
+            document
+              .getElementById('r26-create-R26-F61-consentReceiptId')
+              ?.value.startsWith('v1.'),
+          null,
+          { timeout: 5000 },
+        );
+      } else {
+        await editor.fill(
+          JSON.stringify({
+            ...input,
+            consentReceiptId: process.env.R26_FIXTURE_INTENT_RECEIPT,
+          }),
+        );
+        await page.getByTestId('r26-toggle-json-mode').click();
+      }
     }
     if (code === 'R26-F68') {
       await button('Add candidate').click();
@@ -65,6 +105,12 @@ try {
       await button('Remove candidate').last().click();
       assert.equal(await names.count(), 3);
       await names.first().fill('Acme Corporation Limited');
+    }
+    if (code === 'R26-F55') {
+      await page.getByTestId('load-pricebook').click();
+      await page.getByTestId('remove-product-1').click();
+      await page.getByTestId('add-product').selectOption('R26-AI-PACK');
+      await page.getByTestId('quote-quantity-0').fill('51');
     }
     await button('Create Record').click();
     await page
@@ -98,6 +144,11 @@ try {
       assert.equal(await expression.inputValue(), 'amount * quantity + 5');
       await expression.fill('amount * quantity + 7');
     }
+    if (code === 'R26-F55') {
+      const quantity = row.getByTestId('quote-quantity-0');
+      assert.equal(await quantity.inputValue(), '51');
+      await quantity.fill('52');
+    }
     await button('Save Update').click();
     await page
       .getByText(/Updated record .*version 2/)
@@ -105,6 +156,22 @@ try {
       .waitFor();
     await page.reload();
     await page.getByTestId('r26-version-badge-' + id).waitFor();
+    if (code === 'R26-F47') {
+      await row
+        .getByRole('button', { name: 'Lock closing allocation' })
+        .click();
+      await page
+        .getByText(/Updated record .*version 3/)
+        .first()
+        .waitFor();
+      await page.reload();
+      await row.getByRole('button', { name: 'Reopen allocation' }).click();
+      await page
+        .getByText(/Updated record .*version 4/)
+        .first()
+        .waitFor();
+      assert.match(await row.innerText(), /"closeRevisions"/);
+    }
     if (code === 'R26-F68') {
       await button('Undo merge').click();
       await page
@@ -136,6 +203,32 @@ try {
       await row.waitFor();
       assert.match(await row.innerText(), /lead-account-46/);
       assert.match(await row.innerText(), /ae-alice/);
+    }
+    if (code === 'R26-F55') {
+      await button('Edit').click();
+      assert.equal(
+        await row.getByTestId('quote-quantity-0').inputValue(),
+        '52',
+      );
+      await button('Cancel').click();
+      await row.getByTestId('cpq-approve').click();
+      await page
+        .getByText(/Updated record .*version 3/)
+        .first()
+        .waitFor({ timeout: 5000 });
+      await page.reload();
+      await page.getByTestId('r26-version-badge-' + id).waitFor();
+      assert.match(await row.innerText(), /"reviewedVersion": 2/);
+      const [pdf] = await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith('/' + id + '/pdf'), {
+          timeout: 10000,
+        }),
+        row.getByRole('button', { name: 'Download approved quote' }).click(),
+      ]);
+      assert.equal(pdf.status(), 200);
+      assert.equal(pdf.headers()['content-type'], 'application/pdf');
+      assert.equal((await pdf.body()).subarray(0, 5).toString(), '%PDF-');
+      assert.equal(await row.getByTestId('cpq-approve').count(), 0);
     }
     await button('Delete').click();
     await page

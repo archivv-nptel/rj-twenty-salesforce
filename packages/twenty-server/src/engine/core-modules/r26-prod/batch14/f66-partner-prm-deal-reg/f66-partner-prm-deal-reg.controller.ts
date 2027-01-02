@@ -156,6 +156,17 @@ export class R26F66PartnerPrmDealRegController {
     );
   }
 
+  @Post(':id/payout')
+  @HttpCode(200)
+  public async payout(
+    @Req() request: R26AuthRequestLike,
+    @Param('id') id: string,
+  ) {
+    const principal = await this.authGuard.authenticateRequest(request, {
+      requiredRole: 'operator',
+    });
+    return this.service.payout(principal.tenantId, principal.actorId, id);
+  }
   @Patch(':id')
   @Header('Cache-Control', 'no-store')
   public async update(
