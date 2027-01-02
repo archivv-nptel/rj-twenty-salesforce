@@ -214,3 +214,25 @@ describe('R26Batch1ConsolePage & r26Batch1Client (Layer 4 UI & Authenticated Fet
     ).rejects.toThrow(/409|VERSION_CONFLICT|Expected version 1/i);
   });
 });
+
+it('decodes F05 wrapper records on reload and rejects malformed inner rows', async () => {
+  const record = {
+    id: 'abc',
+    tenantId: 'ws',
+    idempotencyKey: 'idem',
+    version: 2,
+    createdBy: 'member',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    payloadJson: { fiscalQuarter: 'Q4-2026' },
+    auditChecksum: 'a'.repeat(64),
+    status: 'ACTIVE',
+  };
+  const read = (value: unknown) =>
+    listR26Records('R26-F05', {
+      fetchImpl: async () =>
+        Response.json({ items: [{ record: value, forecast: {} }] }),
+    });
+  expect((await read(record)).items[0].version).toBe(2);
+  await expect(read({ ...record, version: -1 })).rejects.toThrow();
+});
