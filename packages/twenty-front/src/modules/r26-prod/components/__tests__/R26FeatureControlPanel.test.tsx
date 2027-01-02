@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import {
+  emailReviewDraft,
   R26FeatureControlPanel,
   type R26ControlPanelRecord,
   type R26FormFieldDefinition,
@@ -234,4 +235,13 @@ it('shows a conflict warning without offering to undo a rejected merge', () => {
     'Conflicting email addresses or domains were kept separate.',
   );
   expect(html).not.toContain('Undo merge');
+});
+
+it('omits only the null review disposition without mutating the saved email', () => {
+  const saved = { reviewDisposition: null, subject: 'subject' };
+  expect(emailReviewDraft(saved)).toEqual({ subject: 'subject' });
+  expect(saved.reviewDisposition).toBeNull();
+  expect(emailReviewDraft({ reviewDisposition: 'FLAGGED' })).toEqual({
+    reviewDisposition: 'FLAGGED',
+  });
 });
