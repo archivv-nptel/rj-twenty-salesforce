@@ -37,7 +37,7 @@
     "amountSource": 10000,
     "lockedFxRate": 1.275,
     "fxRateDate": "2026-12-18",
-    "fxRateSource": "ECB",
+    "fxRateSource": "LOCKED_CLOSE_DATE",
     "splits": [
       {
         "repId": "ae-1",

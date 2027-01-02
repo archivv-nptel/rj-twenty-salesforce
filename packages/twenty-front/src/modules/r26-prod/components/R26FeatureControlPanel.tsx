@@ -1,5 +1,9 @@
+import { R26CompanyTree } from './R26CompanyTree';
 import { R26FormulaEditor } from './R26FormulaEditor';
 import { R26QuotaActions } from './R26QuotaActions';
+import { R26FxPicker } from './R26FxPicker';
+import { R26QuoteGrid } from './R26QuoteGrid';
+import { downloadApprovedQuote, type R26ClientOptions } from '../api/r26Client';
 import { t } from '@lingui/core/macro';
 import { doNotTranslate } from 'twenty-shared/i18n';
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
@@ -57,6 +61,7 @@ export type R26StatusFilterValue =
   | 'FAILED';
 
 export interface R26FeatureControlPanelProps {
+  readonly rateOptions?: R26ClientOptions;
   readonly featureKey: string;
   readonly featureLabel?: string;
   readonly featureDescription?: string;
@@ -85,6 +90,7 @@ export interface R26FeatureControlPanelProps {
   readonly onStreamCheckpoints?: (
     recordId: string,
   ) => Promise<readonly R26CheckpointEvent[]> | void;
+  readonly catalogOptions?: R26ClientOptions;
   readonly streamEndpointBase?: string;
   readonly authToken?: string;
   readonly apiKey?: string;
@@ -523,8 +529,10 @@ export const R26FeatureControlPanel = ({
   onDelete,
   onReload,
   onStreamCheckpoints,
+  catalogOptions,
   streamEndpointBase,
   authToken,
+  rateOptions,
   apiKey,
   recordTestIdPrefix = 'r26-record',
   emptyStateTestId = 'r26-empty-state',
@@ -610,6 +618,56 @@ export const R26FeatureControlPanel = ({
       return haystack.includes(normalizedQuery);
     });
   }, [records, searchQuery, statusFilter]);
+
+  const importAttributionEvents = async (file: File) => {
+    try {
+      if (file.size > 2 * 1024 * 1024) {
+        throw new Error();
+      }
+      const batch: unknown = JSON.parse(await file.text());
+      if (
+        !isPlainObject(batch) ||
+        typeof batch.consentReceiptId !== 'string' ||
+        !/^v1\.\d{10}\.[0-9a-f]{64}$/.test(batch.consentReceiptId) ||
+        typeof batch.dealId !== 'string' ||
+        typeof batch.accountId !== 'string' ||
+        !Array.isArray(batch.touchpoints) ||
+        !batch.touchpoints.length ||
+        batch.touchpoints.length > 200 ||
+        !batch.touchpoints.every(
+          (item) =>
+            isPlainObject(item) &&
+            typeof item.touchId === 'string' &&
+            typeof item.source === 'string' &&
+            typeof item.occurredAtIso === 'string',
+        )
+      ) {
+        throw new Error();
+      }
+      const imported = {
+        ...createBase,
+        consentReceiptId: batch.consentReceiptId,
+        dealId: batch.dealId,
+        accountId: batch.accountId,
+        touchpoints: batch.touchpoints,
+      };
+      setCreateBase(imported);
+      setFormState((current) => ({
+        ...current,
+        ...buildFormState(fields, {
+          ...current,
+          consentReceiptId: imported.consentReceiptId,
+          accountId: imported.accountId,
+          dealId: imported.dealId,
+        }),
+      }));
+      setLocalError(null);
+    } catch {
+      setLocalError(
+        t`Select a signed attribution JSON file with up to 200 events and a size of 2 MB or less.`,
+      );
+    }
+  };
 
   const handleToggleJsonMode = () => {
     setLocalError(null);
@@ -1089,6 +1147,39 @@ export const R26FeatureControlPanel = ({
                     }
                   />
                 )}
+                {featureKey === 'R26-F55' && (
+                  <R26QuoteGrid
+                    key={JSON.stringify([
+                      formState.pricebookVersion,
+                      formState.currency,
+                    ])}
+                    revision={String(formState.pricebookVersion ?? '')}
+                    currency={String(formState.currency ?? '')}
+                    options={catalogOptions ?? {}}
+                    disabled={mutating}
+                    value={createBase?.lineItems}
+                    onChange={(lineItems) =>
+                      setCreateBase((current) => ({ ...current, lineItems }))
+                    }
+                  />
+                )}
+                {featureKey === 'R26-F61' && (
+                  <label>
+                    {t`Import signed social, web and product events. The server verifies consent when you save.`}
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      data-testid="attribution-import"
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = '';
+                        if (file) {
+                          void importAttributionEvents(file);
+                        }
+                      }}
+                    />
+                  </label>
+                )}
                 {featureKey === 'R26-F68' && (
                   <R26CandidateEditor
                     value={createBase?.candidates}
@@ -1096,6 +1187,14 @@ export const R26FeatureControlPanel = ({
                     onChange={(candidates) =>
                       setCreateBase((current) => ({ ...current, candidates }))
                     }
+                  />
+                )}
+                {featureKey === 'R26-F47' && (
+                  <R26FxPicker
+                    fields={formState}
+                    setFields={setFormState}
+                    options={rateOptions}
+                    disabled={mutating}
                   />
                 )}
                 {fields.map((field) =>
@@ -1273,6 +1372,27 @@ export const R26FeatureControlPanel = ({
                                 }
                               />
                             )}
+                            {featureKey === 'R26-F55' && (
+                              <R26QuoteGrid
+                                key={JSON.stringify([
+                                  editFormState.pricebookVersion,
+                                  editFormState.currency,
+                                ])}
+                                revision={String(
+                                  editFormState.pricebookVersion ?? '',
+                                )}
+                                currency={String(editFormState.currency ?? '')}
+                                options={catalogOptions ?? {}}
+                                disabled={mutating}
+                                value={editBasePayload?.lineItems}
+                                onChange={(lineItems) =>
+                                  setEditBasePayload((current) => ({
+                                    ...current,
+                                    lineItems,
+                                  }))
+                                }
+                              />
+                            )}
                             {featureKey === 'R26-F68' && (
                               <R26CandidateEditor
                                 value={editBasePayload.candidates}
@@ -1283,6 +1403,14 @@ export const R26FeatureControlPanel = ({
                                     candidates,
                                   }))
                                 }
+                              />
+                            )}
+                            {featureKey === 'R26-F47' && (
+                              <R26FxPicker
+                                fields={editFormState}
+                                setFields={setEditFormState}
+                                options={rateOptions}
+                                disabled={mutating}
                               />
                             )}
                             {fields.map((field) =>
@@ -1330,7 +1458,9 @@ export const R26FeatureControlPanel = ({
                               disabled={mutating}
                             />
                           )}
-                        {featureKey === 'R26-F68' ? (
+                        {featureKey === 'R26-F64' ? (
+                          <R26CompanyTree payload={record.payload} />
+                        ) : featureKey === 'R26-F68' ? (
                           <>
                             <R26MergeSummary payload={record.payload} />
                             <details>
@@ -1365,6 +1495,77 @@ export const R26FeatureControlPanel = ({
                           >
                             {t`Stream Checkpoints`}{' '}
                           </button>
+                          {featureKey === 'R26-F47' && onUpdate && (
+                            <button
+                              type="button"
+                              data-testid="fx-close"
+                              disabled={mutating}
+                              style={panelStyles.buttonSecondary}
+                              onClick={() =>
+                                void onUpdate(
+                                  record.id,
+                                  record.status === 'COMPLETED'
+                                    ? { status: 'ACTIVE', reopen: true }
+                                    : { status: 'COMPLETED' },
+                                  record.version,
+                                )
+                              }
+                            >
+                              {record.status === 'COMPLETED'
+                                ? t`Reopen allocation`
+                                : t`Lock closing allocation`}
+                            </button>
+                          )}
+                          {featureKey === 'R26-F55' &&
+                            record.status === 'COMPLETED' && (
+                              <button
+                                type="button"
+                                data-testid="cpq-download"
+                                style={panelStyles.buttonSecondary}
+                                onClick={() =>
+                                  void downloadApprovedQuote(
+                                    record.id,
+                                    catalogOptions,
+                                  ).catch(() =>
+                                    setLocalError(
+                                      t`Could not download the approved quote.`,
+                                    ),
+                                  )
+                                }
+                              >
+                                {t`Download approved quote`}
+                              </button>
+                            )}
+                          {featureKey === 'R26-F55' &&
+                            onUpdate &&
+                            record.status !== 'COMPLETED' &&
+                            typeof record.payload.manifest === 'object' &&
+                            record.payload.manifest !== null &&
+                            'quoteDigestSha256' in record.payload.manifest &&
+                            typeof record.payload.manifest.quoteDigestSha256 ===
+                              'string' && (
+                              <button
+                                type="button"
+                                disabled={mutating}
+                                data-testid="cpq-approve"
+                                onClick={() =>
+                                  void onUpdate(
+                                    record.id,
+                                    {
+                                      status: 'COMPLETED',
+                                      approvalDigest: (
+                                        record.payload.manifest as {
+                                          quoteDigestSha256: string;
+                                        }
+                                      ).quoteDigestSha256,
+                                    },
+                                    record.version,
+                                  )
+                                }
+                              >
+                                {t`Approve this quote revision`}
+                              </button>
+                            )}
                           {featureKey === 'R26-F68' &&
                             onUpdate &&
                             record.payload.unmerged !== true &&

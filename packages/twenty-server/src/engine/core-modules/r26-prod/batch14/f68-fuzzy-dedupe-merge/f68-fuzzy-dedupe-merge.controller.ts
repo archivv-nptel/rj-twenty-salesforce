@@ -65,6 +65,10 @@ export class R26F68FuzzyDedupeMergeController {
     if (!parsed.success) {
       throw new BadRequestException(parsed.error.flatten());
     }
+    if (parsed.data.nativeCrm)
+      await this.authGuard.authenticateRequest(request, {
+        requiredRole: 'admin',
+      });
     return this.service.createMerge(
       principal.tenantId,
       principal.actorId,

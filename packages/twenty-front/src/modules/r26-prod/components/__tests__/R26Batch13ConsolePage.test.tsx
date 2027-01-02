@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import React from 'react';
+import { importIntentEntry } from '@/r26-prod/api/r26Client';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import {
@@ -94,6 +95,36 @@ describe('R26Batch13ConsolePage & r26Batch13Client (Layer 4 UI & Authenticated F
     expect(html).toContain('r26-batch13-empty-state');
   });
 
+  it('imports one stream entry through the workspace alias with CSRF protection', async () => {
+    const entryId = '1798900000000-2';
+    const record = await importIntentEntry(entryId, {
+      baseUrl: 'https://crm.example',
+      useAlias: true,
+      fetchImpl: async (url, init) => {
+        expect(String(url)).toBe(
+          'https://crm.example/api/v2/r26/f62/buying-intent-feed/stream/import',
+        );
+        expect(init?.method).toBe('POST');
+        expect(init?.credentials).toBe('include');
+        expect(new Headers(init?.headers).get('x-r26-request')).toBe('1');
+        expect(init?.body).toBe(JSON.stringify({ entryId }));
+        return Response.json(
+          {
+            record: {
+              id: 'intent-entry',
+              auditChecksum: 'a'.repeat(64),
+              version: 1,
+              status: 'COMPLETED',
+              payloadJson: { accountId: 'account' },
+            },
+          },
+          { status: 201 },
+        );
+      },
+    });
+    expect(record.payload.accountId).toBe('account');
+  });
+
   it('SSR renders loading, error, degraded, and success UI states cleanly', () => {
     const loadingHtml = renderToStaticMarkup(
       React.createElement(R26Batch13ConsolePage, {
@@ -117,6 +148,8 @@ describe('R26Batch13ConsolePage & r26Batch13Client (Layer 4 UI & Authenticated F
     expect(errorHtml).toContain('r26-batch13-error-banner');
     expect(errorHtml).toContain('HTTP 503:');
     expect(errorHtml).toContain('Buying intent feed unreachable');
+    expect(errorHtml).toContain('intent-stream-id');
+    expect(errorHtml).toContain('Import signed signals');
     expect(errorHtml).toContain('/api/v2/r26/f62/buying-intent-feed');
 
     const degradedHtml = renderToStaticMarkup(

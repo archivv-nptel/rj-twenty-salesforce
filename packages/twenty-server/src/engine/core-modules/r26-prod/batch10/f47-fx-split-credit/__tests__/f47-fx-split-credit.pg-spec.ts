@@ -1,3 +1,4 @@
+import { fetchDatedRate, validateFeedRate } from '../dated-rate';
 import {
   featureStoreArgs,
   featureGuard,
@@ -79,6 +80,48 @@ describe('R26-F47 Multi-Currency FX Normalization & Split-Credit Attribution', (
     store = new TypeOrmR26Batch10StateRepository(...featureStoreArgs());
     service = new R26F47FxSplitCreditService(featureGuard(), store, envService);
     controller = new R26F47FxSplitCreditController(authGuard, service);
+  });
+
+  it('locks one daily set per tenant and rolls back earlier pairs on conflict', async () => {
+    const req = makeAuthReq('ws-alpha', 'operator');
+    const key = {
+      fxRateDate: '2026-12-18',
+      fxRateSource: 'ECB' as const,
+      sourceCurrency: 'GBP',
+      baseCurrency: 'USD',
+    };
+    const pending = { ...key, sourceCurrency: 'EUR' };
+    await store.datedRate('ws-alpha', key, 1.25);
+    await expect(
+      store.lockDailyRates('ws-alpha', [
+        { ...pending, lockedFxRate: 1.15 },
+        { ...key, lockedFxRate: 1.33 },
+      ]),
+    ).rejects.toThrow(ConflictException);
+    expect(await store.datedRate('ws-alpha', pending)).toBeUndefined();
+    const pairs = [
+      { sourceCurrency: 'gbp', baseCurrency: 'usd' },
+      { sourceCurrency: 'GBP', baseCurrency: 'USD' },
+      { sourceCurrency: 'USD', baseCurrency: 'USD' },
+    ];
+    const input = {
+      fxRateDate: key.fxRateDate,
+      fxRateSource: key.fxRateSource,
+      pairs,
+    };
+    const first = await controller.syncRates(req, input);
+    expect(first.map((rate) => rate.lockedFxRate)).toEqual([1.25, 1]);
+    expect(await controller.syncRates(req, input)).toEqual(first);
+    expect(await store.datedRate('ws-beta', key)).toBeUndefined();
+    await expect(
+      controller.syncRates(req, { ...input, lockedFxRate: 2 }),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      controller.syncRates(
+        makeAuthReq('ws-alpha', 'viewer-1', ['viewer']),
+        input,
+      ),
+    ).rejects.toThrow(ForbiddenException);
   });
 
   it('computes exact FX normalization with zero rounding discrepancy, SHA-256 digest, and HMAC-SHA256 attestation', () => {
@@ -168,6 +211,22 @@ describe('R26-F47 Multi-Currency FX Normalization & Split-Credit Attribution', (
       ],
     };
 
+    const key = {
+      sourceCurrency: 'GBP',
+      baseCurrency: 'USD',
+      fxRateDate: '2026-12-18',
+      fxRateSource: 'ECB' as const,
+    };
+    expect(await store.datedRate('ws-alpha', key, 1.275)).toBe(1.275);
+    expect(await store.datedRate('ws-alpha', key, 1.8)).toBe(1.275);
+    expect(await store.datedRate('ws-beta', key)).toBeUndefined();
+    expect(await controller.getRate(req, key)).toEqual({
+      ...key,
+      lockedFxRate: 1.275,
+    });
+    await expect(
+      controller.create(req, { ...payload, lockedFxRate: 1.9 }, 'idem-f47-001'),
+    ).rejects.toThrow(ConflictException);
     const created = await controller.create(req, payload, 'idem-f47-001');
     expect(created.replayed).toBe(false);
     expect(created.feature).toBe('R26-F47');
@@ -188,6 +247,7 @@ describe('R26-F47 Multi-Currency FX Normalization & Split-Credit Attribution', (
     const updated = await controller.update(req, created.record.id, {
       expectedVersion: 1,
       lockedFxRate: 1.3,
+      fxRateSource: 'LOCKED_CLOSE_DATE',
       status: 'COMPLETED',
     });
     expect(updated.record.version).toBe(2);
@@ -247,6 +307,16 @@ describe('R26-F47 Multi-Currency FX Normalization & Split-Credit Attribution', (
       reopen: true,
       status: 'ACTIVE',
     });
+    await store.datedRate(
+      'ws-reopen',
+      {
+        sourceCurrency: 'EUR',
+        baseCurrency: 'USD',
+        fxRateDate: '2026-01-02',
+        fxRateSource: 'ECB',
+      },
+      1.2,
+    );
     const again = await controller.update(req, id, {
       expectedVersion: 3,
       status: 'COMPLETED',
@@ -325,4 +395,54 @@ describe('R26-F47 Multi-Currency FX Normalization & Split-Credit Attribution', (
     expect(betaRes.record.status).toBe('ACTIVE');
     expect('fallback' in betaRes).toBe(false);
   });
+});
+
+it('requires the correct date, pair, origin and decimal precision from the provider', () => {
+  const key = {
+    sourceCurrency: 'GBP',
+    baseCurrency: 'USD',
+    fxRateDate: '2026-12-18',
+    fxRateSource: 'ECB' as const,
+  };
+  const quote = { ...key, lockedFxRate: 1.275 };
+  expect(validateFeedRate(key, quote)).toBe(1.275);
+  for (const wrong of [
+    { fxRateDate: '2026-12-17' },
+    { fxRateSource: 'FED' },
+    { baseCurrency: 'CAD' },
+    { sourceCurrency: 'EUR' },
+    { lockedFxRate: 0 },
+    { lockedFxRate: 1e-9 },
+  ]) {
+    expect(() => validateFeedRate(key, { ...quote, ...wrong })).toThrow();
+  }
+});
+
+it('uses a matching backup quote and fails closed if both feeds are invalid', async () => {
+  const key = {
+    fxRateSource: 'ECB' as const,
+    sourceCurrency: 'GBP',
+    baseCurrency: 'USD',
+    fxRateDate: '2026-12-18',
+  };
+  const hosts: string[] = [];
+  const rate = await fetchDatedRate(
+    key,
+    ['https://primary.example', 'https://backup.example'],
+    async (url, options) => {
+      hosts.push(url.hostname);
+      expect(options.redirect).toBe('error');
+      expect(Object.fromEntries(url.searchParams)).toEqual(key);
+      return Response.json({
+        ...key,
+        fxRateDate: hosts.length === 1 ? '2025-12-18' : key.fxRateDate,
+        lockedFxRate: 1.25,
+      });
+    },
+  );
+  expect(hosts).toEqual(['primary.example', 'backup.example']);
+  expect(rate).toBe(1.25);
+  await expect(
+    fetchDatedRate(key, ['http://127.0.0.1', 'invalid']),
+  ).rejects.toMatchObject({ status: 503 });
 });

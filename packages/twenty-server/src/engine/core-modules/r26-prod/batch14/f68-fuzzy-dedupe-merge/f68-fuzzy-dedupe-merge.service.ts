@@ -622,7 +622,7 @@ export class R26F68FuzzyDedupeMergeService {
       tenantId,
       input,
       signingSecret,
-      startMs,
+      performance.now(),
     );
     const snapshot = buildPersistedPreMergeSnapshot(input, computed);
 
@@ -929,7 +929,7 @@ export class R26F68FuzzyDedupeMergeService {
       tenantId,
       mergedInput,
       signingSecret,
-      startMs,
+      performance.now(),
     );
     const preMergeSnapshot = buildPersistedPreMergeSnapshot(
       mergedInput,

@@ -309,6 +309,12 @@ describe('R26-F66 Partner & Channel PRM Deal-Registration Portal', () => {
     ).rejects.toThrow(NotFoundException);
 
     // Optimistic update
+    await expect(
+      controller.payout(memberReq, created.record.id),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      controller.payout(operatorReq, created.record.id),
+    ).rejects.toThrow(ConflictException);
     const updated = await controller.update(operatorReq, created.record.id, {
       expectedVersion: 1,
       partnerTier: 'PLATINUM',

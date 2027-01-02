@@ -1,9 +1,10 @@
+import { companies, reparent, restore } from './native-crm';
 import {
   BadRequestException,
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   type EntityManager,
   type EntityTarget,
@@ -42,6 +43,11 @@ export class R26StateRepository<
   ) {}
 
   // Hash the same JSON representation PostgreSQL will return on a later read.
+  public companyRecords(tenant: string, ids: string[]) {
+    return this.sessions.runInTenantContext(tenant, (manager) =>
+      companies(manager, tenant, ids),
+    );
+  }
   private persistedPayload(
     input: Record<string, unknown>,
   ): Record<string, unknown> {
@@ -146,6 +152,36 @@ export class R26StateRepository<
     );
   }
 
+  private async claimAttributionReceipt(
+    manager: EntityManager,
+    featureCode: TFeature,
+    tenantId: string,
+    id: string,
+    payload: Record<string, unknown>,
+  ) {
+    if (
+      String(featureCode) !== 'R26-F61' ||
+      typeof payload.consentReceiptId !== 'string'
+    ) {
+      return;
+    }
+    const hash = createHash('sha256')
+      .update(payload.consentReceiptId)
+      .digest('hex');
+    const args = [tenantId, featureCode, 'receipt-' + hash];
+    await manager.query(
+      'INSERT INTO core.r26_idempotency(tenant_id,feature_code,idempotency_key,request_hash,resource_id) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',
+      [...args, hash, id],
+    );
+    const [receipt] = await manager.query<{ resource_id: string }[]>(
+      'SELECT resource_id FROM core.r26_idempotency WHERE tenant_id=$1 AND feature_code=$2 AND idempotency_key=$3',
+      args,
+    );
+    if (receipt?.resource_id !== id) {
+      throw new ConflictException('Receipt already allocated or revoked');
+    }
+  }
+
   async createIdempotent(
     featureCode: TFeature,
     input: CreateStateInput,
@@ -201,6 +237,20 @@ export class R26StateRepository<
             });
           }
           return { record, replayed: true, checkpointId: null };
+        }
+        await this.claimAttributionReceipt(
+          manager,
+          featureCode,
+          tenantId,
+          id,
+          payloadJson,
+        );
+        if (featureCode === 'R26-F68' && payloadJson.nativeCrm === true) {
+          payloadJson.nativeChanges = await reparent(
+            manager,
+            tenantId,
+            payloadJson,
+          );
         }
         const auditChecksum = computeSha256AuditChecksum({
           featureCode,
@@ -295,9 +345,24 @@ export class R26StateRepository<
             message: 'Record has changed',
           });
         }
+        if (featureCode === 'R26-F68' && existing.payloadJson.nativeChanges) {
+          if (payloadJson.unmerged !== true || existing.payloadJson.unmerged)
+            throw new ConflictException(
+              'Undo the native merge before making changes',
+            );
+          await restore(manager, tenantId, existing.payloadJson.nativeChanges);
+          delete payloadJson.nativeChanges;
+        }
         const previousChecksum = existing.auditChecksum;
         const status = input.status ?? existing.status;
         const version = expectedVersion + 1;
+        await this.claimAttributionReceipt(
+          manager,
+          featureCode,
+          tenantId,
+          id,
+          payloadJson,
+        );
         const auditChecksum = computeSha256AuditChecksum(
           { featureCode, tenantId, id, actorId, status, payloadJson, version },
           previousChecksum,
@@ -350,6 +415,8 @@ export class R26StateRepository<
             message: 'Record not found',
           });
         }
+        if (featureCode === 'R26-F68' && existing.payloadJson.nativeChanges)
+          throw new ConflictException('Undo before deletion');
         const removed = await manager
           .getRepository<ObjectLiteral>(this.entities.checkpoints)
           .delete(this.parent(tenantId, featureCode, id));

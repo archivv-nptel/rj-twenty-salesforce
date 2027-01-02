@@ -56,6 +56,7 @@ const relationships = z
   .max(1000);
 
 export const CreateFuzzyDedupeMergeSchema = z.object({
+  nativeCrm: z.boolean().optional(),
   relationships: relationships.optional(),
   entityType: DedupeEntityTypeSchema.default('COMPANY'),
   duplicateThreshold: z.number().min(0.1).max(1.0).default(0.55),

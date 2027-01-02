@@ -338,6 +338,25 @@ export class R26F64AccountHierarchyWhitespaceService {
     }
 
     const env = this.envService.getValidatedConfig();
+    if (
+      typeof body === 'object' &&
+      body &&
+      'bindCompanies' in body &&
+      body.bindCompanies === true
+    ) {
+      await this.authGuard.authenticateRequest(req, { requiredRole: 'admin' });
+      const companies = await this.store.companyRecords(
+        principal.tenantId,
+        parsed.data.accounts.map((a) => a.accountId),
+      );
+      for (const node of parsed.data.accounts) {
+        const company = companies.find((c) => c.accountId === node.accountId);
+        if (!company) throw new BadRequestException('Unbound company');
+        node.accountName = company.accountName;
+        node.arrVisibilityMasked = true;
+        node.annualRecurringRevenueUsd = company.annualRecurringRevenueUsd ?? 0;
+      }
+    }
     const computation = this.computeHierarchyAndWhitespace(
       parsed.data,
       env.signingSecret,

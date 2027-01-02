@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
 import { R26WorkspacePermissionGuard } from 'src/engine/core-modules/r26-prod/security/r26-workspace-permission.guard';
 import {
   BadRequestException,
@@ -62,6 +64,65 @@ export class R26F61MultiTouchAttributionController {
       principal.actorId,
       idempotencyKey.trim(),
       parsed.data,
+    );
+  }
+
+  @Post('sources/:source')
+  @HttpCode(201)
+  @Header('Cache-Control', 'no-store')
+  async receive(
+    @Req() request: R26AuthRequestLike,
+    @Param('source') source: string,
+    @Body() body: unknown,
+  ) {
+    const principal = await this.authGuard.authenticateRequest(request, {
+      requiredRole: 'operator',
+    });
+    const parsed = CreateMultiTouchAttributionSchema.strict().safeParse(body);
+    if (
+      !parsed.success ||
+      !['R12_SOCIAL', 'R05_WEB', 'R07_PRODUCT_USAGE'].includes(source) ||
+      !parsed.data.touchpoints.some((touch) => touch.source === source)
+    ) {
+      throw new BadRequestException(
+        'Expected signed source events matching the delivery channel',
+      );
+    }
+    const payload = parsed.data;
+    const key = createHash('sha256')
+      .update(JSON.stringify([payload.accountId, payload.dealId]))
+      .digest('hex');
+    return this.service.createAttributionLedger(
+      principal.tenantId,
+      principal.actorId,
+      'delivery-' + key,
+      payload,
+    );
+  }
+
+  @Post(':id/revoke')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async revoke(
+    @Req() request: R26AuthRequestLike,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    const principal = await this.authGuard.authenticateRequest(request, {
+      requiredRole: 'operator',
+    });
+    const parsed = z
+      .object({ expectedVersion: z.number().int().positive() })
+      .strict()
+      .safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException('Expected the current ledger version');
+    }
+    return this.service.revokeGrant(
+      principal.tenantId,
+      principal.actorId,
+      id,
+      parsed.data.expectedVersion,
     );
   }
 

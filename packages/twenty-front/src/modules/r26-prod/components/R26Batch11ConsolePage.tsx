@@ -53,7 +53,7 @@ const FEATURE_CATALOG: readonly R26FeatureMetadata[] = [
       return t`Native CPQ Quote Builder & Product Catalog Pricer`;
     },
     get description() {
-      return t`Native configure-price-quote builder with product catalog bundles, tiered volume discounting, approval guardrails, and PDF quote versioning.`;
+      return t`Build a quote using published product prices, quantities, terms and discounts.`;
     },
     defaultTemplate: templates['R26-F55'],
   },

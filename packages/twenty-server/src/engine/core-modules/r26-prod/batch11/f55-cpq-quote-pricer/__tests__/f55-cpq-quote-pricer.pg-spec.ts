@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { R26CloudEventBusService } from '../../../security/r26-prod-cloudevent-bus.service';
 import {
   featureStoreArgs,
   featureGuard,
@@ -63,6 +65,8 @@ describe('R26-F55 Native CPQ Quote Builder & Product-Catalog Pricer', () => {
     process.env.R26_ENCRYPTION_KEY = origEncryption;
   });
 
+  const requests: unknown[] = [];
+  const signatures: unknown[] = [];
   beforeEach(() => {
     const envService = new R26ProdEnvService();
     const authGuard = new R26ProdAuthGuard(
@@ -80,8 +84,18 @@ describe('R26-F55 Native CPQ Quote Builder & Product-Catalog Pricer', () => {
         }),
       },
     );
+    requests.length = 0;
+    const emitter = new EventEmitter2();
+    signatures.length = 0;
+    emitter.on('r26.cloudevent.r26-f57', (event) => {
+      signatures.push(event.data);
+    });
+    emitter.on('r26.cloudevent.r26-f56', (event) => {
+      requests.push(event.data);
+    });
     const repository = new TypeOrmR26Batch11StateRepository(
-      ...featureStoreArgs(),
+      featureStoreArgs()[0],
+      new R26CloudEventBusService(emitter),
     );
     const service = new R26F55CpqQuotePricerService(
       featureGuard(),
@@ -122,6 +136,41 @@ describe('R26-F55 Native CPQ Quote Builder & Product-Catalog Pricer', () => {
     ],
   };
 
+  const admin = () => buildReq('tenant-a', 'admin', ['admin']);
+  const book = {
+    pricebookVersion: validQuote.pricebookVersion,
+    currency: validQuote.currency,
+    products: validQuote.lineItems,
+  };
+  beforeEach(async () => {
+    await controller.publish(admin(), book);
+  });
+  it('locks all prices at publication including on the first quote', async () => {
+    await expect(controller.publish(admin(), book)).rejects.toThrow(
+      ConflictException,
+    );
+    await expect(
+      controller.publish(buildReq('tenant-a', 'rep', ['operator']), book),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      controller.create(admin(), 'cheap-quote', {
+        ...validQuote,
+        lineItems: [
+          {
+            ...validQuote.lineItems[0],
+            tiers: [{ upToUnits: null, unitPriceCents: 0 }],
+          },
+        ],
+      }),
+    ).rejects.toThrow(ConflictException);
+    await expect(
+      controller.create(
+        buildReq('tenant-b', 'rep', ['operator']),
+        'foreign-book',
+        validQuote,
+      ),
+    ).rejects.toThrow(NotFoundException);
+  });
   it('computes deterministic graduated & flat tier pricing in cents, replays idempotently, and flags >20% deal-desk discount', async () => {
     const reqA = buildReq('tenant-a', 'user-a', ['operator']);
     const created = await controller.create(reqA, 'idem-f55-1', validQuote);
@@ -141,7 +190,7 @@ describe('R26-F55 Native CPQ Quote Builder & Product-Catalog Pricer', () => {
     expect(replayed.replayed).toBe(true);
     expect(replayed.record?.id).toBe(created.record?.id);
 
-    const updated = await controller.update(reqA, created.record!.id, {
+    const revision = {
       expectedVersion: 1,
       pricebookVersion: 'pb-new-v3',
       lineItems: [
@@ -158,9 +207,24 @@ describe('R26-F55 Native CPQ Quote Builder & Product-Catalog Pricer', () => {
           ],
         },
       ],
+    };
+    await controller.publish(admin(), {
+      pricebookVersion: revision.pricebookVersion,
+      currency: 'USD',
+      products: revision.lineItems,
     });
+    const updated = await controller.update(reqA, created.record!.id, revision);
+
     expect(updated.record.version).toBe(2);
     expect(updated.manifest.requiresDealDeskApproval).toBe(true);
+    expect(requests).toMatchObject([
+      {
+        quoteId: created.record!.id,
+        version: 2,
+        quoteDigestSha256: updated.manifest.quoteDigestSha256,
+        requestedDiscountPct: 25,
+      },
+    ]);
 
     await expect(
       controller.update(reqA, created.record!.id, {
@@ -172,6 +236,51 @@ describe('R26-F55 Native CPQ Quote Builder & Product-Catalog Pricer', () => {
     const sse = await controller.stream(reqA, created.record!.id);
     expect(sse).toContain('event: r26.f55.checkpoint');
     expect(sse).toContain('CPQ_QUOTE_REPRICED');
+    const approval = {
+      expectedVersion: 2,
+      status: 'COMPLETED',
+      approvalDigest: updated.manifest.quoteDigestSha256,
+    };
+    const id = created.record!.id;
+    await expect(controller.update(reqA, id, approval)).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(
+      controller.update(admin(), id, {
+        ...approval,
+        approvalDigest: '0'.repeat(64),
+      }),
+    ).rejects.toThrow(ConflictException);
+    await expect(
+      controller.update(admin(), id, {
+        ...approval,
+        lineItems: revision.lineItems,
+      }),
+    ).rejects.toThrow(ConflictException);
+    expect(signatures).toHaveLength(0);
+    const authorized = await controller.update(admin(), id, approval);
+    expect(signatures).toEqual([
+      authorized.record.payloadJson.signatureRequest,
+    ]);
+    expect(signatures).toMatchObject([
+      {
+        tenantId: 'tenant-a',
+        quoteId: id,
+        version: 3,
+        quoteDigestSha256: approval.approvalDigest,
+        netTcvCents: authorized.manifest.netTcvCents,
+      },
+    ]);
+    expect(requests).toHaveLength(1);
+    expect(authorized.record.payloadJson.approval).toMatchObject({
+      approvedBy: 'admin',
+      reviewedVersion: 2,
+      digest: approval.approvalDigest,
+      dealDesk: true,
+    });
+    await expect(controller.update(admin(), id, approval)).rejects.toThrow(
+      ConflictException,
+    );
   });
 
   it('refuses repricing in place and preserves approved revisions', async () => {
@@ -189,10 +298,30 @@ describe('R26-F55 Native CPQ Quote Builder & Product-Catalog Pricer', () => {
         ],
       }),
     ).rejects.toThrow(ConflictException);
+    expect(created.manifest?.meetsQuoteSpeedSla).toBeNull();
+    await featureStoreArgs()[0].runInTenantContext(
+      'tenant-a',
+      async (manager) => {
+        await manager.query(
+          "UPDATE core.rj_twenty_salesforce_cpq_quote_pricer_f55 SET created_at=clock_timestamp()-interval '3 minutes' WHERE tenant_id=$1 AND id=$2",
+          ['tenant-a', id],
+        );
+      },
+    );
     const approved = await controller.update(req, id, {
       expectedVersion: 1,
       status: 'COMPLETED',
     });
+    expect(approved.manifest.meetsQuoteSpeedSla).toBe(false);
+    expect(approved.record.payloadJson.quoteDurationSec).toBeGreaterThan(170);
+    expect(signatures).toMatchObject([
+      {
+        lineItems: [
+          { sku: 'R26-ENT-SEAT', unitPriceCents: 11988000 },
+          { unitPriceCents: 2400000 },
+        ],
+      },
+    ]);
     expect(approved.record.payloadJson.approvedBy).toBe('user-a');
     expect(approved.record.payloadJson.revisions).toHaveLength(1);
     await expect(

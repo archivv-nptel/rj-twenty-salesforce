@@ -1,4 +1,7 @@
+import { consentMessage } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/intent-delivery';
+import { CreateBuyingIntentFeedSchema } from 'src/engine/core-modules/r26-prod/batch13/f62-buying-intent-feed/f62-buying-intent-feed.schema';
 import { MaterializeR26FormulasSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000120-materialize-r26-formulas';
+import { ProjectR26AttributionTouchesSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-slow-1798800000123-project-r26-attribution-touches';
 import 'reflect-metadata';
 import { CANDIDATE_LOOKUP_SQL } from 'src/engine/core-modules/r26-prod/batch14/repositories/r26-batch14-state.repository';
 import { format } from 'node:util';
@@ -7,7 +10,8 @@ import { MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { strict as assert } from 'node:assert';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { attributionReceiptMessage } from 'src/engine/core-modules/r26-prod/batch13/f61-multi-touch-attribution/attribution-receipt';
+import { createHmac, createHash, randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { globSync, readFileSync } from 'node:fs';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -29,8 +33,14 @@ function report(...parts: unknown[]) {
 }
 
 const run = async () => {
+  const attributionSecret = randomBytes(32).toString('hex');
+  process.env.R26_ATTRIBUTION_RECEIPT_SECRET = attributionSecret;
   process.env.R26_SIGNING_SECRET = randomBytes(32).toString('hex');
   process.env.R26_ENCRYPTION_KEY = randomBytes(32).toString('hex');
+  const intentKey = randomBytes(32).toString('hex');
+  process.env.R26_INTENT_CONSENT_SECRET = intentKey;
+  process.env.R26_INTENT_WEBHOOK_G2_SECRET = randomBytes(32).toString('hex');
+  let intentReceipt = '';
   const url = process.env.R26_TEST_DATABASE_URL;
   if (!url || !['localhost', '127.0.0.1'].includes(new URL(url).hostname)) {
     throw new Error('Use a disposable local PostgreSQL 16 test server');
@@ -84,16 +94,16 @@ const run = async () => {
     const [rls] = await owner.query(
       "SELECT count(*) FROM pg_class WHERE relnamespace='core'::regnamespace AND relkind='r' AND relrowsecurity AND relforcerowsecurity",
     );
-    assert.equal(Number(rls.count), 115);
+    assert.equal(Number(rls.count), 118);
     const [indexes] = await owner.query(
       "SELECT count(*) FROM pg_indexes WHERE schemaname='core' AND indexdef LIKE '%jsonb_path_ops%'",
     );
     assert.equal(Number(indexes.count), 80);
     report(
-      'PASS 18 migrations, rollback and reapply, 115 forced RLS tables, 80 payload indexes',
+      'PASS 18 migrations, rollback and reapply, 118 forced RLS tables, 80 payload indexes',
     );
     await owner.query(
-      `GRANT USAGE ON SCHEMA core TO ${name}; GRANT INSERT,DELETE ON core.r26_formula_outputs TO ${name}; GRANT SELECT ON ALL TABLES IN SCHEMA core TO ${name};`,
+      `GRANT USAGE ON SCHEMA core TO ${name}; GRANT INSERT ON core.r26_fx_rates TO ${name}; GRANT INSERT,DELETE ON core.r26_formula_outputs,core.r26_attribution_touches TO ${name}; GRANT SELECT ON ALL TABLES IN SCHEMA core TO ${name};`,
     );
     for (const table of [
       ...owner.entityMetadatas.map((m) => m.tableName),
@@ -107,6 +117,7 @@ const run = async () => {
           : 'INSERT,UPDATE,DELETE';
       await owner.query(`GRANT ${grants} ON core."${table}" TO ${name}`);
     }
+    await owner.query(`GRANT INSERT ON core.r26_pricebooks TO ${name}`);
     await runtime.initialize();
     const sessions = new R26TenantRlsSessionService(runtime);
     const emitter = new EventEmitter2();
@@ -624,6 +635,7 @@ const run = async () => {
           createHash('sha256').update(foreignKey).digest('hex'),
         ],
       );
+      let browserReceipt = '';
       for (const code of contracts) {
         const pair = R26_ENDPOINTS[code];
         assert.ok(routes.has(pair.primary), code + ' missing controller');
@@ -644,10 +656,35 @@ const run = async () => {
           ];
         }
         if (code === 'R26-F61') {
-          body.consentReceiptId = randomUUID();
+          const expires = Math.floor(Date.now() / 1000) + 3600;
+          browserReceipt =
+            'v1.' +
+            expires +
+            '.' +
+            createHmac('sha256', attributionSecret)
+              .update(attributionReceiptMessage(other, body, expires))
+              .digest('hex');
+          body.consentReceiptId = browserReceipt;
+          browserReceipt =
+            'v1.' +
+            (expires + 1) +
+            '.' +
+            createHmac('sha256', attributionSecret)
+              .update(attributionReceiptMessage(other, body, expires + 1))
+              .digest('hex');
         }
         if (code === 'R26-F62') {
-          body.consentReceiptId = randomUUID();
+          const issued = Math.floor(Date.now() / 1000) - 1;
+          const expires = issued + 3600;
+          const input = CreateBuyingIntentFeedSchema.parse({
+            ...body,
+            consentReceiptId: randomUUID(),
+          });
+          const signature = createHmac('sha256', intentKey)
+            .update(consentMessage(other, input, issued, expires))
+            .digest('hex');
+          intentReceipt = ['v1', issued, expires, signature].join('.');
+          body.consentReceiptId = intentReceipt;
         }
         const key = randomUUID();
         const call = async (
@@ -687,6 +724,109 @@ const run = async () => {
           [other],
         );
         assert.equal((await call('POST', pair.alias, {})).status, 400, code);
+        if (code === 'R26-F55') {
+          const book = {
+            pricebookVersion: body.pricebookVersion,
+            currency: body.currency,
+            products: body.lineItems,
+          };
+          assert.equal(
+            (await call('POST', pair.alias + '/catalog', book)).status,
+            403,
+          );
+          await owner.query(
+            'UPDATE core."role" SET "canCreateAllObjectRecords"=true, "canUpdateAllObjectRecords"=true, "canDestroyAllObjectRecords"=true, "canUpdateAllSettings"=true WHERE id=$1',
+            [role],
+          );
+          assert.equal(
+            (
+              await call('POST', pair.alias + '/catalog', book, {
+                cookie: 'fixture=member',
+                'x-r26-request': '1',
+              })
+            ).status,
+            201,
+          );
+          await owner.query(
+            'UPDATE core."role" SET "canCreateAllObjectRecords"=false, "canUpdateAllObjectRecords"=false, "canDestroyAllObjectRecords"=false, "canUpdateAllSettings"=false WHERE id=$1',
+            [role],
+          );
+          const lookup =
+            pair.primary +
+            '/catalog?pricebookVersion=' +
+            book.pricebookVersion +
+            '&currency=' +
+            book.currency;
+          assert.equal((await call('GET', lookup)).status, 200);
+          assert.equal(
+            (await call('GET', lookup, undefined, { 'x-api-key': foreignKey }))
+              .status,
+            404,
+          );
+          const cheap = {
+            ...body.lineItems[0],
+            tiers: [{ upToUnits: null, unitPriceCents: 1 }],
+          };
+          assert.equal(
+            (await call('POST', pair.alias, { ...body, lineItems: [cheap] }))
+              .status,
+            409,
+          );
+        }
+        if (code === 'R26-F61') {
+          assert.equal(
+            (
+              await call('POST', pair.primary, {
+                ...body,
+                consentReceiptId: randomUUID(),
+              })
+            ).status,
+            403,
+          );
+        }
+        if (code === 'R26-F62') {
+          assert.equal(
+            (
+              await call('POST', pair.alias, {
+                ...body,
+                accountId: 'wrong-account',
+              })
+            ).status,
+            403,
+          );
+          assert.equal(
+            (
+              await call('POST', pair.alias + '/stream/import', {
+                entryId: '-',
+                key: foreignTenant,
+              })
+            ).status,
+            400,
+          );
+          const signals = body.signals.map(
+            (signal: Record<string, unknown>) => ({
+              ...signal,
+              source: 'g2',
+              occurredAt: new Date(Date.now() - 60000).toISOString(),
+            }),
+          );
+          assert.equal(
+            (
+              await call(
+                'POST',
+                pair.primary + '/webhook',
+                {
+                  provider: 'g2',
+                  eventId: randomUUID(),
+                  sentAt: Math.floor(Date.now() / 1000),
+                  feed: { ...body, signals },
+                },
+                { ...headers, 'x-r26-signature': '0'.repeat(64) },
+              )
+            ).status,
+            403,
+          );
+        }
         const race = await Promise.all([
           call('POST', pair.primary, body),
           call('POST', pair.alias, body),
@@ -703,6 +843,45 @@ const run = async () => {
         const id = resource(race[0].raw).id;
         assert.ok(id);
         assert.equal(resource(race[1].raw).id, id);
+        if (code === 'R26-F61') {
+          const backfill =
+            new ProjectR26AttributionTouchesSlowInstanceCommand();
+          await owner.query(
+            'DELETE FROM core.r26_attribution_touches WHERE ledger_id=$1',
+            [id],
+          );
+          await backfill.runDataMigration(owner);
+          await backfill.runDataMigration(owner);
+          const tally = async (workspace: string) =>
+            sessions.runInTenantContext(workspace, (manager) =>
+              manager.query(
+                'SELECT count(*)::int AS count,sum(revenue_cents)::bigint AS total FROM core.r26_attribution_touches WHERE ledger_id=$1',
+                [id],
+              ),
+            );
+          assert.deepEqual(await tally(other), [
+            {
+              count: body.touchpoints.length,
+              total: String(body.revenueCents),
+            },
+          ]);
+          assert.deepEqual(await tally(foreignTenant), [
+            { count: 0, total: null },
+          ]);
+          await assert.rejects(
+            owner.query(
+              "UPDATE core.rj_twenty_salesforce_multi_touch_attribution_f61 SET payload_json=jsonb_set(payload_json,'{revenueCents}','0') WHERE id=$1",
+              [id],
+            ),
+            { code: '23514' },
+          );
+          assert.deepEqual(await tally(other), [
+            {
+              count: body.touchpoints.length,
+              total: String(body.revenueCents),
+            },
+          ]);
+        }
         if (code === 'R26-F42') {
           const step = new MaterializeR26FormulasSlowInstanceCommand();
           await owner.query(
@@ -811,6 +990,119 @@ const run = async () => {
         }
         const alias = pair.alias + '/' + id;
         const foreign = { 'x-api-key': foreignKey };
+        if (code === 'R26-F47') {
+          const daily = {
+            fxRateSource: 'FED',
+            fxRateDate: '2026-12-17',
+            pairs: [{ sourceCurrency: 'USD', baseCurrency: 'USD' }],
+          };
+          const sync = await call('POST', pair.alias + '/rates/sync', daily);
+          assert.equal(sync.status, 200);
+          assert.equal(JSON.parse(sync.raw)[0].lockedFxRate, 1);
+          assert.equal(
+            (
+              await call('POST', pair.primary + '/rates/sync', {
+                ...daily,
+                fxRateDate: '2026-02-30',
+              })
+            ).status,
+            400,
+          );
+          assert.equal(
+            (
+              await call('POST', pair.primary + '/rates/sync', {
+                ...daily,
+                pairs: [{ ...daily.pairs[0], rate: 8 }],
+              })
+            ).status,
+            400,
+          );
+          const query = {
+            query:
+              'query Read($id:ID!) { fxCredit(id:$id) { id version dealId normalizedBaseCents allocations { repId allocatedBaseCents } } }',
+            variables: { id },
+          };
+          const read = await call('POST', pair.primary + '/graphql', query);
+          assert.equal(read.status, 200);
+          const record = JSON.parse(read.raw).data.fxCredit;
+          assert.equal(record.id, id);
+          assert.equal(record.dealId, body.dealId);
+          assert.equal(
+            record.normalizedBaseCents,
+            record.allocations.reduce(
+              (total: number, row: { allocatedBaseCents: number }) =>
+                total + row.allocatedBaseCents,
+              0,
+            ),
+          );
+          const denied = await call(
+            'POST',
+            pair.alias + '/graphql',
+            query,
+            foreign,
+          );
+          assert.deepEqual(JSON.parse(denied.raw), {
+            data: { fxCredit: null },
+          });
+          assert.equal(
+            (await call('POST', pair.alias + '/graphql', query, {})).status,
+            401,
+          );
+          const secret = await call('POST', pair.alias + '/graphql', {
+            ...query,
+            query: '{ fxCredit(id:"x") { attestationSignature } }',
+          });
+          assert.ok(JSON.parse(secret.raw).errors.length);
+          const mutation = await call('POST', pair.primary + '/graphql', {
+            query: 'mutation { delete }',
+          });
+          assert.equal(mutation.status, 400);
+          report('PASS fxCredit scoped GraphQL and foreign record denial');
+        }
+        if (code === 'R26-F55') {
+          const query = {
+            query:
+              'query Read($id:ID!) { cpqQuote(id:$id) { id version opportunityId manifest { netTcvCents quoteDigestSha256 } } }',
+            variables: { id },
+          };
+          const read = await call('POST', pair.primary + '/graphql', query);
+          assert.equal(read.status, 200);
+          const record = JSON.parse(read.raw).data.cpqQuote;
+          assert.equal(record.id, id);
+          assert.equal(record.opportunityId, body.opportunityId);
+          assert.equal(
+            record.manifest.quoteDigestSha256,
+            resource(race[0].raw).payloadJson.manifest.quoteDigestSha256,
+          );
+          assert.equal((await call('GET', path + '/pdf')).status, 409);
+          assert.equal(
+            (await call('GET', path + '/pdf', undefined, foreign)).status,
+            404,
+          );
+          const denied = await call(
+            'POST',
+            pair.alias + '/graphql',
+            query,
+            foreign,
+          );
+          assert.deepEqual(JSON.parse(denied.raw), {
+            data: { cpqQuote: null },
+          });
+          assert.equal(
+            (await call('POST', pair.alias + '/graphql', query, {})).status,
+            401,
+          );
+          const secret = await call('POST', pair.alias + '/graphql', {
+            ...query,
+            query: '{ cpqQuote(id:"x") { attestationSignature } }',
+          });
+          assert.ok(JSON.parse(secret.raw).errors.length);
+          const mutation = await call('POST', pair.primary + '/graphql', {
+            query: 'mutation { delete }',
+          });
+          assert.equal(mutation.status, 400);
+          report('PASS cpqQuote scoped GraphQL and foreign record denial');
+        }
         assert.equal(
           (await call('GET', alias, undefined, foreign)).status,
           404,
@@ -984,6 +1276,28 @@ const run = async () => {
             'PASS PG16 trigram lookup, tenant lookup and concurrent undo with restored relationships',
           );
         }
+        if (code === 'R26-F61') {
+          const [revision] = await owner.query(
+            'SELECT DISTINCT revision FROM core.r26_attribution_touches WHERE ledger_id=$1',
+            [id],
+          );
+          assert.equal(revision.revision, 2);
+          assert.equal(
+            (await call('POST', path + '/revoke', { expectedVersion: 2 }))
+              .status,
+            200,
+          );
+          assert.deepEqual(
+            await owner.query(
+              'SELECT touch_id FROM core.r26_attribution_touches WHERE ledger_id=$1',
+              [id],
+            ),
+            [],
+          );
+          report(
+            'PASS attributed touch conservation, foreign workspace denial, rollback and consent erasure',
+          );
+        }
         assert.equal((await call('DELETE', alias)).status, 200, code);
         assert.equal((await call('GET', path)).status, 404, code);
         assert.equal(
@@ -1032,6 +1346,10 @@ const run = async () => {
       report('PASS role inheritance and incomplete write grants denied');
       if (process.env.R26_LIVE_BROWSER === '1') {
         await owner.query(
+          "INSERT INTO core.r26_fx_rates(tenant_id,provider,source_ccy,base_ccy,rate_date,rate) VALUES ($1,'ECB','GBP','USD','2026-12-18',1.29)",
+          [other],
+        );
+        await owner.query(
           'UPDATE core.r26_resilience SET tokens=120 WHERE tenant_id=$1',
           [other],
         );
@@ -1043,7 +1361,14 @@ const run = async () => {
               baseUrl,
               ...contracts,
             ],
-            { stdio: 'inherit' },
+            {
+              stdio: 'inherit',
+              env: {
+                ...process.env,
+                R26_BROWSER_RECEIPT: browserReceipt,
+                R26_FIXTURE_INTENT_RECEIPT: intentReceipt,
+              },
+            },
           );
           browser.on('error', reject);
           browser.on('exit', (status) =>

@@ -1,3 +1,5 @@
+import { verifyOutcome } from '../trusted-outcome';
+import { createHmac } from 'node:crypto';
 import {
   featureStoreArgs,
   featureGuard,
@@ -379,4 +381,29 @@ describe('R26-F63 Outbound Sequence & Pricing-Offer A/B Testing', () => {
       TEST_SIGNING_SECRET,
     );
   });
+});
+
+it('binds signed outcomes to the workspace and experiment', () => {
+  const old = process.env.R26_R16_OUTCOME_SECRET;
+  const key = 'x'.repeat(40);
+  process.env.R26_R16_OUTCOME_SECRET = key;
+  try {
+    const event = {
+      source: 'R16',
+      eventId: 'delivery',
+      domain: 'example.org',
+      action: 'sent',
+      timestamp: Date.now(),
+    };
+    const signature = createHmac('sha256', key)
+      .update(JSON.stringify(['tenant', 'id', event]))
+      .digest('hex');
+    expect(verifyOutcome('tenant', 'id', event, signature)).toEqual(event);
+    expect(() => verifyOutcome('other', 'id', event, signature)).toThrow(
+      ForbiddenException,
+    );
+  } finally {
+    if (old === undefined) delete process.env.R26_R16_OUTCOME_SECRET;
+    else process.env.R26_R16_OUTCOME_SECRET = old;
+  }
 });

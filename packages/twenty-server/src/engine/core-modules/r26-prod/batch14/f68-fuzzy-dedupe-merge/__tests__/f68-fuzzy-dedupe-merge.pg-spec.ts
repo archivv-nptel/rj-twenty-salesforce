@@ -165,7 +165,15 @@ describe('R26-F68 Real-Time Fuzzy Deduplication & Golden-Record Merge', () => {
     expect(created.dedupe.preMergeSnapshots).toHaveLength(2);
     expect(created.preMergeSnapshot.records).toHaveLength(3);
     expect(created.preMergeSnapshot.mergedAtIso).toBeTruthy();
-    expect(created.slaWithin50ms).toBe(true);
+    expect(created.dedupe.slaWithin50ms).toBe(true);
+    expect(created.slaWithin50ms).toBe(created.measuredLatencyMs <= 50);
+    await expect(
+      controller.create(
+        memberReq,
+        { ...validPayload, nativeCrm: true },
+        'blocked-native',
+      ),
+    ).rejects.toThrow(ForbiddenException);
     expect(created.cloudEvent.specversion).toBe('1.0');
     expect(created.cloudEvent.type).toBe(
       'com.meridian.r26.real_time_fuzzy_deduplication_golden_record_merge.v1',

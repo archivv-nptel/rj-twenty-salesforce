@@ -6,6 +6,7 @@ import {
   R26ApiError,
   R26_ENDPOINTS,
   createR26Record,
+  importIntentEntry,
   deleteR26Record,
   fetchR26SseSnapshot,
   listR26Records,
@@ -358,17 +359,26 @@ export const R26ConsolePage = ({
   const handleCreate = async (
     payload: Record<string, unknown>,
     key: string,
+    streamEntry?: string,
   ) => {
     setErrorBanner(null);
     setSuccessBanner(null);
     setMutating(true);
     try {
-      const created = await createR26Record(activeFeature, payload, key, {
-        baseUrl,
-        authToken,
-        apiKey,
-        useAlias: aliasRouteEnabled,
-      });
+      const created =
+        streamEntry && activeFeature === 'R26-F62'
+          ? await importIntentEntry(streamEntry, {
+              baseUrl,
+              authToken,
+              apiKey,
+              useAlias: aliasRouteEnabled,
+            })
+          : await createR26Record(activeFeature, payload, key, {
+              baseUrl,
+              authToken,
+              apiKey,
+              useAlias: aliasRouteEnabled,
+            });
       setRecords((prev) => [
         created,
         ...prev.filter((item) => item.id !== created.id),
@@ -732,8 +742,54 @@ export const R26ConsolePage = ({
           </div>
         )}
 
+        {activeFeature === 'R26-F62' && (
+          <section style={styles.card}>
+            <form
+              style={styles.toolbar}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const entryId = String(
+                  new FormData(event.currentTarget).get('entryId') ?? '',
+                ).trim();
+                if (entryId) {
+                  void handleCreate({}, 'stream-' + entryId, entryId);
+                }
+              }}
+            >
+              <label htmlFor="intent-stream-id">{t`Redis stream entry ID`}</label>
+              <input
+                data-testid="intent-stream-id"
+                id="intent-stream-id"
+                name="entryId"
+                required
+                maxLength={33}
+                pattern="[1-9][0-9]{12}-(0|[1-9][0-9]{0,18})"
+              />
+              <button
+                style={styles.buttonSecondary}
+                type="submit"
+                disabled={mutating || loading}
+              >{t`Import signed signals`}</button>
+            </form>
+            <p
+              style={styles.subtitle}
+            >{t`Use the event ID from the workspace stream or paste a consent receipt with matching signals in the form below.`}</p>
+          </section>
+        )}
         <R26FeatureControlPanel
+          rateOptions={{
+            baseUrl,
+            authToken,
+            apiKey,
+            useAlias: aliasRouteEnabled,
+          }}
           key={activeFeature}
+          catalogOptions={{
+            baseUrl,
+            apiKey,
+            authToken,
+            useAlias: aliasRouteEnabled,
+          }}
           featureKey={activeFeature}
           featureLabel={activeMeta.label}
           featureDescription={activeMeta.description}
